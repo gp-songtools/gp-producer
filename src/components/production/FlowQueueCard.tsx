@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from 'react';
+import { FLOW_GAP_MS, flowConnected, flowFilename, runFlowQueue, type QueueEvent } from '../../lib/flowBridge';
+import { buildFileTag } from '../../lib/ledger/fileTag';
+import type { Scene } from '../../types/blueprint';
+
+const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+type Row = { state: 'waiting' | 'sending' | 'done' | 'failed' | 'skipped'; note?: string };
+
+/** Optional: with the Flow Connector extension, sends every scene's base prompt to Google Flow, one at a time. */
+export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [running, setRunning] = useState(false);
+  const [rows, setRows] = useState<Map<number, Row>>(new Map());
+  const [summary, setSummary] = useState('');
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const todo = scenes.filter((s) => !s.checklist?.baseGenerated && s.base_prompt.trim());
+  const check = async () => {
+    setConnected(null);
+    setConnected(await flowConnected());
+  };
+
+  const start = async () => {
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setSummary('');
+    setRunning(true);
+    if (!(await flowConnected(ctrl.signal))) {
+      setConnected(false);
+      setRunning(false);
+      return;
+    }
+    setConnected(true);
+    setRows(new Map(todo.map((s) => [s.scene, { state: 'waiting' } as Row])));
+    const onEvent = (e: QueueEvent) =>
+      setRows((m) => new Map(m).set(e.id, e.state === 'failed' ? { state: 'failed', note: e.error.message } : e.state === 'done' ? { state: 'done', note: e.result.message } : { state: 'sending' }));
+    const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: s.base_prompt, filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
+    setSummary(`${r.sent} sent, ${r.failed} failed${r.stoppedEarly ? ', stopped early' : ''}. Check each clip in Flow, then tick the checklists.`);
+    setRunning(false);
+  };
+
+  return (
+    <section aria-labelledby="flow-queue" className="no-print mb-4 rounded-lg border border-neutral-800 bg-neutral-900/50 p-3 text-sm">
+      <h2 id="flow-queue" className="font-semibold text-neutral-100">Send to Google Flow <span className="ml-1 text-xs font-normal text-neutral-400">optional</span></h2>
+      <p className="mt-1 text-xs text-neutral-400">
+        With the Flow Connector Chrome extension active and a Google Flow project tab open, the app can send each scene's base prompt to Flow for you, one at a time ({FLOW_GAP_MS / 1000} s apart). Only the prompt text and the file name go to the extension on your own computer. Extension prompts and reference anchors are still done by hand. Without the extension, copy the prompts as usual.
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" className={btn} onClick={check} disabled={running}>Check connection</button>
+        {running ? (
+          <button type="button" className={btn} onClick={() => abort.current?.abort()}>Stop</button>
+        ) : (
+          <button type="button" className={btn} onClick={start} disabled={todo.length === 0}>Send {todo.length} scene{todo.length === 1 ? '' : 's'} to Flow</button>
+        )}
+        <span role="status" className="text-xs text-neutral-300">
+          {connected === null && !running ? '' : connected === true ? 'Connected to Flow.' : connected === false ? FLOW_HELP : ''}
+        </span>
+      </div>
+      <p className="mt-1 text-[11px] text-neutral-500">Scenes with "Base clip generated" ticked are skipped. Keep the Flow tab visible while it runs.</p>
+      {rows.size > 0 && (
+        <ul className="mt-2 space-y-0.5 text-xs">
+          {todo.map((s) => {
+            const r = rows.get(s.scene);
+            return r ? (
+              <li key={s.scene} className={r.state === 'failed' ? 'text-red-300' : 'text-neutral-300'}>
+                Scene {String(s.scene).padStart(2, '0')} · {s.section}: {LABEL[r.state]}{r.state === 'failed' && r.note ? ` ${r.note}` : ''}
+              </li>
+            ) : null;
+          })}
+        </ul>
+      )}
+      <p role="status" className="mt-1 text-xs text-neutral-300">{summary}</p>
+    </section>
+  );
+}
+
+const FLOW_HELP = "Can't reach the Flow Connector. Open Chrome with the extension active and a Google Flow project tab open. Chrome may also ask once to allow access to devices on your local network.";
+const LABEL: Record<Row['state'], string> = { waiting: 'waiting', sending: 'sending…', done: 'sent ✓', failed: 'failed.', skipped: 'skipped' };

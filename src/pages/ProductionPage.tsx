@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import FlowQueueCard from '../components/production/FlowQueueCard';
 import ClipFilesCard from '../components/production/ClipFilesCard';
 import SongSpecPanel from '../components/production/SongSpecPanel';
 import ProductionDeck from '../components/production/ProductionDeck';
@@ -30,6 +31,7 @@ export default function ProductionPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <ClipFilesCard scenes={scenes} projectId={project.id} />
+      <FlowQueueCard scenes={scenes} />
       <SongSpecPanel scenes={scenes} />
       <div className="space-y-4">
         {/* Persistent, so moving between scenes is announced. */}

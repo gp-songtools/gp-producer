@@ -209,6 +209,16 @@ For each scene, in this order:
 
 Google Flow's own screens change, so this guide doesn't describe them; the app only prepares what you paste in.
 
+#### Optional: send prompts to Flow automatically
+
+If you use the **Flow Connector** Chrome extension, the app can send the base prompts to Flow for you. Open Chrome with the extension active and a Google Flow project tab open (and keep it visible), then:
+
+- **Send to Flow** on a scene's *Google Flow base prompt* sends that one prompt and waits for Flow to finish.
+- **Send N scenes to Flow** at the top of the Production tab sends every scene's base prompt one at a time, 15 seconds apart. Scenes with *Base clip generated* ticked are skipped. **Stop** ends it after the current scene.
+- **Check connection** tells you whether the extension can be reached. The first time, Chrome may ask to allow access to devices on your local network: allow it.
+
+The app doesn't tick your checklist for you: look at each clip in Flow first. Extension prompts and reference anchors are still done by hand. If Flow rejects a prompt for its safety rules, or your quota runs out, the message says which. Without the extension nothing changes: copy the prompts as before.
+
 ### When a clip disappoints: revise the scene
 
 Click **Revise scene with Claude**. A panel opens.
@@ -316,6 +326,7 @@ Open **Settings** from the top right.
 | Image prompts and the anchor images used as references | Google (Gemini) | Generating anchors and frames |
 | Your song's audio file | Google (Gemini) | Only if you click **Generate with Gemini** |
 | Page visits only | Cloudflare Web Analytics (cookie-free, shared by all GP Song Tools) | When the page loads. It never sees your projects, lyrics, audio or keys. See the suite's [Privacy & credits](https://gp-songtools.github.io/toolsmenu/privacy.html) page |
+| A scene's base prompt and its file name | The Flow Connector extension on your own computer (`127.0.0.1`, never the internet) | Only if you click a **Send to Flow** button (one scene, or all scenes at once). The extension then passes the prompt to Google Flow |
 | Nothing else | Anywhere else | The app has no server and no account |
 
 The app's security policy blocks connections to any other address.

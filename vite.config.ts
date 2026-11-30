@@ -12,7 +12,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "font-src 'self'",
-  "connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com https://cloudflareinsights.com https://www.googleapis.com https://accounts.google.com",
+  "connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com https://cloudflareinsights.com https://www.googleapis.com https://accounts.google.com http://127.0.0.1:8791",
   "object-src 'none'",
   "base-uri 'self'",
 ].join('; ');

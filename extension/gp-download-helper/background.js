@@ -1,31 +1,69 @@
-// GP Producer download helper. Answers two messages from the GP Producer web page, and nothing else:
-//   { type: 'ping' }                       -> { ok: true, version }
-//   { type: 'download', url, filename }    -> saves the clip to Downloads/GP Producer/<filename>.<ext>
-// It checks the link really is a video first, so a preview image is never saved as a clip. It never upscales
-// anything and never contacts any address except the Google link it is given.
-import { allowedUrl, cleanName, extensionFor, FOLDER } from './rules.js';
+// GP Producer download helper. Two jobs:
+//  1. While you use Google Flow, it notes the addresses of the videos that Flow's page loads (the address only: it
+//     never reads the video, the page, or anything else).
+//  2. When the GP Producer page asks (it answers that page and nothing else), it saves the new clip to
+//     Downloads/GP Producer/<scene file tag>.mp4. It never upscales and never contacts anything but Google's video host.
+//
+//   { type: 'ping' }                                              -> { ok: true, version }
+//   { type: 'save_latest', filename, since, seconds, waitMs }     -> saves the clip that appeared after `since`
+import { cleanName, extensionFor, FOLDER, parseVideoRequest, pickVideo, wholeFileUrl } from './rules.js';
 
 const VERSION = chrome.runtime.getManifest().version;
 const SAVE_TIMEOUT_MS = 10 * 60 * 1000;
+const KEEP = 60;
+const KEY = 'videos';
 
+// ---- 1. remember Flow's video addresses (in session storage, so they survive the worker sleeping) ----
+let chain = Promise.resolve();
+chrome.webRequest.onResponseStarted.addListener(
+  (d) => {
+    const v = parseVideoRequest(d.url, d.initiator);
+    if (!v) return;
+    chain = chain.then(() => remember(v, d.url)).catch(() => {});
+  },
+  { urls: ['https://*.googlevideo.com/videoplayback*'] },
+);
+
+async function load() {
+  const r = await chrome.storage.session.get(KEY);
+  return r[KEY] || {};
+}
+
+async function remember(v, url) {
+  const all = await load();
+  const known = all[v.id];
+  all[v.id] = { id: v.id, dur: v.dur, mime: v.mime, url: wholeFileUrl(url), t: known ? known.t : Date.now() }; // t: when first seen
+  const newest = Object.values(all).sort((a, b) => b.t - a.t).slice(0, KEEP);
+  await chrome.storage.session.set({ [KEY]: Object.fromEntries(newest.map((x) => [x.id, x])) });
+}
+
+// ---- 2. answer GP Producer ----
 chrome.runtime.onMessageExternal.addListener((msg, _sender, sendResponse) => {
   handle(msg).then(sendResponse, (e) => sendResponse({ ok: false, error: 'failed', message: String((e && e.message) || e) }));
   return true; // answer asynchronously
 });
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function handle(msg) {
   if (msg && msg.type === 'ping') return { ok: true, version: VERSION };
-  if (!msg || msg.type !== 'download') return { ok: false, error: 'unknown', message: 'Unknown request.' };
-  if (!allowedUrl(msg.url)) return { ok: false, error: 'bad_url', message: 'That link is not a Google address, so it was not downloaded.' };
+  if (!msg || msg.type !== 'save_latest') return { ok: false, error: 'unknown', message: 'Unknown request.' };
 
-  const res = await fetch(msg.url, { credentials: 'include' });
-  if (!res.ok) return { ok: false, error: 'http', message: `Google answered ${res.status} for the clip link. Make sure you are logged in to Google in this browser, then try again.` };
-  const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-  if (res.body) res.body.cancel().catch(() => {});
-  const ext = extensionFor(type);
-  if (!ext) return { ok: false, error: 'not_video', contentType: type, message: `That link is ${type || 'not a video'}, not the video file, so nothing was saved.` };
-
-  const id = await chrome.downloads.download({ url: msg.url, filename: `${FOLDER}/${cleanName(msg.filename)}.${ext}`, conflictAction: 'uniquify', saveAs: false });
+  const since = Number(msg.since) || 0;
+  const seconds = Number(msg.seconds) || 0;
+  const deadline = Date.now() + Math.min(Math.max(Number(msg.waitMs) || 0, 0), 120000);
+  let hit = null;
+  for (;;) {
+    hit = pickVideo(Object.values(await load()), since, seconds);
+    if (hit || Date.now() >= deadline) break;
+    await sleep(1000);
+  }
+  if (!hit) {
+    return { ok: false, error: 'no_video_seen', message: "The helper didn't see the new clip's video load in Flow. Keep the Flow tab open and visible; playing the clip once in Flow makes it load. Then save it by hand or send the scene again." };
+  }
+  const ext = extensionFor(hit.mime);
+  if (!ext) return { ok: false, error: 'not_video', message: `The clip's type (${hit.mime}) is not one the helper saves.` };
+  const id = await chrome.downloads.download({ url: hit.url, filename: `${FOLDER}/${cleanName(msg.filename)}.${ext}`, conflictAction: 'uniquify', saveAs: false });
   return waitForDownload(id);
 }
 

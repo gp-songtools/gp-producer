@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { HELPER_ID } from '../helperExt';
+import { HELPER_ID, MIN_HELPER_VERSION } from '../helperExt';
 import { buildHelperZip, HELPER_FOLDER } from '../helperZip';
 
 describe('download helper zip', () => {
@@ -17,6 +17,8 @@ describe('download helper zip', () => {
     expect(id).toBe(HELPER_ID);
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.externally_connectable.matches).toContain('https://gp-songtools.github.io/*');
-    expect(manifest.permissions).toEqual(['downloads']);
+    expect(manifest.permissions).toEqual(['downloads', 'webRequest', 'storage']);
+    expect(manifest.host_permissions).toEqual(['https://*.googlevideo.com/*']);
+    expect(manifest.version).toBe(MIN_HELPER_VERSION);
   });
 });

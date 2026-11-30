@@ -3,7 +3,7 @@ import { downloadAllFromFlow, FLOW_GAP_MS, FlowError, flowConnected, flowFilenam
 import { creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
 import { buildHelperZip, HELPER_FOLDER } from '../../lib/helperZip';
 import { downloadBlob } from '../../lib/download';
-import { saveClip } from '../../lib/helperExt';
+import { MIN_HELPER_VERSION, olderThan, saveClip } from '../../lib/helperExt';
 import { useFlowStore } from '../../store/flowStore';
 import { flowPromptFor } from '../../lib/flowPrompt';
 import { buildFileTag } from '../../lib/ledger/fileTag';
@@ -61,15 +61,19 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
     setConnected(true);
     setRows(new Map(todo.map((s) => [s.scene, { state: 'waiting' } as Row])));
     const setRow = (id: number, row: Row) => setRows((m) => new Map(m).set(id, row));
+    const startedAt = new Map<number, number>();
     const onEvent = (e: QueueEvent) => {
       if (e.state === 'failed') return setRow(e.id, { state: 'failed', note: e.error.message });
-      if (e.state === 'sending') return setRow(e.id, { state: 'sending' });
+      if (e.state === 'sending') {
+        startedAt.set(e.id, Date.now());
+        return setRow(e.id, { state: 'sending' });
+      }
       setRow(e.id, { state: 'done', note: e.result.message });
       const { helper: h, autoSave: auto } = useFlowStore.getState();
       const scene = todo.find((s) => s.scene === e.id);
-      if (h === 'ready' && auto && e.result.mediaUrl && scene) {
+      if (h === 'ready' && auto && scene) {
         // Saved in the background, so the next scene isn't held up while a clip downloads.
-        void saveClip(e.result.mediaUrl, buildFileTag(scene)).then((o) => setRow(e.id, { state: 'done', note: o.text, saveFailed: !o.ok }));
+        void saveClip(buildFileTag(scene), { since: startedAt.get(e.id) ?? Date.now() - 60_000, seconds: scene.base_sec }).then((o) => setRow(e.id, { state: 'done', note: o.text, saveFailed: !o.ok }));
       }
     };
     const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: flowPromptFor(s), filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
@@ -114,14 +118,20 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
 
       <div className="mt-3 border-t border-neutral-800 pt-2" data-testid="helper-panel">
         <h3 className="text-xs font-semibold text-neutral-200">Save each finished clip to your computer</h3>
-        {helper === 'ready' ? (
+        {helper === 'ready' && helperVer && olderThan(helperVer, MIN_HELPER_VERSION) ? (
+          <p className="mt-0.5 text-xs text-amber-300">
+            The download helper is out of date (version {helperVer}; this app needs {MIN_HELPER_VERSION} or newer).{' '}
+            <button type="button" className="underline hover:text-amber-100" onClick={async () => downloadBlob(await buildHelperZip(), `${HELPER_FOLDER}.zip`)}>Download the new helper (.zip)</button>
+            , replace the files in your helper folder, and click the circular arrow on its card at chrome://extensions. Then click Check connection.
+          </p>
+        ) : helper === 'ready' ? (
           <label className="mt-1 flex items-start gap-2 text-xs text-neutral-200">
             <input type="checkbox" checked={autoSave} onChange={(e) => useFlowStore.getState().setAutoSave(e.target.checked)} className="mt-0.5" />
-            <span>Save each clip to Downloads/GP Producer when it finishes, named after the scene. Download helper {helperVer} is installed. No upscale, no credits.</span>
+            <span>Save each clip to Downloads/GP Producer when it finishes, named after the scene. Download helper {helperVer} is installed. It picks the clip up from the Flow tab, so keep that tab open. No upscale, no credits.</span>
           </label>
         ) : (
           <p className="mt-0.5 text-xs text-neutral-400">
-            {helper === 'unknown' ? 'Looking for the download helper…' : "The download helper extension isn't installed, so clips stay in Flow."} It is a small Chrome extension that saves each finished clip to Downloads/GP Producer, named after the scene, without upscaling.{' '}
+            {helper === 'unknown' ? 'Looking for the download helper…' : "The download helper extension isn't installed, so clips stay in Flow."} It is a small Chrome extension that watches the Flow tab for each new clip and saves it to Downloads/GP Producer, named after the scene, without upscaling.{' '}
             <button type="button" className="underline hover:text-neutral-200" onClick={async () => downloadBlob(await buildHelperZip(), `${HELPER_FOLDER}.zip`)}>Download the helper (.zip)</button>
             {' '}then follow the steps in README.txt inside it, or see Help → <em>Producing a scene in Google Flow</em>. After installing, click Check connection.
           </p>

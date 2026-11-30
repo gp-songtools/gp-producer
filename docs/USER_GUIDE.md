@@ -217,6 +217,8 @@ If you use the **Flow Connector** Chrome extension, the app can send the base pr
 - **Send N scenes to Flow** at the top of the Production tab sends every scene's base prompt one at a time, 15 seconds apart. Scenes with *Base clip generated* ticked are skipped. **Stop** ends it after the current scene.
 - **Check connection** tells you whether the extension can be reached. The first time, Chrome may ask to allow access to devices on your local network: allow it.
 
+Flow makes the shortest clip it can unless the prompt says how long it should be, so the app always states the clip's length when it sends (and, for a singing scene, where the sung line falls within the clip) unless your prompt already says it. New blueprints ask Claude to write the length and a beat list in seconds into every prompt. When you copy a prompt by hand, set the length in Flow yourself, or check that the prompt names it.
+
 The app doesn't tick your checklist for you: look at each clip in Flow first. Extension prompts and reference anchors are still done by hand. If Flow rejects a prompt for its safety rules, or your quota runs out, the message says which. Without the extension nothing changes: copy the prompts as before.
 
 ### When a clip disappoints: revise the scene

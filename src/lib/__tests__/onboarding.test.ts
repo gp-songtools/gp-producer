@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { emptyVision, newProject } from '../../types/project';
 import type { ProjectFacts, Snapshot } from '../onboarding';
-import { evaluate, factsOf, parseSaved, progress, serializeSaved, STEPS, targetProject } from '../onboarding';
+import { evaluate, factsOf, parseSaved, progress, runTarget, serializeSaved, STEPS, targetProject } from '../onboarding';
 
-const facts = (over: Partial<ProjectFacts> = {}): ProjectFacts => ({ id: 'p', name: 'P', updatedAt: 1, lrcLines: [], runtimeSec: null, vision: emptyVision(), audioBrief: '', sceneCount: 0, hasImages: false, anyTick: false, ...over });
+const facts = (over: Partial<ProjectFacts> = {}): ProjectFacts => ({ id: 'p', name: 'P', createdAt: 1, updatedAt: 1, lrcLines: [], runtimeSec: null, vision: emptyVision(), audioBrief: '', sceneCount: 0, hasImages: false, anyTick: false, ...over });
 const snap = (projects: ProjectFacts[], hasAnthropicKey = false): Snapshot => ({ hasAnthropicKey, projects });
 const ready = { lrcLines: [{ t: 3, text: 'hi' }], runtimeSec: 60, vision: { ...emptyVision(), narrativeArc: 'an arc' } };
-const finished = (id: string, updatedAt = 1) => facts({ id, updatedAt, ...ready, sceneCount: 5, hasImages: true, anyTick: true });
+const finished = (id: string, updatedAt = 1) => facts({ id, createdAt: updatedAt, updatedAt, ...ready, sceneCount: 5, hasImages: true, anyTick: true });
 
 describe('evaluate', () => {
   it('has nothing done in a brand-new browser', () => {
@@ -51,7 +51,7 @@ describe('a new project after a finished one (the reported problem)', () => {
   });
   it('the finished project still shows as finished when it is the one open', () => {
     const d = evaluate(s, targetProject(s, 'old'), ['old']);
-    expect(progress(d)).toMatchObject({ done: 7, next: null });
+    expect(progress(d)).toMatchObject({ done: 7, next: null, requiredDone: true });
   });
 });
 
@@ -64,17 +64,17 @@ describe('progress', () => {
   it('skips the optional images step while a required one remains, then offers it', () => {
     const q = progress({ key: true, project: true, setup: true, blueprint: true });
     expect(q.next?.id).toBe('produce');
-    const r = progress({ key: true, project: true, setup: true, blueprint: true, produce: true, export: true });
-    expect(r).toMatchObject({ requiredDone: true, done: 6, total: 7 });
+    const r = progress({ key: true, project: true, setup: true, blueprint: true, produce: true });
+    expect(r).toMatchObject({ requiredDone: true, done: 5, total: 7 });
     expect(r.next?.id).toBe('images');
   });
   it('is finished when every step is done', () => {
     const all = Object.fromEntries(STEPS.map((s) => [s.id, true]));
     expect(progress(all)).toMatchObject({ done: 7, total: 7, next: null, requiredDone: true });
   });
-  it('lists each step once, with help sections and an optional flag only on images', () => {
+  it('lists each step once, with help sections; only images and export are optional', () => {
     expect(new Set(STEPS.map((s) => s.id)).size).toBe(STEPS.length);
-    expect(STEPS.filter((s) => s.optional).map((s) => s.id)).toEqual(['images']);
+    expect(STEPS.filter((s) => s.optional).map((s) => s.id)).toEqual(['images', 'export']);
     for (const s of STEPS) expect(s.help).toMatch(/^[a-z0-9-]+$/);
   });
 });
@@ -90,14 +90,43 @@ describe('targetProject', () => {
 });
 
 describe('saved state', () => {
+  const blank = { exported: [], dismissed: false, completed: false, startedAt: null };
   it('round-trips, and survives junk', () => {
-    const raw = serializeSaved({ exported: ['a', 'b'], dismissed: true });
-    expect(parseSaved(raw)).toEqual({ exported: ['a', 'b'], dismissed: true });
-    for (const bad of [null, '', '{nope', '[]', '{"exported":"x"}']) expect(parseSaved(bad)).toEqual({ exported: [], dismissed: false });
+    const full = { exported: ['a', 'b'], dismissed: true, completed: true, startedAt: 1234 };
+    expect(parseSaved(serializeSaved(full))).toEqual(full);
+    for (const bad of [null, '', '{nope', '[]', '{"exported":"x"}', '{"startedAt":"soon"}']) expect(parseSaved(bad)).toEqual(blank);
     expect(parseSaved('{"exported":["a",3,null]}').exported).toEqual(['a']);
   });
-  it('accepts the older format, ignoring its stored ticks but keeping "hidden"', () => {
-    expect(parseSaved('{"done":{"key":true,"blueprint":true,"export":true},"dismissed":true}')).toEqual({ exported: [], dismissed: true });
+  it('accepts the older formats, ignoring stored ticks but keeping "hidden"', () => {
+    expect(parseSaved('{"done":{"key":true,"blueprint":true,"export":true},"dismissed":true}')).toEqual({ ...blank, dismissed: true });
+    expect(parseSaved('{"exported":["a"],"dismissed":false}')).toEqual({ ...blank, exported: ['a'] });
+  });
+});
+
+describe('starting again from the beginning', () => {
+  const old = finished('old', 100);
+  const s = snap([old], true);
+  it('the first run follows the open or most recent project', () => {
+    expect(runTarget(s, null)).toBe('old');
+  });
+  it('after a restart, nothing earlier counts: no project, no steps, until a new one is made', () => {
+    const d = evaluate(s, runTarget(s, 500), ['old'], 500);
+    expect(runTarget(s, 500)).toBeNull();
+    expect(d).toEqual({ key: true, project: false, setup: false, blueprint: false, images: false, produce: false, export: false });
+    expect(progress(d)).toMatchObject({ done: 1, next: { id: 'project' } });
+  });
+  it('then follows the first project made since the restart', () => {
+    const fresh = snap([old, facts({ id: 'fresh', name: 'Fresh', createdAt: 600, updatedAt: 600 }), facts({ id: 'later', createdAt: 700, updatedAt: 700 })], true);
+    expect(runTarget(fresh, 500)).toBe('fresh');
+    expect(runTarget(fresh, 500, 'old')).toBe('fresh'); // an older project that happens to be open doesn't change what the walkthrough follows
+    const d = evaluate(fresh, 'fresh', ['old'], 500);
+    expect(d).toMatchObject({ key: true, project: true, setup: false, export: false });
+    expect(progress(d)).toMatchObject({ done: 2, next: { id: 'setup' } });
+  });
+  it('can be finished again, and the earlier project\'s export does not count for the new one', () => {
+    const done = snap([old, finished('fresh', 600)], true);
+    expect(progress(evaluate(done, 'fresh', ['old'], 500))).toMatchObject({ requiredDone: true, done: 6 });
+    expect(evaluate(done, 'fresh', ['old', 'fresh'], 500).export).toBe(true);
   });
 });
 

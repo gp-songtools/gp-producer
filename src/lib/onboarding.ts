@@ -22,13 +22,14 @@ export const STEPS: Step[] = [
   { id: 'blueprint', title: 'Generate the blueprint', detail: 'Claude cuts the song into scenes with prompts. Check the red and amber messages.', help: 'blueprint-tab' },
   { id: 'images', title: 'Draw the reference images', detail: 'Optional: needs a Gemini key. Anchors first, then storyboard frames.', optional: true, help: 'anchor-images' },
   { id: 'produce', title: 'Make your first clip', detail: 'In the Production tab, copy a scene\'s prompt into Google Flow, then tick the checklist.', help: 'producing-a-scene-in-google-flow' },
-  { id: 'export', title: 'Export or back up', detail: 'Your projects live only in this browser. Export a backup, or the files for lip-sync.', help: 'exports-and-backups' },
+  { id: 'export', title: 'Export or back up', detail: 'Optional, but your projects live only in this browser. Export a backup, or the files for lip-sync.', optional: true, help: 'exports-and-backups' },
 ];
 
 /** What the checklist looks at. Gathered from the stored projects and the keys; no project data leaves this module. */
 export interface ProjectFacts {
   id: string;
   name: string;
+  createdAt: number;
   updatedAt: number;
   lrcLines: LrcLine[];
   runtimeSec: number | null;
@@ -53,7 +54,7 @@ export type Done = Partial<Record<StepId, boolean>>;
  * step is about ONE project, the one the steps point at (`projectId`): a new project starts again at "Set up the song"
  * however far earlier projects got. `exported` is the list of projects that have had something exported.
  */
-export function evaluate(s: Snapshot, projectId: string | null, exported: string[]): Done {
+export function evaluate(s: Snapshot, projectId: string | null, exported: string[], startedAt: number | null = null): Done {
   const p = s.projects.find((x) => x.id === projectId);
   const ready = (f: ProjectFacts) => {
     const items = setupReadiness({ lrcLines: f.lrcLines, runtimeSec: f.runtimeSec, vision: f.vision, audioBrief: f.audioBrief, hasAnthropicKey: true, audioLoaded: false }).items;
@@ -61,7 +62,8 @@ export function evaluate(s: Snapshot, projectId: string | null, exported: string
   };
   return {
     key: s.hasAnthropicKey,
-    project: s.projects.length > 0,
+    // After a restart, only a project made since then counts: the walkthrough begins again with a new one.
+    project: startedAt === null ? s.projects.length > 0 : s.projects.some((x) => x.createdAt >= startedAt),
     setup: !!p && ready(p),
     blueprint: !!p && p.sceneCount > 0,
     images: !!p && p.hasImages,
@@ -90,30 +92,45 @@ export function progress(done: Done): Progress {
 export const targetProject = (s: Snapshot, openId?: string): string | null =>
   (openId && s.projects.find((p) => p.id === openId)?.id) || [...s.projects].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id || null;
 
+/**
+ * The project the steps follow. On the first run it is the open project, else the most recently edited. After a restart
+ * it is the first project created since then (so the walkthrough starts from a new one), or none until there is one.
+ */
+export function runTarget(s: Snapshot, startedAt: number | null, openId?: string): string | null {
+  if (startedAt === null) return targetProject(s, openId);
+  return [...s.projects].filter((p) => p.createdAt >= startedAt).sort((a, b) => a.createdAt - b.createdAt)[0]?.id ?? null;
+}
+
 export interface Saved {
   /** Projects that have had something exported or backed up. */
   exported: string[];
+  /** The user hid it. */
   dismissed: boolean;
+  /** The main steps were done, so it retired itself for good. */
+  completed: boolean;
+  /** When the user last asked to start again; null for the first run. */
+  startedAt: number | null;
 }
 
 /** Reads the saved state. An older format (which also stored ticked steps) is accepted and the ticks ignored. */
 export function parseSaved(raw: string | null): Saved {
   try {
-    const o = JSON.parse(raw ?? '') as { exported?: unknown; dismissed?: unknown };
+    const o = JSON.parse(raw ?? '') as { exported?: unknown; dismissed?: unknown; completed?: unknown; startedAt?: unknown };
     const exported = Array.isArray(o.exported) ? o.exported.filter((x): x is string => typeof x === 'string') : [];
-    return { exported, dismissed: o.dismissed === true };
+    return { exported, dismissed: o.dismissed === true, completed: o.completed === true, startedAt: typeof o.startedAt === 'number' && Number.isFinite(o.startedAt) ? o.startedAt : null };
   } catch {
-    return { exported: [], dismissed: false };
+    return { exported: [], dismissed: false, completed: false, startedAt: null };
   }
 }
 
-export const serializeSaved = (s: Saved): string => JSON.stringify({ exported: s.exported, dismissed: s.dismissed });
+export const serializeSaved = (s: Saved): string => JSON.stringify(s);
 
 /** Reduces a stored project and its data to the few facts the checklist needs. */
 export function factsOf(p: Project, scenes: Pick<Scene, 'checklist'>[], images: Pick<ImageRecord, 'id'>[]): ProjectFacts {
   return {
     id: p.id,
     name: p.name,
+    createdAt: p.createdAt,
     updatedAt: p.updatedAt,
     lrcLines: p.lrcLines,
     runtimeSec: p.runtimeSec,

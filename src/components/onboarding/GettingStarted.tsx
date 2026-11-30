@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as db from '../../lib/db';
-import { evaluate, factsOf, progress, STEPS, targetProject, type Step } from '../../lib/onboarding';
-import { useOnboardingStore } from '../../store/onboardingStore';
+import { evaluate, factsOf, progress, runTarget, STEPS, type Step } from '../../lib/onboarding';
+import { checklistHidden, useOnboardingStore } from '../../store/onboardingStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useStorageStore } from '../../store/storageStore';
@@ -15,7 +15,7 @@ const btn = 'rounded border border-neutral-600 px-2 py-1 text-xs hover:bg-neutra
  * lyrics, a blueprint…), so it can't disagree with reality. Hidden once dismissed; Settings brings it back.
  */
 export default function GettingStarted({ compact = false, openProjectId }: { compact?: boolean; openProjectId?: string }) {
-  const { exported, dismissed, snapshot } = useOnboardingStore();
+  const { exported, dismissed, completed, startedAt, snapshot } = useOnboardingStore();
   const openProject = useProjectStore((s) => (openProjectId && s.project?.id === openProjectId ? s.project : null));
   const openScenes = useProjectStore((s) => s.scenes);
   const anthropicKey = useSettingsStore((s) => s.anthropicKey);
@@ -34,12 +34,21 @@ export default function GettingStarted({ compact = false, openProjectId }: { com
 
   // The steps after "Create a project" are about one project: the open one, else the most recently edited. A new project
   // starts again at "Set up the song", however far earlier projects got.
-  const target = targetProject(live, openProjectId);
-  const done = useMemo(() => evaluate(live, target, exported), [live, target, exported]);
+  const target = runTarget(live, startedAt, openProjectId);
+  const done = useMemo(() => evaluate(live, target, exported, startedAt), [live, target, exported, startedAt]);
+  const { requiredDone } = progress(done);
+
+  // Once the main steps are done the checklist has done its job: retire it for good (Settings can start it again).
+  const hidden = checklistHidden({ dismissed, completed });
+  useEffect(() => {
+    if (!hidden && requiredDone && snapshot.projects.length > 0) useOnboardingStore.getState().complete();
+  }, [hidden, requiredDone, snapshot.projects.length]);
   const targetName = live.projects.find((p) => p.id === target)?.name;
 
-  if (dismissed) return null;
-  const { done: count, total, next, requiredDone } = progress(done);
+  if (hidden) return null;
+  // After a restart the steps follow one new project; on the Setup tab of any other project there is nothing to show.
+  if (compact && startedAt !== null && openProjectId && target && openProjectId !== target) return null;
+  const { done: count, total, next } = progress(done);
 
   const act = async (step: Step) => {
     if (step.id === 'key') return useUiStore.getState().openSettings();

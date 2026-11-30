@@ -1,5 +1,5 @@
 /**
- * Client for the optional "Flow Connector" Chrome extension's local bridge. The bridge runs on the user's own computer
+ * Client for the optional "Flow to Agent — AI Bridge for Google Flow" Chrome extension's local bridge. The bridge runs on the user's own computer
  * and drives their open Google Flow tab. Nothing here is required: without the extension every call fails cleanly and
  * the app works as before (copy a prompt, paste it into Flow).
  *
@@ -30,7 +30,7 @@ export const FLOW_ERROR_TEXT: Record<FlowErrorCategory, string> = {
   quota_exceeded: "Your Google Flow quota has been reached. Wait for it to reset, then try again.",
   generation_failed: 'Flow failed to generate this clip. Try again.',
   ui_error: 'The extension could not drive the Flow page. Keep the Flow project tab open and visible, then try again.',
-  unreachable: "Can't reach the Flow Connector. Open Chrome with the extension active and a Google Flow project tab open.",
+  unreachable: "Can't reach the Flow to Agent extension. Open Chrome with the extension active and a Google Flow project tab open.",
   cancelled: 'Stopped.',
   unknown: 'Flow returned an unexpected answer.',
 };
@@ -78,7 +78,7 @@ async function postGenerate(body: Record<string, unknown>, timeoutMs: number, si
   try {
     const res = await fetch(`${FLOW_BRIDGE_URL}/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: t.signal });
     data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok && data.status !== 'error') throw new FlowError(`The Flow Connector answered with HTTP ${res.status}.`, 'unknown');
+    if (!res.ok && data.status !== 'error') throw new FlowError(`The Flow to Agent extension answered with HTTP ${res.status}.`, 'unknown');
   } catch (e) {
     if (e instanceof FlowError) throw e;
     if (signal?.aborted) throw new FlowError(FLOW_ERROR_TEXT.cancelled, 'cancelled');

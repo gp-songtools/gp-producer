@@ -222,7 +222,9 @@ Google Flow's own screens change, so this guide doesn't describe them; the app o
 
 #### Optional: send prompts to Flow automatically
 
-If you use the **Flow Connector** Chrome extension, the app can send the base prompts to Flow for you. Open Chrome with the extension active and a Google Flow project tab open (and keep it visible), then:
+**Where to get the Flow extension.** The app talks to a free Chrome extension called [Flow to Agent — AI Bridge for Google Flow](https://chromewebstore.google.com/detail/flow-to-agent-%E2%80%94-ai-bridge/jialboajnlakejplgommfghiafoniaib) (install it from the Chrome Web Store, in Chrome on the computer you use for Flow; it is not made by this app). It connects Flow to an agent such as this app and lets prompts be sent to Flow automatically, with no API keys. The app calls it "the Flow extension" in its messages, and its local bridge is what answers the app's **Check connection**. The helper described below is a separate, small extension from this app; you can use either, both or neither.
+
+If you use the **Flow to Agent — AI Bridge for Google Flow** extension, the app can send the base prompts to Flow for you. Open Chrome with the extension active and a Google Flow project tab open (and keep it visible), then:
 
 - **Send to Flow** on a scene's *Google Flow base prompt* sends that one prompt and waits for Flow to finish.
 - **Send N scenes to Flow** at the top of the Production tab sends every scene's base prompt one at a time, 15 seconds apart. Scenes with *Base clip generated* ticked are skipped. **Stop** ends it after the current scene.
@@ -361,7 +363,7 @@ Open **Settings** from the top right.
 | Image prompts and the anchor images used as references | Google (Gemini) | Generating anchors and frames |
 | Your song's audio file | Google (Gemini) | Only if you click **Generate with Gemini** |
 | Page visits only | Cloudflare Web Analytics (cookie-free, shared by all GP Song Tools) | When the page loads. It never sees your projects, lyrics, audio or keys. See the suite's [Privacy & credits](https://gp-songtools.github.io/toolsmenu/privacy.html) page |
-| A scene's base prompt and its file name | The Flow Connector extension on your own computer (`127.0.0.1`, never the internet) | Only if you click a **Send to Flow** button (one scene, or all scenes at once). The extension then passes the prompt to Google Flow |
+| A scene's base prompt and its file name | The Flow to Agent extension ([Chrome Web Store](https://chromewebstore.google.com/detail/flow-to-agent-%E2%80%94-ai-bridge/jialboajnlakejplgommfghiafoniaib)) on your own computer (`127.0.0.1`, never the internet) | Only if you click a **Send to Flow** button (one scene, or all scenes at once). The extension then passes the prompt to Google Flow |
 | A scene's file name, length and send time | The download helper extension on your own computer, only if you installed it (see *Optional: save each clip to your computer*) | When a scene finishes sending to Flow. The helper then saves that clip from Google's video host to your Downloads folder |
 | Nothing else | Anywhere else | The app has no server and no account |
 

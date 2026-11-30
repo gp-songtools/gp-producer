@@ -8,7 +8,7 @@ import type { Scene } from '../../types/blueprint';
 
 type State = { s: 'idle' } | { s: 'sending' } | { s: 'done'; note: string } | { s: 'failed'; message: string };
 
-/** Sends one prompt to Google Flow through the Flow Connector extension. Needs the extension; otherwise says so. */
+/** Sends one prompt to Google Flow through the Flow to Agent extension. Needs the extension; otherwise says so. */
 export default function FlowSendButton({ scene, title }: { scene: Scene; title: string }) {
   const [state, setState] = useState<State>({ s: 'idle' });
   const abort = useRef<AbortController | null>(null);

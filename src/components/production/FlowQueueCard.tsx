@@ -12,7 +12,7 @@ import type { Scene } from '../../types/blueprint';
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 type Row = { state: 'waiting' | 'sending' | 'done' | 'failed' | 'skipped'; note?: string; saveFailed?: boolean };
 
-/** Optional: with the Flow Connector extension, sends every scene's base prompt to Google Flow, one at a time. */
+/** Optional: with the Flow to Agent extension, sends every scene's base prompt to Google Flow, one at a time. */
 export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [running, setRunning] = useState(false);
@@ -106,7 +106,7 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
     <section aria-labelledby="flow-queue" className="no-print mb-4 rounded-lg border border-neutral-800 bg-neutral-900/50 p-3 text-sm">
       <h2 id="flow-queue" className="font-semibold text-neutral-100">Send to Google Flow <span className="ml-1 text-xs font-normal text-neutral-400">optional</span></h2>
       <p className="mt-1 text-xs text-neutral-400">
-        With the Flow Connector Chrome extension active and a Google Flow project tab open, the app can send each scene's base prompt to Flow for you, one at a time ({FLOW_GAP_MS / 1000} s apart), each with its clip length stated, because Flow otherwise makes the shortest clip it can. Only the prompt text and the file name go to the extension on your own computer. Extension prompts and reference anchors are still done by hand. Without the extension, copy the prompts as usual.
+        With the Chrome extension <a href="https://chromewebstore.google.com/detail/flow-to-agent-%E2%80%94-ai-bridge/jialboajnlakejplgommfghiafoniaib" target="_blank" rel="noopener noreferrer" className="underline hover:text-neutral-200">Flow to Agent — AI Bridge for Google Flow</a> active and a Google Flow project tab open, the app can send each scene's base prompt to Flow for you, one at a time ({FLOW_GAP_MS / 1000} s apart), each with its clip length stated, because Flow otherwise makes the shortest clip it can. Only the prompt text and the file name go to the extension on your own computer. Extension prompts and reference anchors are still done by hand. Without the extension, copy the prompts as usual.
       </p>
       <p className="mt-2 text-xs text-neutral-300" data-testid="flow-credits">
         Estimated cost: about {estimate} credits for {todo.length} scene{todo.length === 1 ? '' : 's'} ({FLOW_PRICING.label}, base clips only; extensions aren't counted).
@@ -198,5 +198,5 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
   );
 }
 
-const FLOW_HELP = "Can't reach the Flow Connector. Open Chrome with the extension active and a Google Flow project tab open. Chrome may also ask once to allow access to devices on your local network.";
+const FLOW_HELP = "Can't reach the Flow to Agent extension. Open Chrome with the extension active and a Google Flow project tab open. Chrome may also ask once to allow access to devices on your local network.";
 const LABEL: Record<Row['state'], string> = { waiting: 'waiting', sending: 'sending…', done: 'sent ✓', failed: 'failed.', skipped: 'skipped' };

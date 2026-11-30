@@ -24,8 +24,9 @@ export function buildSystemPrompt(): string {
 
 # Scene length rules (strict)
 - Every scene is one Google Flow base clip of ${baseMin} to ${baseMax} seconds. Plan every scene as base only unless it genuinely needs more.
+- The project inputs give a preferred scene length (preferred_scene_length_sec) and the scene count it implies (base_only_scene_count_range). Keep every scene's base_sec inside the preferred range wherever the lyrics and sections allow. It is a preference, not a limit: a scene that must hold a whole sung line, or a section that cannot be cut cleanly, may go outside it, within the hard limits here.
 - Add an extension only when a scene has a special requirement that cannot fit in ${baseMax} seconds (for example a continuous move that must complete, a held performance beat, or a transition that has to land on a specific musical hit). Then the extension is ${extMin} or ${extMax} seconds, never less, and you must state the reason in extension_reason. A scene with an extension runs ${baseMin + extMin} to ${maxD} seconds.
-- A ${baseMin}-second base with a 2-second extension is NOT possible in Google Flow. Never propose it, or any extension shorter than ${extMin} or longer than ${extMax} seconds, or any scene longer than ${maxD} seconds.
+- A 10-second base with a 2-second extension is NOT possible in Google Flow. Never propose it, or any extension shorter than ${extMin} or longer than ${extMax} seconds, or any scene longer than ${maxD} seconds.
 - Valid totals: ${baseMin}-${baseMax}s as base only; 16s = 13+3; 17s = 14+3 or 13+4; 18s = 15+3 or 14+4; ${maxD}s = ${baseMax}+${extMax}. State base_sec and extension_sec yourself. base_sec + extension_sec (or 0) must equal duration_sec and end_sec - start_sec.
 
 # Ledger arithmetic (check before you submit)

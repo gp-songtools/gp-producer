@@ -10,7 +10,7 @@ describe('validSplit', () => {
   ])('accepts %i + %s', (b, e) => expect(validSplit(b, e)).toBe(true));
 
   it.each([
-    [10, 2], [11, 2], [10, 1], [10, 5], [9, null], [16, null], [9, 3], [16, 3], [10.5, null],
+    [10, 2], [11, 2], [10, 1], [10, 5], [3, null], [16, null], [3, 3], [16, 3], [10.5, null],
   ])('rejects %i + %s', (b, e) => expect(validSplit(b, e)).toBe(false));
 });
 
@@ -24,12 +24,12 @@ describe('preferredSplit', () => {
     expect(preferredSplit(18)).toEqual({ base: 15, ext: 3 });
     expect(preferredSplit(19)).toEqual({ base: 15, ext: 4 });
   });
-  it('is null outside 10-19', () => {
-    expect(preferredSplit(9)).toBeNull();
+  it('is null outside 4-19', () => {
+    expect(preferredSplit(3)).toBeNull();
     expect(preferredSplit(20)).toBeNull();
   });
   it('always produces a valid split that sums to D', () => {
-    for (let d = 10; d <= 19; d++) {
+    for (let d = 4; d <= 19; d++) {
       const s = preferredSplit(d)!;
       expect(validSplit(s.base, s.ext)).toBe(true);
       expect(s.base + (s.ext ?? 0)).toBe(d);
@@ -38,14 +38,14 @@ describe('preferredSplit', () => {
 });
 
 describe('feasibleSceneCounts', () => {
-  it('is empty only under 10s', () => {
-    for (let t = 0; t < 10; t++) expect(feasibleSceneCounts(t)).toEqual([]);
-    for (let t = 10; t <= 400; t++) expect(feasibleSceneCounts(t).length).toBeGreaterThan(0);
+  it('is empty only under 4s', () => {
+    for (let t = 0; t < 4; t++) expect(feasibleSceneCounts(t)).toEqual([]);
+    for (let t = 4; t <= 400; t++) expect(feasibleSceneCounts(t).length).toBeGreaterThan(0);
   });
   it('bounds counts for 214s', () => {
     const c = feasibleSceneCounts(214);
     expect(c[0]).toBe(12); // ceil(214/19)
-    expect(c[c.length - 1]).toBe(21); // floor(214/10)
+    expect(c[c.length - 1]).toBe(53); // floor(214/4)
   });
 });
 

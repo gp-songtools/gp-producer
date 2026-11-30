@@ -39,6 +39,8 @@ export interface Project {
   /** How backing-vocal lines (wholly in parentheses) appear in lyrics-for-lipsync.txt. Default: a no-singing tag in their place. */
   backingMode?: BackingMode;
   tagSpelling?: TagSpelling;
+  /** Preferred clip length plan for the blueprint (see `sceneLengthPlans`). Default: balanced. */
+  sceneLength?: 'quick' | 'balanced' | 'long' | 'auto';
   treatment: Treatment | null;
 }
 

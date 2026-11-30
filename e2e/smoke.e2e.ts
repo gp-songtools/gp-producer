@@ -21,6 +21,13 @@ async function readyProject(page: Page): Promise<string> {
 
 async function generateBlueprint(page: Page) {
   await page.getByRole('link', { name: 'Continue to Blueprint' }).click();
+  const plans = page.getByRole('radiogroup', { name: 'Scene length plan' });
+  await expect(plans).toBeVisible();
+  await expect(plans.getByRole('radio', { name: /Balanced/ })).toBeChecked();
+  await expect(plans.locator('[data-plan-cost="long"]')).toContainText('credits');
+  await plans.getByText('Long takes').click();
+  await expect(plans.getByRole('radio', { name: /Long takes/ })).toBeChecked();
+  await plans.getByText('Balanced').click();
   await page.getByRole('button', { name: 'Generate blueprint' }).click();
   await expect(page.locator('article[data-scene]')).toHaveCount(3);
 }

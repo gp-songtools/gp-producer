@@ -9,7 +9,7 @@ Everything runs in your browser. Your projects are stored on your own computer. 
 The app has four tabs. You work through them in order.
 
 1. **Setup** — give it the song: timed lyrics, the song's length and your idea for the look and feel.
-2. **Blueprint** — Claude writes a *treatment*, a set of *reference anchors* (the recurring character, places and props) and a *scene ledger*: the song cut into scenes of 10 to 15 seconds, each with prompts. Gemini can draw the anchors and a storyboard frame for every scene.
+2. **Blueprint** — Claude writes a *treatment*, a set of *reference anchors* (the recurring character, places and props) and a *scene ledger*: the song cut into scenes of 4 to 15 seconds (you choose how long before generating), each with prompts. Gemini can draw the anchors and a storyboard frame for every scene.
 3. **Production** — one scene at a time, copy each prompt into Google Flow, attach the reference images, download the clip and tick it off.
 4. **Post** — prepare the files for a lip-sync step (optional) and export everything.
 
@@ -114,9 +114,20 @@ Click **Generate blueprint**. Claude writes the whole plan in one go, which can 
 
 This is the most important rule, because Google Flow only allows certain lengths.
 
-- A scene is **one base clip of 10 to 15 seconds**. This is the default.
+- A scene is **one base clip of 4 to 15 seconds**. Google Flow's shortest clip is 4 seconds and its longest is 15.
 - Only for a special requirement (a move that must finish, a held beat) a scene may add an **extension of 3 or 4 seconds**, for up to 19 seconds in total. Claude must give a reason, shown on the card as *Why extended*.
 - A 10-second clip with a 2-second extension is **not possible** in Flow, so the app rejects it. So are scenes longer than 19 seconds.
+
+#### Choosing how long the clips should be
+
+Before you generate, the Blueprint tab asks **How long should the clips be?** Each choice shows about how many clips your song needs, an estimate of the Google Flow credits for one pass, and what a redo of the longest clip costs:
+
+- **Fast cuts (4–6 s):** the most clips and cuts. Cheap to redo, but more seams and the most clips to name and assemble. Too short for most sung lines, so singing scenes will run longer.
+- **Balanced (7–10 s):** the default. The cheapest rate Flow charges, with room for one move or beat of action.
+- **Long takes (12–15 s):** the fewest clips and smoothest continuity, but costing more per second and more to redo.
+- **Let Claude choose (4–15 s):** cuts follow the lyrics and sections; the cost lands anywhere between the others.
+
+Under Flow's 720p pricing every clip of 10 seconds or less costs the same per second of video, so shorter clips don't cost more in total. Cost only rises when clips run past 10 seconds. The choice is a preference Claude follows where the lyrics allow: a scene that has to hold a whole sung line may run longer. It is saved with the project and its backup.
 
 ### Validation: red and amber messages
 
@@ -396,7 +407,7 @@ Claude and Gemini charge for what you use: generating a blueprint, every image, 
 ## Glossary
 
 - **Anchor:** a reference image that keeps something consistent across the video (the character, a place, a prop).
-- **Base clip:** the main Google Flow clip of a scene, 10 to 15 seconds.
+- **Base clip:** the main Google Flow clip of a scene, 4 to 15 seconds.
 - **Extension:** an optional extra 3 or 4 seconds added to a base clip, only for a special requirement.
 - **Ledger:** the list of scenes with their times, lengths and prompts. "Valid" means no gaps or overlaps and legal lengths.
 - **Keyframe / storyboard frame:** one still picture that represents a scene, made from the keyframe prompt.

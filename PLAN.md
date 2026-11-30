@@ -208,6 +208,8 @@ The same shape lives in `schemas/blueprint.zod.ts`. It is validated again client
 
 **Revision schema (`submit_revision`):** `{ "base_prompt": string, "extension_prompt": string|null, "keyframe_prompt"?: string, "change_notes": string }`. It has no time, split (`base_sec`/`extension_sec`) or tag fields, so locking is structural rather than a request to the model.
 
+> **Update:** Google Flow's real minimum clip is 4 s, so `baseMin` is 4. The 10 s figures in this section are the original design. The per-project clip-length plan (Fast cuts 4–6, Balanced 7–10, Long takes 12–15, Let Claude choose 4–15) lives in `src/lib/sceneLengthPlans.ts`: a soft preference passed to Claude, with the hard limits still enforced by `SCENE_RULES`.
+
 ### 2.2a Scene length rules (single config)
 
 ```ts

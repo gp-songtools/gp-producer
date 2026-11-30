@@ -1,6 +1,6 @@
 /** The only place scene-length limits are defined. */
 export const SCENE_RULES = {
-  baseMin: 10,
+  baseMin: 4, // Google Flow's shortest clip (confirmed from the user's account)
   baseMax: 15, // Google Flow base clip, seconds
   extMin: 3,
   extMax: 4, // one optional extension, seconds

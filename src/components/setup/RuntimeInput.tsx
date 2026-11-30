@@ -47,7 +47,7 @@ export default function RuntimeInput() {
       </div>
       <p className={`mt-2 text-xs ${check.ok ? 'text-neutral-400' : draft.trim() ? 'text-red-300' : 'text-neutral-500'}`}>
         {check.ok
-          ? `${check.seconds}s. About ${check.scenesLow}–${check.scenesHigh} scenes at 10–15s each.`
+          ? `${check.seconds}s. Clips run 4–15s each; you choose how long on the Blueprint tab, with counts and credit costs.`
           : check.message}
       </p>
       <p className="mt-1 text-xs text-neutral-500">An .lrc shows when the last line starts, not when the song ends, so this is needed.</p>

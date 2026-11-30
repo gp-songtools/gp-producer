@@ -25,8 +25,8 @@ export type RuntimeCheck =
   | { ok: false; reason: 'empty' | 'unreadable' | 'too_short' | 'before_last_lyric'; message: string };
 
 /**
- * Checks a runtime against the lyrics. `scenesLow..High` is the count at the default base-only
- * length (10-15s); anything up to 19s with extensions is also possible.
+ * Checks a runtime against the lyrics. `scenesLow..High` is the count at the shortest and longest base-only
+ * lengths (4-15s); anything up to 19s with extensions is also possible.
  */
 export function checkRuntime(seconds: number | null, parsed: boolean, lrc: LrcLine[]): RuntimeCheck {
   if (seconds === null)

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './base';
 import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import { FAKE_MP3, LRC, RUNTIME } from './fixtures';
@@ -107,7 +108,8 @@ test.describe('the full path', () => {
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\/production\/2$/);
     await expect(page.getByRole('heading', { level: 2, name: 'Scene 02: Verse 1' })).toBeVisible();
-    await expect(page.getByText('02_Verse1_12-28.mp4')).toBeVisible();
+    const fileTag = page.getByRole('region', { name: 'File tag' }); // (the Clip files card lists tags too)
+    await expect(fileTag.getByText('02_Verse1_12-28.mp4')).toBeVisible();
     await page.getByRole('button', { name: 'Copy prompt: Google Flow base prompt' }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), 'the prompt is on the clipboard').toContain('Close-up of the keeper singing');
     await expect(page.getByRole('button', { name: 'Copy timeline mark' })).toBeVisible();
@@ -128,7 +130,7 @@ test.describe('the full path', () => {
     await page.getByRole('button', { name: 'Close revise drawer' }).click();
     await expect(page.getByText('Revised ×1')).toBeVisible();
     await expect(page.getByText('Slowed the camera move.', { exact: false })).toHaveCount(0); // notes live in the drawer
-    await expect(page.getByText('02_Verse1_12-28.mp4')).toBeVisible();
+    await expect(fileTag.getByText('02_Verse1_12-28.mp4')).toBeVisible();
     await expect(page.getByText('00:12 – 00:28')).toBeVisible();
     await page.getByRole('button', { name: 'Revise scene with Claude' }).click();
     await page.getByRole('button', { name: 'Undo last revision' }).click();
@@ -160,7 +162,7 @@ test.describe('the full path', () => {
     // ---- Persistence, then a backup restored as a new project ----
     await page.reload();
     await page.getByRole('link', { name: /Production/ }).first().click();
-    await expect(page).toHaveURL(/\/production\/1$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Scene 01: Intro' })).toBeVisible(); // the deck is drawn once the project has loaded
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\/production\/2$/);
     await expect(page.getByLabel(/File tag applied/)).toBeChecked();
@@ -249,6 +251,7 @@ test.describe('keyboard use', () => {
   test('the skip link comes first, and dialogs keep focus inside and give it back', async ({ page }) => {
     const w = watch(page);
     await go(page, '/');
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible(); // wait for the app to draw before using the keyboard
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Skip to main content' })).toBeFocused();
     await page.keyboard.press('Enter');

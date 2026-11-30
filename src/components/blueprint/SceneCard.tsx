@@ -48,8 +48,8 @@ export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, a
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {s.extension_sec && <span className={`${badge} bg-amber-500/20 text-amber-300`}>Extended</span>}
-          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-300`}>LIP-SYNC</span>}
-          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-300`}>Needs review</span>}
+          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
+          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-200`}>Needs review</span>}
         </div>
       </header>
 
@@ -107,7 +107,7 @@ export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, a
         <ul className="mt-2 space-y-0.5 text-xs">
           {issues.map((i, k) => (
             <li key={k} className={i.severity === 'error' ? 'text-red-300' : 'text-amber-300'}>
-              <span className="font-mono text-[11px] opacity-70">{i.code}</span> {i.message}
+              <span className="font-mono text-[11px]">{i.code}</span> {i.message}
             </li>
           ))}
         </ul>

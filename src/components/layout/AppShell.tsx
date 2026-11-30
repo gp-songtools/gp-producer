@@ -68,7 +68,7 @@ export default function AppShell() {
   }, []);
   return (
     <div className="min-h-screen flex flex-col">
-      <button type="button" onClick={() => mainRef.current?.focus()} className="no-print sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-amber-400 focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-black">
+      <button type="button" onClick={() => mainRef.current?.focus()} className="no-print sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-accent-fg">
         Skip to main content
       </button>
       <header className="no-print flex items-center justify-between border-b border-neutral-800 px-4 py-3">

@@ -73,7 +73,7 @@ export default function StopTagsPanel({
         <ul className="mt-2 flex flex-wrap gap-1.5 font-mono text-xs" data-manual-tags>
           {manualTags.map((t, i) => (
             <li key={`${t.t}-${t.tag}-${i}`} className="flex items-center gap-1 rounded border border-sky-800 px-1.5 py-0.5 text-sky-200">
-              [{fmtPrecise(t.t)}] [{t.tag}]{t.endT !== undefined && <span className="text-sky-300/70"> until {fmtPrecise(t.endT)}</span>}
+              [{fmtPrecise(t.t)}] [{t.tag}]{t.endT !== undefined && <span className="text-sky-300"> until {fmtPrecise(t.endT)}</span>}
               <button type="button" onClick={() => onRemove(i)} aria-label={`Remove tag at ${fmtPrecise(t.t)}`} className="text-neutral-400 hover:text-red-300">×</button>
             </li>
           ))}

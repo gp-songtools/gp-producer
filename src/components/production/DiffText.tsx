@@ -11,7 +11,7 @@ export default function DiffText({ before, after }: { before: string; after: str
         ) : p.type === 'add' ? (
           <ins key={i} className="rounded bg-emerald-500/20 text-emerald-200 no-underline">{p.text}</ins>
         ) : (
-          <del key={i} className="rounded bg-red-500/20 text-red-300">{p.text}</del>
+          <del key={i} className="rounded bg-red-500/20 text-red-200">{p.text}</del>
         ),
       )}
     </p>

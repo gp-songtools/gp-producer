@@ -52,9 +52,9 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {s.extension_sec && <span className={`${badge} bg-amber-500/20 text-amber-300`}>Extended</span>}
-          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-300`}>LIP-SYNC</span>}
+          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
           {s.revisions?.length ? <span className={`${badge} bg-violet-500/20 text-violet-300`}>Revised ×{s.revisions.length}</span> : null}
-          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-300`}>Needs review</span>}
+          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-200`}>Needs review</span>}
         </div>
       </header>
 

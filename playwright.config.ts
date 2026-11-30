@@ -25,7 +25,11 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The app follows the system colour scheme, so everything runs in both.
+  projects: [
+    { name: 'dark', use: { ...devices['Desktop Chrome'], colorScheme: 'dark' } },
+    { name: 'light', use: { ...devices['Desktop Chrome'], colorScheme: 'light' } },
+  ],
   webServer: {
     command: `npm run preview -- --port ${port} --strictPort`,
     url,

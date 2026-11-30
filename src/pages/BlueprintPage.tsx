@@ -79,7 +79,7 @@ export default function BlueprintPage() {
         <div role="alert" className="rounded border border-red-700/60 bg-red-950/30 p-3 text-sm text-red-100">
           <p>{run.error.message}</p>
           {run.error.problems.length > 0 && (
-            <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200/80">
+            <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200">
               {run.error.problems.map((p, i) => <li key={i}>{p}</li>)}
             </ul>
           )}

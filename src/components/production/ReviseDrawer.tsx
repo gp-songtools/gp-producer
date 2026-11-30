@@ -111,7 +111,7 @@ export default function ReviseDrawer({ scene, anchors, projectId, onClose }: { s
         {error && (
           <div role="alert" className="mt-3 rounded border border-red-700/60 bg-red-950/30 p-2 text-sm text-red-100">
             <p>{error.message}</p>
-            {error.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200/80">{error.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+            {error.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200">{error.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
           </div>
         )}
 

@@ -170,7 +170,7 @@ export default function AnchorCard({ anchor, projectId, siblings }: { anchor: St
             <select aria-label={`Model for ${anchor.name} character sheet`} value={sheetRole} onChange={(e) => setSheetRole(e.target.value as keyof ModelRoles)} disabled={sheetRunning} title={sheetModel} className="rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs">
               {(Object.keys(ROLE_LABEL) as (keyof ModelRoles)[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}{r === 'workhorse' && draftMode ? ' → Draft' : ''}</option>)}
             </select>
-            <button type="button" disabled={sheetRunning || running || !geminiKey} title={geminiKey ? sheetModel : 'Add a Gemini API key in Settings'} onClick={makeSheet} className="rounded border border-amber-400 bg-amber-400 px-2 py-1 text-xs font-medium text-black disabled:cursor-not-allowed disabled:opacity-40">
+            <button type="button" disabled={sheetRunning || running || !geminiKey} title={geminiKey ? sheetModel : 'Add a Gemini API key in Settings'} onClick={makeSheet} className="rounded border border-accent bg-accent px-2 py-1 text-xs font-medium text-accent-fg disabled:cursor-not-allowed disabled:opacity-40">
               {sheet ? 'Regenerate character sheet' : 'Make character sheet'}
             </button>
             <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-neutral-400" title="Text on a reference can end up in your clips, so this is off by default">

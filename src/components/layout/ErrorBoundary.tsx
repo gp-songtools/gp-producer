@@ -31,7 +31,7 @@ export default class ErrorBoundary extends Component<Props, { error: Error | nul
         <p className="mt-2 text-sm text-neutral-300">The page hit an error and stopped drawing. Your saved work is kept in your browser and is not affected.</p>
         <pre className="mt-3 overflow-x-auto rounded border border-neutral-800 bg-neutral-950 p-2 text-xs text-red-300">{this.state.error.message}</pre>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => this.setState({ error: null })} className="rounded bg-amber-400 px-3 py-2 text-sm font-medium text-black">Try again</button>
+          <button type="button" onClick={() => this.setState({ error: null })} className="rounded bg-accent px-3 py-2 text-sm font-medium text-accent-fg">Try again</button>
           <button type="button" onClick={() => window.location.reload()} className="rounded border border-neutral-700 px-3 py-2 text-sm hover:bg-neutral-900">Reload the page</button>
           <Link to="/" className="rounded border border-neutral-700 px-3 py-2 text-sm hover:bg-neutral-900">All projects</Link>
         </div>

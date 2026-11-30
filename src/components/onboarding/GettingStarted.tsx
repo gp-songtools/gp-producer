@@ -69,7 +69,7 @@ export default function GettingStarted({ compact = false, openProjectId }: { com
               <p className={`text-sm ${isDone ? 'text-neutral-400 line-through decoration-neutral-600' : 'text-neutral-100'}`}>
                 {s.title}
                 {s.optional && <span className="ml-2 text-xs no-underline text-neutral-500">optional</span>}
-                {isNext && <span className="ml-2 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-black">Next</span>}
+                {isNext && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent-fg">Next</span>}
                 <span className="sr-only">{isDone ? ', done' : ', not done'}</span>
               </p>
               <p className="text-xs text-neutral-400">{s.detail}</p>
@@ -95,7 +95,7 @@ export default function GettingStarted({ compact = false, openProjectId }: { com
         </div>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded bg-neutral-800" role="progressbar" aria-label="Getting started progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}>
-        <div className="h-full bg-amber-400" style={{ width: `${(count / total) * 100}%` }} />
+        <div className="h-full bg-accent" style={{ width: `${(count / total) * 100}%` }} />
       </div>
       {compact && !expanded && next && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">

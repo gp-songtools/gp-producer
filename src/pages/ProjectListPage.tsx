@@ -108,7 +108,7 @@ export default function ProjectListPage() {
       {importError && (
         <div role="alert" className="mt-4 rounded border border-red-700/50 bg-red-950/40 p-3 text-sm text-red-200">
           <p>{importError.message}</p>
-          {importError.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200/80">{importError.problems.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+          {importError.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200">{importError.problems.map((x, i) => <li key={i}>{x}</li>)}</ul>}
         </div>
       )}
 

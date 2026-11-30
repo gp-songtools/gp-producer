@@ -83,7 +83,7 @@ npm run e2e:build # build, then run the end-to-end tests (see below)
 
 ### End-to-end tests
 
-`e2e/` holds Playwright tests that drive the **production build** in a real browser, with Anthropic and Gemini replaced by mocks (no keys, no network, no cost). They cover the full path (Setup, Blueprint, anchors and a character sheet, storyboard frames, Production, a revision, the Post exports, and restoring a backup), the failure paths (a rejected key, a refused image, a full disk, a bad import) and keyboard use. Every main screen is also checked with axe, and the run fails on any uncaught error or Content-Security-Policy violation.
+`e2e/` holds Playwright tests that drive the **production build** in a real browser, with Anthropic and Gemini replaced by mocks (no keys, no network, no cost). They cover the full path (Setup, Blueprint, anchors and a character sheet, storyboard frames, Production, a revision, the Post exports, and restoring a backup), the failure paths (a rejected key, a refused image, a full disk, a bad import) and keyboard use. Every main screen is also checked with axe, and everything runs in both the dark and the light theme. The run fails on any uncaught error or Content-Security-Policy violation.
 
 ```bash
 npx playwright install chromium   # once, to download the browser

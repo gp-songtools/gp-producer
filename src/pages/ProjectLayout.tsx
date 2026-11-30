@@ -47,7 +47,7 @@ export default function ProjectLayout() {
         <p className="mt-2 rounded border border-neutral-800 bg-neutral-950 p-2 font-mono text-xs text-red-300">{loadError}</p>
         <p className="mt-2 text-sm text-neutral-400">This usually means the browser is blocking storage (a private window, or site data turned off), or the storage is damaged. Try a normal window, or restore from a backup with <strong>Import project…</strong>.</p>
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={() => void load(projectId)} className="rounded bg-amber-400 px-3 py-2 text-sm font-medium text-black">Try again</button>
+          <button type="button" onClick={() => void load(projectId)} className="rounded bg-accent px-3 py-2 text-sm font-medium text-accent-fg">Try again</button>
           <Link to="/" className="rounded border border-neutral-700 px-3 py-2 text-sm hover:bg-neutral-900">All projects</Link>
         </div>
       </div>

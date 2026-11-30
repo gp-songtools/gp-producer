@@ -219,6 +219,8 @@ If you use the **Flow Connector** Chrome extension, the app can send the base pr
 
 Flow makes the shortest clip it can unless the prompt says how long it should be, so the app always states the clip's length when it sends (and, for a singing scene, where the sung line falls within the clip) unless your prompt already says it. New blueprints ask Claude to write the length and a beat list in seconds into every prompt. When you copy a prompt by hand, set the length in Flow yourself, or check that the prompt names it.
 
+The base prompt's heading and the send-all card show an **estimated credit cost**. It is based on Flow's 720p prices for the Omni 1.2 Flash model (3 credits per second up to 10 seconds, 6 per second after that), so a 10 s clip is about 30 credits and a 15 s clip about 60. Lengths in between are worked out from that rule, extensions aren't counted, and Flow can change its prices, so treat it as a guide and check Flow's own confirmation.
+
 The app doesn't tick your checklist for you: look at each clip in Flow first. Extension prompts and reference anchors are still done by hand. If Flow rejects a prompt for its safety rules, or your quota runs out, the message says which. Without the extension nothing changes: copy the prompts as before.
 
 ### When a clip disappoints: revise the scene

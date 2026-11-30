@@ -18,7 +18,7 @@ describe('download helper zip', () => {
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.externally_connectable.matches).toContain('https://gp-songtools.github.io/*');
     expect(manifest.permissions).toEqual(['downloads', 'webRequest', 'storage']);
-    expect(manifest.host_permissions).toEqual(['https://*.googlevideo.com/*']);
+    expect(manifest.host_permissions).toEqual(['https://*.googlevideo.com/*', 'https://flow.google.com/*']);
     expect(manifest.version).toBe(MIN_HELPER_VERSION);
     expect(manifest.content_scripts).toEqual([expect.objectContaining({ matches: ['https://flow.google.com/*', 'https://labs.google/*'], js: ['content.js'] })]);
   });

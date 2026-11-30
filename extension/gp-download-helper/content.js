@@ -24,13 +24,16 @@
     }
     return '';
   };
-  const report = (url, thumb) => {
-    if (!url || !/^https:\/\/[^/]*googlevideo\.com\/videoplayback/.test(url)) return;
-    const key = url + '|' + (thumb || '');
+  const GOOGLE_VIDEO = /^https:\/\/[^/]*googlevideo\.com\/videoplayback/;
+  const FLOW_VIDEO = /^https:\/\/flow\.google\.com\/asb\//;
+  // `dur`: the length the page reports for a <video> element (Flow's player uses its own /asb/ link, not googlevideo).
+  const report = (url, thumb, dur) => {
+    if (!url || !(GOOGLE_VIDEO.test(url) || (FLOW_VIDEO.test(url) && dur > 0))) return;
+    const key = url + '|' + (thumb || '') + '|' + (dur || 0);
     if (seen.has(key)) return;
     seen.add(key);
     try {
-      chrome.runtime.sendMessage({ type: 'video_seen', url, thumb: thumb || '' });
+      chrome.runtime.sendMessage({ type: 'video_seen', url, thumb: thumb || '', dur: dur || 0 });
     } catch (e) {
       /* the extension was reloaded; this page needs a refresh */
     }
@@ -38,8 +41,9 @@
   const scan = () => {
     for (const v of document.querySelectorAll('video')) {
       const thumb = thumbFor(v);
-      report(v.currentSrc || v.src, thumb);
-      for (const s of v.querySelectorAll('source')) report(s.src, thumb);
+      const dur = Number.isFinite(v.duration) ? v.duration : 0;
+      report(v.currentSrc || v.src, thumb, dur);
+      for (const s of v.querySelectorAll('source')) report(s.src, thumb, dur);
     }
     for (const e of performance.getEntriesByType('resource')) report(e.name, '');
   };

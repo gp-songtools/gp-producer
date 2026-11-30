@@ -51,8 +51,8 @@ export interface SaveOutcome {
   text: string;
 }
 
-/** The oldest helper version the app works with (1.4.0 matches a clip to its exact preview picture and uses a half-second length match). */
-export const MIN_HELPER_VERSION = '1.4.0';
+/** The oldest helper version the app works with (1.5.0 reads Flow's own video links from the player, matches a clip to its exact preview picture and uses a half-second length match). */
+export const MIN_HELPER_VERSION = '1.5.0';
 
 /** True when version `a` is older than `b` ("1.0.0" < "1.1.0"). */
 export function olderThan(a: string, b: string): boolean {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, extensionFor, parseVideoRequest, pickVideo, thumbToken, wholeFileUrl } from './gp-download-helper/rules.js';
+import { cleanName, extensionFor, parseFlowVideo, parseVideoRequest, pickVideo, thumbToken, wholeFileUrl } from './gp-download-helper/rules.js';
 
 // Shaped like a real Flow video request (values made up).
 const video = (over = '') =>
@@ -18,6 +18,19 @@ describe('parseVideoRequest', () => {
     expect(parseVideoRequest('https://evil.example.com/videoplayback?id=1&mime=video%2Fmp4', 'https://flow.google.com')).toBeNull();
     expect(parseVideoRequest(video().replace('https:', 'http:'), 'https://flow.google.com')).toBeNull();
     expect(parseVideoRequest('not a url', 'https://flow.google.com')).toBeNull();
+  });
+});
+
+describe('parseFlowVideo', () => {
+  it("reads the id and the page-reported length of a video element on Flow's own link", () => {
+    expect(parseFlowVideo('https://flow.google.com/asb/ANqvLOaT7fX5vEVUVabc=m22', 12.074)).toEqual({ id: 'ANqvLOaT7fX5vEVUVabc', dur: 12.074, mime: 'video/mp4', source: 'flow_asb' });
+  });
+  it('needs a real length, and only accepts Flow addresses', () => {
+    expect(parseFlowVideo('https://flow.google.com/asb/ANqvLOaT7fX5vEVUVabc', 0)).toBeNull();
+    expect(parseFlowVideo('https://flow.google.com/asb/ANqvLOaT7fX5vEVUVabc', NaN)).toBeNull();
+    expect(parseFlowVideo('https://evil.example.com/asb/ANqvLOaT7fX5vEVUVabc', 12)).toBeNull();
+    expect(parseFlowVideo('http://flow.google.com/asb/ANqvLOaT7fX5vEVUVabc', 12)).toBeNull();
+    expect(parseFlowVideo(undefined, 12)).toBeNull();
   });
 });
 

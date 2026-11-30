@@ -27,6 +27,18 @@ export function parseVideoRequest(url, initiator) {
   }
 }
 
+/**
+ * A <video> element whose source is Flow's own link (https://flow.google.com/asb/<id>), which is how Flow's player
+ * loads a clip: { id, dur, mime, source } or null. `dur` is the length in seconds the page reports for the element.
+ * The same /asb/ addresses also serve preview pictures, so this is only ever used for <video> elements.
+ */
+export function parseFlowVideo(url, dur) {
+  const m = /^https:\/\/flow\.google\.com\/asb\/([A-Za-z0-9_-]{10,})/.exec(String(url ?? ''));
+  const seconds = Number(dur);
+  if (!m || !Number.isFinite(seconds) || seconds <= 0) return null;
+  return { id: m[1], dur: seconds, mime: 'video/mp4', source: 'flow_asb' };
+}
+
 /** The link without the parts that only describe one partial read, so it fetches the whole file. The signed parts stay. */
 export function wholeFileUrl(url) {
   const x = new URL(String(url));

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GP Producer download helper",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Saves finished Google Flow clips to your Downloads folder when GP Producer asks, named after each scene. It never upscales and talks only to GP Producer and Google's video host.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAl9ydWiFZX6Vl+G3yAuiVpENI2Nwb0kp+l8mb6Ivr7LLGl/CWY0DXOvUUffTvXdMW7ZnISgIKWp4fQjNoi/FABTkxBrYv42idDTZZHLot0D1dXGt3RR8CUxp6BzHcIMKkkWFvZebgpEQ/oeYmQJJiYGYKRSOVi6yUPr+GhippaM5T+WG4aoPDugQp113S+VxewpflhN8Ix9eaYK+0H8Rvc00kc442sTk1kG6JSqvFTyXE07e3J34ZUQuLjlRMNQvW3gQWlgVdOWTnCqXAg2B3qOsUCURrsYUTrMYJN5IzUKBw7QfBi/bQ+z3p/N4iM73PFuCLIedk2blxplktqSFnjwIDAQAB",
   "permissions": [
@@ -10,7 +10,8 @@
     "storage"
   ],
   "host_permissions": [
-    "https://*.googlevideo.com/*"
+    "https://*.googlevideo.com/*",
+    "https://flow.google.com/*"
   ],
   "background": {
     "service_worker": "background.js",

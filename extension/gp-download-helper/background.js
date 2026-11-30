@@ -1,14 +1,14 @@
 // GP Producer download helper. Two jobs:
 //  1. While you use Google Flow, it notes the addresses of the videos that Flow's page loads (the address only: it
 //     never reads the video, the page, or anything else). It learns them two ways: from the browser's network events,
-//     and from a small script on Flow pages (content.js) that reports the <video> addresses.
+//     and from a small script on Flow pages (content.js) that reports the <video> addresses and lengths.
 //  2. When the GP Producer page asks (it answers that page and nothing else), it saves the new clip to
 //     Downloads/GP Producer/<scene file tag>.mp4. It never upscales and never contacts anything but Google's video host.
 //
 //   { type: 'ping' }                                              -> { ok: true, version }
 //   { type: 'save_latest', filename, since, seconds, thumb, waitMs } -> saves the clip: the one from preview picture
 //                                                                   `thumb` if known, else the newest of that length
-import { cleanName, extensionFor, FOLDER, parseVideoRequest, pickVideo, thumbToken, wholeFileUrl } from './rules.js';
+import { cleanName, extensionFor, FOLDER, parseFlowVideo, parseVideoRequest, pickVideo, thumbToken, wholeFileUrl } from './rules.js';
 
 const VERSION = chrome.runtime.getManifest().version;
 const SAVE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -33,7 +33,7 @@ chrome.webRequest.onResponseStarted.addListener(
 // From content.js on Flow pages.
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== 'video_seen' || sender.id !== chrome.runtime.id) return;
-  const v = parseVideoRequest(msg.url, 'https://flow.google.com');
+  const v = parseVideoRequest(msg.url, 'https://flow.google.com') || parseFlowVideo(msg.url, msg.dur);
   queue(() => count(v ? 'page' : 'pageIgnored'));
   if (v) queue(() => remember(v, msg.url, thumbToken('/asb/' + String(msg.thumb || ''))));
 });
@@ -93,8 +93,16 @@ async function handle(msg) {
     const counts = `Counts since it started: network events for Google video ${(diag.network || 0) + (diag.networkIgnored || 0)} (${diag.network || 0} were Flow videos), video addresses reported by Flow pages ${(diag.page || 0) + (diag.pageIgnored || 0)} (${diag.page || 0} were Flow videos).`;
     return { ok: false, error: 'no_video_seen', seen, message: `The helper didn't find the clip. ${what} ${counts} Keep the Flow tab open and visible (reload it once after updating the helper), play the clip once in Flow, then click Save clip from Flow.` };
   }
-  const ext = extensionFor(hit.mime);
-  if (!ext) return { ok: false, error: 'not_video', message: `The clip's type (${hit.mime}) is not one the helper saves.` };
+  let mime = hit.mime;
+  if (/^https:\/\/flow\.google\.com\//.test(hit.url)) {
+    // Flow's own link also serves preview pictures, so check this one really is a video before saving it.
+    const res = await fetch(hit.url, { credentials: 'include' });
+    mime = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (res.body) res.body.cancel().catch(() => {});
+    if (!res.ok) return { ok: false, error: 'http', message: `Flow answered ${res.status} for the clip's link. Make sure you are logged in to Google in this browser, then try again.` };
+  }
+  const ext = extensionFor(mime);
+  if (!ext) return { ok: false, error: 'not_video', message: `The clip's link is ${mime || 'not a video'}, not a video file, so nothing was saved.` };
   const id = await chrome.downloads.download({ url: hit.url, filename: `${FOLDER}/${cleanName(msg.filename)}.${ext}`, conflictAction: 'uniquify', saveAs: false });
   return waitForDownload(id);
 }

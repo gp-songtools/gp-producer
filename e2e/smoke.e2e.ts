@@ -1,0 +1,272 @@
+import { expect, test, type Page } from '@playwright/test';
+import JSZip from 'jszip';
+import { readFileSync } from 'node:fs';
+import { FAKE_MP3, LRC, RUNTIME } from './fixtures';
+import { expectAccessible, go, projectId, setKeys, watch } from './helpers';
+import { mockApis } from './mocks';
+
+/** Keys, a new project, and the Setup tab filled in: everything Claude needs. Returns the project id. */
+async function readyProject(page: Page): Promise<string> {
+  await go(page, '/');
+  await setKeys(page);
+  await page.getByRole('button', { name: 'New project', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/p\/[0-9a-f-]{36}\/setup/);
+  await page.getByLabel('Timestamped lyrics').fill(LRC);
+  await page.getByLabel('Total song runtime').fill(RUNTIME);
+  await page.getByLabel('Narrative arc').fill('A lighthouse keeper signals a ship that never arrives.');
+  await page.getByLabel('Visual tone').fill('Austere, wet stone, long takes.');
+  return projectId(page);
+}
+
+async function generateBlueprint(page: Page) {
+  await page.getByRole('link', { name: 'Continue to Blueprint' }).click();
+  await page.getByRole('button', { name: 'Generate blueprint' }).click();
+  await expect(page.locator('article[data-scene]')).toHaveCount(3);
+}
+
+test.describe('first visit', () => {
+  test('a new browser sees a healthy, accessible app and a clear starting point', async ({ page }) => {
+    const w = watch(page);
+    await go(page, '/');
+    const panel = page.getByRole('region', { name: 'Getting started' });
+    await expect(panel).toContainText('0 of 7 steps done');
+    await expect(page.getByText('No projects yet')).toBeVisible();
+    await expectAccessible(page, 'the project list');
+
+    await page.getByRole('link', { name: 'Help' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /user guide/i })).toBeVisible();
+    await page.getByLabel('Search the guide').fill('narrator');
+    await expect(page.getByRole('region', { name: 'Search results' }).getByRole('link').first()).toBeVisible();
+    await expectAccessible(page, 'Help');
+
+    await go(page, '/p/not-a-project/setup');
+    await expect(page.getByRole('heading', { name: 'Project not found' })).toBeVisible();
+    w.expectNone();
+  });
+});
+
+test.describe('the full path', () => {
+  test('from lyrics to exported files and back again', async ({ page }) => {
+    const w = watch(page);
+    const calls = await mockApis(page);
+    page.on('dialog', (d) => void d.accept());
+
+    // ---- Setup ----
+    const id = await readyProject(page);
+    await expect(page.getByRole('region', { name: 'Getting started' })).toContainText('3 of 7 steps done'); // key, project, setup: ticked live
+
+    await page.locator('input[type=file][accept*="audio"]').setInputFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: FAKE_MP3 });
+    await page.getByRole('button', { name: 'Generate with Gemini' }).click();
+    await expect(page.locator('#brief')).toHaveValue(/SINGING STOP TAGS/);
+    const briefCall = calls.gemini.find((c) => c.kind === 'text')!;
+    const parts = briefCall.body.contents[0].parts as { text?: string; inlineData?: { mimeType: string } }[];
+    expect(parts.some((p) => p.inlineData?.mimeType === 'audio/mpeg'), 'the song goes to Gemini').toBe(true);
+    expect(parts.find((p) => p.text)?.text, 'with the lyrics filled in').toContain('[00:03.00] Hello there');
+    await expectAccessible(page, 'Setup');
+
+    // ---- Blueprint ----
+    await generateBlueprint(page);
+    await expect(page.getByText('Timestamps check out')).toBeVisible();
+    const sent = calls.anthropic[0];
+    expect(sent.tool).toBe('submit_blueprint');
+    expect(sent.body.tool_choice).toEqual({ type: 'auto' });
+    expect(sent.body.messages[0].content).toContain('"text": "I sing this line"');
+    expect(sent.body.messages[0].content, 'the audio brief reaches Claude').toContain('NO VOCALS');
+    await expectAccessible(page, 'Blueprint');
+
+    // anchors, then a character sheet beside the character
+    await page.getByRole('button', { name: /^Generate missing \(\d+\)$/ }).click();
+    const card = page.locator('article[data-anchor="character"]');
+    await expect(card.getByRole('img', { name: 'Character reference' })).toBeVisible();
+    await expect(page.locator('article[data-anchor="environment"]').getByRole('img', { name: 'Environment reference' })).toBeVisible();
+    await card.getByRole('button', { name: 'Make character sheet' }).click();
+    await expect(card.getByRole('img', { name: 'Character character sheet' })).toBeVisible();
+    await expect(card.locator('[data-compare]')).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Download anchor' })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Download sheet' })).toBeVisible();
+    const sheetCall = calls.gemini.filter((c) => c.kind === 'image').at(-1)!;
+    const sheetParts = sheetCall.body.contents[0].parts as { text?: string; inlineData?: unknown }[];
+    expect(sheetParts.some((p) => p.inlineData), 'the anchor image is the reference').toBe(true);
+    expect(sheetParts.at(-1)?.text, 'labels are off by default').toContain('NO TEXT');
+    await expect(card.getByLabel(/Use the character sheet as this character/)).not.toBeChecked();
+    await card.getByLabel(/Use the character sheet as this character/).check();
+
+    // storyboard frames use the sheet
+    await page.getByRole('button', { name: /Generate missing frames/ }).click();
+    await expect(page.getByRole('img', { name: /storyboard frame/ })).toHaveCount(3);
+    const frameCalls = calls.gemini.filter((c) => c.kind === 'image').slice(-3);
+    const labels = frameCalls.flatMap((c) => (c.body.contents[0].parts as { text?: string }[]).map((p) => p.text ?? '').filter((t) => t.startsWith('Reference ')));
+    expect(labels.some((t) => t.includes('character sheet: front, side, back and face views')), 'frames send the sheet').toBe(true);
+    await expect(page.locator('article[data-scene="1"] [data-sheet-chip]')).toBeVisible();
+
+    // ---- Production ----
+    await page.getByRole('link', { name: /Production/ }).first().click();
+    // (the Blueprint tab's scene cards have headings with the same words, so wait for the deck itself: level 2 and its address)
+    await expect(page).toHaveURL(/\/production\/1$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Scene 01: Intro' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/production\/2$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'Scene 02: Verse 1' })).toBeVisible();
+    await expect(page.getByText('02_Verse1_12-28.mp4')).toBeVisible();
+    await page.getByRole('button', { name: 'Copy prompt: Google Flow base prompt' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), 'the prompt is on the clipboard').toContain('Close-up of the keeper singing');
+    await expect(page.getByRole('button', { name: 'Copy timeline mark' })).toBeVisible();
+    for (const l of [/Anchors attached/, /Base clip generated/, /Extension generated/, /Downloaded/, /File tag applied/]) await page.getByLabel(l).check();
+    await expect(page.getByText('Scene complete ✓')).toBeVisible();
+    await expectAccessible(page, 'Production');
+
+    // revise: the prompts change, the timing and the file tag do not
+    await page.getByRole('button', { name: 'Revise scene with Claude' }).click();
+    await page.getByLabel('What went wrong?').fill('The dolly is too fast.');
+    await page.getByRole('button', { name: 'Ask Claude to revise' }).click();
+    await expect(page.getByText('Proposed changes')).toBeVisible();
+    expect(calls.anthropic.at(-1)!.tool).toBe('submit_revision');
+    // the lock is structural: the tool has fields for prompts and a note, and none for timing, length or the file tag
+    expect(Object.keys(calls.anthropic.at(-1)!.body.tools[0].input_schema.properties).sort()).toEqual(['base_prompt', 'extension_prompt', 'keyframe_prompt', 'notes']);
+    await expectAccessible(page, 'the revise drawer');
+    await page.getByRole('button', { name: 'Accept revision' }).click();
+    await page.getByRole('button', { name: 'Close revise drawer' }).click();
+    await expect(page.getByText('Revised ×1')).toBeVisible();
+    await expect(page.getByText('Slowed the camera move.', { exact: false })).toHaveCount(0); // notes live in the drawer
+    await expect(page.getByText('02_Verse1_12-28.mp4')).toBeVisible();
+    await expect(page.getByText('00:12 – 00:28')).toBeVisible();
+    await page.getByRole('button', { name: 'Revise scene with Claude' }).click();
+    await page.getByRole('button', { name: 'Undo last revision' }).click();
+    await page.getByRole('button', { name: 'Close revise drawer' }).click();
+    await expect(page.getByText('Close-up of the keeper singing, face large and front-facing, microphone below the chin.')).toBeVisible();
+
+    // ---- Post ----
+    await page.getByRole('link', { name: /Post/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Lip-sync handoff' })).toBeVisible();
+    await page.getByLabel("I've checked these by ear").check();
+    await page.getByLabel('Tag time').fill('00:03');
+    await page.getByLabel('Tag label').fill('narrator');
+    await page.getByLabel('Tag end time').fill('00:10');
+    await page.getByRole('button', { name: 'Add tag' }).click();
+    await page.locator('section[aria-label="Exports"] details summary').click();
+    await expect(page.locator('[data-lyrics-preview]')).toHaveText(['[00:03.00] [INSTRUMENTAL]', '[00:14.00] I sing this line', '[00:20.00] [INSTRUMENTAL]', '[00:28.00] [INSTRUMENTAL]', '[00:30.00] And this is the end'].join('\n'));
+    await expectAccessible(page, 'Post');
+
+    const bundleDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download export bundle (.zip)' }).click();
+    const bundle = await JSZip.loadAsync(readFileSync(await (await bundleDownload).path()));
+    const names = Object.keys(bundle.files).filter((n) => !n.endsWith('/')).map((n) => n.split('/').slice(1).join('/')).sort();
+    expect(names).toEqual(['anchors/character.png', 'anchors/character_sheet.png', 'anchors/environment.png', 'keyframes/01_Intro_00-12.png', 'keyframes/02_Verse1_12-28.png', 'keyframes/03_Outro_28-40.png', 'ledger.json', 'ledger.md', 'lipsync-handoff.txt', 'lyrics-for-lipsync.txt']);
+
+    const projectDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export whole project (.zip)' }).click();
+    const archivePath = await (await projectDownload).path();
+
+    // ---- Persistence, then a backup restored as a new project ----
+    await page.reload();
+    await page.getByRole('link', { name: /Production/ }).first().click();
+    await expect(page).toHaveURL(/\/production\/1$/);
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\/production\/2$/);
+    await expect(page.getByLabel(/File tag applied/)).toBeChecked();
+
+    await go(page, '/');
+    await page.locator('input[aria-label="Import project file"]').setInputFiles(archivePath);
+    await expect(page).toHaveURL(/\/p\/[0-9a-f-]{36}\/blueprint/);
+    expect(projectId(page)).not.toBe(id);
+    await expect(page.getByLabel('Project name')).toHaveValue(/\(imported\)$/);
+    await expect(page.locator('article[data-scene]')).toHaveCount(3);
+    await expect(page.getByRole('img', { name: /storyboard frame/ })).toHaveCount(3);
+    await expect(page.locator('article[data-anchor="character"]').getByRole('img', { name: 'Character character sheet' })).toBeVisible();
+
+    await go(page, '/');
+    await expect(page.getByRole('region', { name: 'Getting started' })).toContainText(/[67] of 7 steps done/);
+    w.expectNone();
+  });
+});
+
+test.describe('when things go wrong', () => {
+  test('a rejected Anthropic key gives a clear message and the app stays usable', async ({ page }) => {
+    const w = watch(page);
+    await mockApis(page, { anthropicFails: () => true });
+    await readyProject(page);
+    await page.getByRole('link', { name: 'Continue to Blueprint' }).click();
+    await page.getByRole('button', { name: 'Generate blueprint' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Anthropic rejected the API key' })).toBeVisible();
+    await expect(page.locator('article[data-scene]')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Generate blueprint' })).toBeEnabled();
+    w.clear(); // the failed request is logged by the browser on purpose
+  });
+
+  test('an image Gemini refuses shows on its card and can be retried', async ({ page }) => {
+    const w = watch(page);
+    let blocked = true;
+    await mockApis(page, { imageBlocked: () => blocked });
+    await readyProject(page);
+    await generateBlueprint(page);
+    const card = page.locator('article[data-anchor="character"]');
+    await card.getByRole('button', { name: 'Generate', exact: true }).click();
+    await expect(card.getByRole('alert')).toContainText("wouldn't make this image");
+    blocked = false;
+    await card.getByRole('button', { name: 'Try again' }).click();
+    await expect(card.getByRole('img', { name: 'Character reference' })).toBeVisible();
+    w.clear();
+  });
+
+  test('a full disk is reported, nothing is lost, and saving works again afterwards', async ({ page }) => {
+    const w = watch(page);
+    await page.addInitScript(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+        if ((window as unknown as { __full?: boolean }).__full) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+        return put.apply(this, args);
+      };
+    });
+    await mockApis(page);
+    await readyProject(page);
+    await page.waitForTimeout(600); // let the normal debounced save land first
+    await page.evaluate(() => ((window as unknown as { __full: boolean }).__full = true));
+    await page.getByLabel('Project name').fill('Saved while full');
+    const banner = page.getByRole('alert').filter({ hasText: "storage is full" });
+    await expect(banner).toBeVisible();
+    await expect(page.getByLabel('Project name')).toHaveValue('Saved while full'); // still on screen
+    await banner.getByRole('button', { name: 'Try saving again' }).click();
+    await expect(banner.getByText('Still not saved')).toBeVisible();
+    await page.evaluate(() => ((window as unknown as { __full: boolean }).__full = false));
+    await banner.getByRole('button', { name: 'Try saving again' }).click();
+    await expect(banner).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByLabel('Project name')).toHaveValue('Saved while full');
+    w.clear();
+  });
+
+  test('a file that is not a project backup is refused without touching anything', async ({ page }) => {
+    const w = watch(page);
+    await go(page, '/');
+    await page.locator('input[aria-label="Import project file"]').setInputFiles({ name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip') });
+    await expect(page.getByRole('alert')).toContainText("isn't a zip archive");
+    await expect(page.getByText('No projects yet')).toBeVisible();
+    w.expectNone();
+  });
+});
+
+test.describe('keyboard use', () => {
+  test('the skip link comes first, and dialogs keep focus inside and give it back', async ({ page }) => {
+    const w = watch(page);
+    await go(page, '/');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Skip to main content' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main#main')).toBeFocused();
+
+    const settings = page.getByRole('button', { name: 'Settings', exact: true });
+    await settings.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), `Tab ${i + 1} stayed in the dialog`).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(settings).toBeFocused();
+    w.expectNone();
+  });
+});
+

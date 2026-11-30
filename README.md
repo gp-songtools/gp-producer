@@ -73,7 +73,20 @@ npm run dev     # local dev server
 npm test        # unit tests (vitest)
 npm run build   # typecheck and production build into dist/
 npm run preview # serve the production build locally
+npm run e2e:build # build, then run the end-to-end tests (see below)
 ```
+
+### End-to-end tests
+
+`e2e/` holds Playwright tests that drive the **production build** in a real browser, with Anthropic and Gemini replaced by mocks (no keys, no network, no cost). They cover the full path (Setup, Blueprint, anchors and a character sheet, storyboard frames, Production, a revision, the Post exports, and restoring a backup), the failure paths (a rejected key, a refused image, a full disk, a bad import) and keyboard use. Every main screen is also checked with axe, and the run fails on any uncaught error or Content-Security-Policy violation.
+
+```bash
+npx playwright install chromium   # once, to download the browser
+npm run e2e:build                 # build and test (about 30 seconds)
+npx playwright test --ui          # or step through the tests interactively
+```
+
+The GitHub workflow runs them on every pull request and before every deploy, so a change that breaks the main path never reaches Pages. The fixtures they use are checked against the app's own validators by a unit test, so they can't drift out of date quietly.
 
 The production build adds a Content-Security-Policy `<meta>` tag (the dev server skips it so hot reload works).
 

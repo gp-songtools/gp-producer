@@ -26,6 +26,7 @@ You need:
 - An **Anthropic API key** (required).
 - A **Gemini API key** (optional: images and the audio brief).
 - Access to Google Flow, and a video editor.
+- Optional, to send prompts to Flow automatically: the Chrome extension [Flow to Agent — AI Bridge for Google Flow](https://chromewebstore.google.com/detail/flow-to-agent-%E2%80%94-ai-bridge/jialboajnlakejplgommfghiafoniaib), (it also needs its small local bridge, which an AI agent sets up from the extension's own prompt), and optionally this repo's small download helper (`extension/gp-download-helper`) to save the finished clips. See the guide's *Producing a scene in Google Flow*.
 
 ## Keys and safety
 

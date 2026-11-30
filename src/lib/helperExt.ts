@@ -51,8 +51,8 @@ export interface SaveOutcome {
   text: string;
 }
 
-/** The oldest helper version the app works with (1.2.0 explains what it did and didn't see when it can't find a clip). */
-export const MIN_HELPER_VERSION = '1.2.0';
+/** The oldest helper version the app works with (1.3.0 also reads video addresses from Flow pages and says what it did and didn't see when it can't find a clip). */
+export const MIN_HELPER_VERSION = '1.3.0';
 
 /** True when version `a` is older than `b` ("1.0.0" < "1.1.0"). */
 export function olderThan(a: string, b: string): boolean {

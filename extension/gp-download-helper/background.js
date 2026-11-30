@@ -1,6 +1,7 @@
 // GP Producer download helper. Two jobs:
 //  1. While you use Google Flow, it notes the addresses of the videos that Flow's page loads (the address only: it
-//     never reads the video, the page, or anything else).
+//     never reads the video, the page, or anything else). It learns them two ways: from the browser's network events,
+//     and from a small script on Flow pages (content.js) that reports the <video> addresses.
 //  2. When the GP Producer page asks (it answers that page and nothing else), it saves the new clip to
 //     Downloads/GP Producer/<scene file tag>.mp4. It never upscales and never contacts anything but Google's video host.
 //
@@ -15,14 +16,34 @@ const KEY = 'videos';
 
 // ---- 1. remember Flow's video addresses (in session storage, so they survive the worker sleeping) ----
 let chain = Promise.resolve();
+const queue = (job) => {
+  chain = chain.then(job).catch((e) => console.warn('GP helper:', e));
+};
+
 chrome.webRequest.onResponseStarted.addListener(
   (d) => {
     const v = parseVideoRequest(d.url, d.initiator);
-    if (!v) return;
-    chain = chain.then(() => remember(v, d.url)).catch(() => {});
+    queue(() => count(v ? 'network' : 'networkIgnored'));
+    if (v) queue(() => remember(v, d.url));
   },
-  { urls: ['https://*.googlevideo.com/videoplayback*'] },
+  { urls: ['https://*.googlevideo.com/*'] },
 );
+
+// From content.js on Flow pages.
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (!msg || msg.type !== 'video_seen' || sender.id !== chrome.runtime.id) return;
+  const v = parseVideoRequest(msg.url, 'https://flow.google.com');
+  queue(() => count(v ? 'page' : 'pageIgnored'));
+  if (v) queue(() => remember(v, msg.url));
+});
+
+/** How many times each source reported something, so a failure can say what the helper did and didn't see. */
+async function count(name) {
+  const r = await chrome.storage.session.get('diag');
+  const d = r.diag || {};
+  d[name] = (d[name] || 0) + 1;
+  await chrome.storage.session.set({ diag: d });
+}
 
 async function load() {
   const r = await chrome.storage.session.get(KEY);
@@ -65,7 +86,9 @@ async function handle(msg) {
     const what = all.length
       ? `It has seen ${all.length} Flow video${all.length === 1 ? '' : 's'} since it started (${all.slice(0, 5).map((v) => `${Math.round(v.dur * 10) / 10} s, ${ago(v.t)}`).join('; ')}), but none new and about ${seconds || 'the right number of'} s long.`
       : "It hasn't seen any video load in Flow since it started.";
-    return { ok: false, error: 'no_video_seen', seen, message: `The helper didn't find the clip. ${what} Keep the Flow tab open and visible, play the clip once in Flow, then click Save clip from Flow.` };
+    const diag = (await chrome.storage.session.get('diag')).diag || {};
+    const counts = `Counts since it started: network events for Google video ${(diag.network || 0) + (diag.networkIgnored || 0)} (${diag.network || 0} were Flow videos), video addresses reported by Flow pages ${(diag.page || 0) + (diag.pageIgnored || 0)} (${diag.page || 0} were Flow videos).`;
+    return { ok: false, error: 'no_video_seen', seen, message: `The helper didn't find the clip. ${what} ${counts} Keep the Flow tab open and visible (reload it once after updating the helper), play the clip once in Flow, then click Save clip from Flow.` };
   }
   const ext = extensionFor(hit.mime);
   if (!ext) return { ok: false, error: 'not_video', message: `The clip's type (${hit.mime}) is not one the helper saves.` };

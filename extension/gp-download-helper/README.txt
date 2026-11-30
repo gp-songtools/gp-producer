@@ -1,4 +1,4 @@
-GP Producer download helper (version 1.2.0)
+GP Producer download helper (version 1.3.0)
 ===========================================
 
 What it does
@@ -20,7 +20,8 @@ If Chrome shows a "Disable developer mode extensions" message when it starts, ch
 enabled). That message appears for every extension loaded from a folder.
 
 How it picks the clip
-  It notes the video addresses your Flow tab loads (only the address). When GP Producer says a scene has finished,
+  It notes the video addresses your Flow tab loads (only the address), two ways: from the browser's network events
+  and from a small script on Flow pages that reports the addresses of the page's video elements. When GP Producer says a scene has finished,
   it takes the newest video that appeared since that scene was sent and is about the right length. So keep the Flow
   tab open and visible while clips generate. Flow may not load a clip's video until it is played. If the helper
   doesn't see it load, it says what it did see and saves nothing: play the clip once in Flow, then click
@@ -36,8 +37,11 @@ To remove it
 
 What it can see and do
   - It only answers the GP Producer page (gp-songtools.github.io) and nothing else.
-  - It watches only the addresses of video requests that Flow's page makes to Google's video host
-    (googlevideo.com), and keeps the last 60 of them in the browser's temporary session storage. It reads no page
-    content, no other site and no video data, and it sends nothing anywhere.
+  - It watches only the addresses of videos that Flow's page loads from Google's video host (googlevideo.com), and
+    keeps the last 60 of them in the browser's temporary session storage. It reads no page content, no other site
+    and no video data, and it sends nothing anywhere.
+  - A small script (content.js) runs only on flow.google.com and labs.google pages. All it does is report the
+    addresses of the page's video elements to the helper.
   - Permissions: "downloads" (to save the file), "webRequest" (to see those addresses, observing only: it can't
-    block or change anything), "storage" (to remember them) and access to googlevideo.com.
+    block or change anything), "storage" (to remember them), access to googlevideo.com, and the script on Flow
+    pages. After updating, reload your Flow tab once so the script starts.

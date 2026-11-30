@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { flowPromptFor, statesLength } from '../flowPrompt';
 
-const scene = { base_sec: 12, start_sec: 20, base_prompt: 'Slow push-in on the keeper.', lip_sync: null };
+const scene = { scene: 2, section: 'Verse 1', base_sec: 12, start_sec: 20, end_sec: 32, base_prompt: 'Slow push-in on the keeper.', lip_sync: null };
 
 describe('statesLength', () => {
   it('finds the length in common spellings only for the right number', () => {
@@ -13,11 +13,14 @@ describe('statesLength', () => {
 describe('flowPromptFor', () => {
   it('adds the exact length when the prompt lacks it', () => {
     const out = flowPromptFor(scene);
-    expect(out.startsWith('Clip length: exactly 12 seconds.')).toBe(true);
+    expect(out).toContain('Clip length: exactly 12 seconds.');
     expect(out.endsWith('Slow push-in on the keeper.')).toBe(true);
   });
-  it('sends a prompt that already states its length unchanged', () => {
-    const p = 'A 12-second shot. 0-6s: push in; 6-12s: pull out.';
+  it('asks Flow to name the video with the scene file tag', () => {
+    expect(flowPromptFor(scene)).toContain('Name the video: 02_Verse1_20-32\n');
+  });
+  it('sends a prompt that already states its length and name unchanged', () => {
+    const p = 'A 12-second shot called 02_Verse1_20-32. 0-6s: push in; 6-12s: pull out.';
     expect(flowPromptFor({ ...scene, base_prompt: p })).toBe(p);
   });
   it('places the sung line within the clip, not within the song', () => {

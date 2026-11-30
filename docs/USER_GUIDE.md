@@ -232,6 +232,20 @@ Flow makes the shortest clip it can unless the prompt says how long it should be
 
 The base prompt's heading and the send-all card show an **estimated credit cost**. It is based on Flow's 720p prices for the Omni 1.2 Flash model (3 credits per second up to 10 seconds, 6 per second after that), so a 10 s clip is about 30 credits and a 15 s clip about 60. Lengths in between are worked out from that rule, extensions aren't counted, and Flow can change its prices, so treat it as a guide and check Flow's own confirmation.
 
+#### Optional: save each clip to your computer automatically (the download helper)
+
+Flow's extension keeps finished clips in its own gallery. A small companion extension, the **GP Producer download helper**, can save each finished clip to your computer as soon as it's ready, named after the scene (for example `02_Verse1_20-32.mp4`), inside `Downloads/GP Producer/`. It doesn't upscale, so it never uses credits. To install it once:
+
+1. On the **Production** tab, in the **Send to Google Flow** card, click **Download the helper (.zip)**.
+2. Unzip it and put the folder `gp-producer-download-helper` somewhere permanent. Chrome reads the extension from that folder every time it starts, so don't move or delete it afterwards.
+3. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the unzipped `gp-producer-download-helper` folder (the one containing `manifest.json`).
+5. Go back to GP Producer, reload the page, open the **Production** tab and click **Check connection**. The card should now say the download helper is installed and show a tick box, on by default, to save each clip.
+
+If Chrome shows a "Disable developer mode extensions" message when it starts, choose Cancel: it appears for every extension loaded from a folder. To update the helper, replace the files in the folder and click the circular arrow on its card in `chrome://extensions`. To remove it, click **Remove** there and delete the folder.
+
+The helper only answers this app, only fetches Google addresses, and checks that the link is really a video before saving, so a preview picture is never saved as a clip. If a clip doesn't save, the message under the scene says why. It uses your Google login in Chrome, so be logged in to Google there.
+
 **Downloading the finished clips.** The extension can download every clip in the Flow project for you, but its batch download always picks the highest resolution (1080p for video). That is an **upscale**, and Flow may charge credits for it, so the app's **Download all clips from Flow (upscaled)** button stays off until you tick the box that says you understand. It starts unticked every time the page opens. The files go to your browser's download folder, which the app can't see or change. If you'd rather not upscale, download the clips yourself from the extension's panel or from Flow. Because each prompt asks Flow to name the video with the scene's file tag, the downloaded file is usually named right already.
 
 The app doesn't tick your checklist for you: look at each clip in Flow first. Extension prompts and reference anchors are still done by hand. If Flow rejects a prompt for its safety rules, or your quota runs out, the message says which. Without the extension nothing changes: copy the prompts as before.
@@ -344,6 +358,7 @@ Open **Settings** from the top right.
 | Your song's audio file | Google (Gemini) | Only if you click **Generate with Gemini** |
 | Page visits only | Cloudflare Web Analytics (cookie-free, shared by all GP Song Tools) | When the page loads. It never sees your projects, lyrics, audio or keys. See the suite's [Privacy & credits](https://gp-songtools.github.io/toolsmenu/privacy.html) page |
 | A scene's base prompt and its file name | The Flow Connector extension on your own computer (`127.0.0.1`, never the internet) | Only if you click a **Send to Flow** button (one scene, or all scenes at once). The extension then passes the prompt to Google Flow |
+| The Google link to a finished clip and its file name | The download helper extension on your own computer, only if you installed it (see *Optional: save each clip to your computer*) | When a scene finishes sending to Flow. The helper downloads that clip from Google to your Downloads folder |
 | Nothing else | Anywhere else | The app has no server and no account |
 
 The app's security policy blocks connections to any other address.

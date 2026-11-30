@@ -67,6 +67,8 @@ export async function flowConnected(signal?: AbortSignal): Promise<boolean> {
 export interface FlowResult {
   message?: string;
   savedTo?: string;
+  /** Google's link to the finished clip. */
+  mediaUrl?: string;
 }
 
 /** Posts to the bridge's /generate endpoint and returns the parsed answer, or throws a `FlowError`. */
@@ -96,7 +98,7 @@ async function postGenerate(body: Record<string, unknown>, timeoutMs: number, si
 /** Asks Flow to generate one clip and waits until it finishes. Throws a `FlowError` on any failure. */
 export async function sendToFlow(prompt: string, filename: string, opts: { mode?: 'video' | 'image'; signal?: AbortSignal } = {}): Promise<FlowResult> {
   const data = await postGenerate({ prompt, mode: opts.mode ?? 'video', filename }, GENERATE_TIMEOUT_MS, opts.signal);
-  if (data.status === 'completed') return { message: typeof data.message === 'string' ? data.message : undefined, savedTo: typeof data.savedTo === 'string' ? data.savedTo : undefined };
+  if (data.status === 'completed') return { message: typeof data.message === 'string' ? data.message : undefined, savedTo: typeof data.savedTo === 'string' ? data.savedTo : undefined, mediaUrl: typeof data.mediaUrl === 'string' ? data.mediaUrl : undefined };
   throw new FlowError(FLOW_ERROR_TEXT.unknown, 'unknown');
 }
 

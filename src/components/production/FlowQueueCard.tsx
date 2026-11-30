@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { downloadAllFromFlow, FLOW_GAP_MS, FlowError, flowConnected, flowFilename, runFlowQueue, type DownloadAllResult, type QueueEvent } from '../../lib/flowBridge';
 import { creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
+import { buildHelperZip, HELPER_FOLDER } from '../../lib/helperZip';
+import { downloadBlob } from '../../lib/download';
+import { saveClip } from '../../lib/helperExt';
+import { useFlowStore } from '../../store/flowStore';
 import { flowPromptFor } from '../../lib/flowPrompt';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import type { Scene } from '../../types/blueprint';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
-type Row = { state: 'waiting' | 'sending' | 'done' | 'failed' | 'skipped'; note?: string };
+type Row = { state: 'waiting' | 'sending' | 'done' | 'failed' | 'skipped'; note?: string; saveFailed?: boolean };
 
 /** Optional: with the Flow Connector extension, sends every scene's base prompt to Google Flow, one at a time. */
 export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
@@ -21,8 +25,15 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
   useEffect(() => () => abort.current?.abort(), []);
 
   const todo = scenes.filter((s) => !s.checklist?.baseGenerated && s.base_prompt.trim());
+  const helper = useFlowStore((s) => s.helper);
+  const helperVer = useFlowStore((s) => s.helperVersion);
+  const autoSave = useFlowStore((s) => s.autoSave);
+  useEffect(() => {
+    void useFlowStore.getState().refreshHelper();
+  }, []);
   const check = async () => {
     setConnected(null);
+    void useFlowStore.getState().refreshHelper();
     setConnected(await flowConnected());
   };
 
@@ -49,8 +60,18 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
     }
     setConnected(true);
     setRows(new Map(todo.map((s) => [s.scene, { state: 'waiting' } as Row])));
-    const onEvent = (e: QueueEvent) =>
-      setRows((m) => new Map(m).set(e.id, e.state === 'failed' ? { state: 'failed', note: e.error.message } : e.state === 'done' ? { state: 'done', note: e.result.message } : { state: 'sending' }));
+    const setRow = (id: number, row: Row) => setRows((m) => new Map(m).set(id, row));
+    const onEvent = (e: QueueEvent) => {
+      if (e.state === 'failed') return setRow(e.id, { state: 'failed', note: e.error.message });
+      if (e.state === 'sending') return setRow(e.id, { state: 'sending' });
+      setRow(e.id, { state: 'done', note: e.result.message });
+      const { helper: h, autoSave: auto } = useFlowStore.getState();
+      const scene = todo.find((s) => s.scene === e.id);
+      if (h === 'ready' && auto && e.result.mediaUrl && scene) {
+        // Saved in the background, so the next scene isn't held up while a clip downloads.
+        void saveClip(e.result.mediaUrl, buildFileTag(scene)).then((o) => setRow(e.id, { state: 'done', note: o.text, saveFailed: !o.ok }));
+      }
+    };
     const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: flowPromptFor(s), filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
     setSummary(`${r.sent} sent, ${r.failed} failed${r.stoppedEarly ? ', stopped early' : ''}. Check each clip in Flow, then tick the checklists.`);
     setRunning(false);
@@ -82,8 +103,8 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
           {todo.map((s) => {
             const r = rows.get(s.scene);
             return r ? (
-              <li key={s.scene} className={r.state === 'failed' ? 'text-red-300' : 'text-neutral-300'}>
-                Scene {String(s.scene).padStart(2, '0')} · {s.section}: {LABEL[r.state]}{r.state === 'failed' && r.note ? ` ${r.note}` : ''}
+              <li key={s.scene} className={r.state === 'failed' || r.saveFailed ? 'text-red-300' : 'text-neutral-300'}>
+                Scene {String(s.scene).padStart(2, '0')} · {s.section}: {LABEL[r.state]}{(r.state === 'failed' || (r.state === 'done' && autoSave && helper === 'ready')) && r.note ? ` ${r.note}` : ''}
               </li>
             ) : null;
           })}
@@ -91,8 +112,24 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
       )}
       <p role="status" className="mt-1 text-xs text-neutral-300">{summary}</p>
 
+      <div className="mt-3 border-t border-neutral-800 pt-2" data-testid="helper-panel">
+        <h3 className="text-xs font-semibold text-neutral-200">Save each finished clip to your computer</h3>
+        {helper === 'ready' ? (
+          <label className="mt-1 flex items-start gap-2 text-xs text-neutral-200">
+            <input type="checkbox" checked={autoSave} onChange={(e) => useFlowStore.getState().setAutoSave(e.target.checked)} className="mt-0.5" />
+            <span>Save each clip to Downloads/GP Producer when it finishes, named after the scene. Download helper {helperVer} is installed. No upscale, no credits.</span>
+          </label>
+        ) : (
+          <p className="mt-0.5 text-xs text-neutral-400">
+            {helper === 'unknown' ? 'Looking for the download helper…' : "The download helper extension isn't installed, so clips stay in Flow."} It is a small Chrome extension that saves each finished clip to Downloads/GP Producer, named after the scene, without upscaling.{' '}
+            <button type="button" className="underline hover:text-neutral-200" onClick={async () => downloadBlob(await buildHelperZip(), `${HELPER_FOLDER}.zip`)}>Download the helper (.zip)</button>
+            {' '}then follow the steps in README.txt inside it, or see Help → <em>Producing a scene in Google Flow</em>. After installing, click Check connection.
+          </p>
+        )}
+      </div>
+
       <div className="mt-3 border-t border-neutral-800 pt-2">
-        <h3 className="text-xs font-semibold text-neutral-200">Download the finished clips</h3>
+        <h3 className="text-xs font-semibold text-neutral-200">Download all clips with the Flow extension (upscales)</h3>
         <p className="mt-0.5 text-xs text-neutral-400">
           The extension's batch download always picks the highest resolution (1080p for video) and saves each clip to your browser's download folder. That is an <strong>upscale</strong>, so Flow may charge credits for it. The app can't choose another resolution, see the files or move them. You can also download clips yourself from the extension's panel or from Flow.
         </p>

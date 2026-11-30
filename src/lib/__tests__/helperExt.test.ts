@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HELPER_ID, helperVersion, saveClip } from '../helperExt';
+import { HELPER_ID, helperVersion, olderThan, saveClip } from '../helperExt';
 
 type Reply = Record<string, unknown> | undefined;
 const stubChrome = (reply: Reply, lastError?: unknown) => {
@@ -23,20 +23,30 @@ describe('helperVersion', () => {
   });
 });
 
+describe('olderThan', () => {
+  it('compares versions numerically', () => {
+    expect(olderThan('1.0.0', '1.1.0')).toBe(true);
+    expect(olderThan('1.1.0', '1.1.0')).toBe(false);
+    expect(olderThan('1.10.0', '1.9.0')).toBe(false);
+    expect(olderThan('2.0', '1.1.0')).toBe(false);
+  });
+});
+
 describe('saveClip', () => {
-  it('sends the link and the file tag, and reports where it was saved', async () => {
+  const found = { since: 1000, seconds: 12 };
+  it('asks the helper for the newest clip of that length and reports where it was saved', async () => {
     const send = stubChrome({ ok: true, path: 'C:\\Users\\me\\Downloads\\GP Producer\\02_Verse1_20-32.mp4' });
-    const r = await saveClip('https://flow.google.com/asb/x', '02_Verse1_20-32.mp4');
-    expect(send.mock.calls[0][1]).toEqual({ type: 'download', url: 'https://flow.google.com/asb/x', filename: '02_Verse1_20-32.mp4' });
+    const r = await saveClip('02_Verse1_20-32.mp4', found);
+    expect(send.mock.calls[0][1]).toMatchObject({ type: 'save_latest', filename: '02_Verse1_20-32.mp4', since: 1000, seconds: 12 });
     expect(r.ok).toBe(true);
     expect(r.text).toContain('02_Verse1_20-32.mp4');
   });
   it("passes on the helper's reason when it can't save", async () => {
-    stubChrome({ ok: false, error: 'not_video', message: 'That link is image/jpeg, not the video file, so nothing was saved.' });
-    expect(await saveClip('https://flow.google.com/asb/x', 'a')).toEqual({ ok: false, text: 'That link is image/jpeg, not the video file, so nothing was saved.' });
+    stubChrome({ ok: false, error: 'no_video_seen', message: "The helper didn't see the new clip's video load in Flow." });
+    expect(await saveClip('a', found)).toEqual({ ok: false, text: "The helper didn't see the new clip's video load in Flow." });
   });
   it('says so when the helper does not answer', async () => {
-    const r = await saveClip('https://flow.google.com/asb/x', 'a');
+    const r = await saveClip('a', found);
     expect(r.ok).toBe(false);
     expect(r.text).toMatch(/helper/);
   });

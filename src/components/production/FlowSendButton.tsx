@@ -18,13 +18,14 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     const ctrl = new AbortController();
     abort.current = ctrl;
     setState({ s: 'sending' });
+    const since = Date.now();
     try {
       const r = await sendToFlow(flowPromptFor(scene), flowFilename(buildFileTag(scene)), { signal: ctrl.signal });
       const { helper, autoSave } = useFlowStore.getState();
       let note = r.message ?? 'Flow finished this clip.';
-      if (helper === 'ready' && autoSave && r.mediaUrl) {
+      if (helper === 'ready' && autoSave) {
         setState({ s: 'sending' });
-        note += ` ${(await saveClip(r.mediaUrl, buildFileTag(scene))).text}`;
+        note += ` ${(await saveClip(buildFileTag(scene), { since, seconds: scene.base_sec })).text}`;
       }
       setState({ s: 'done', note });
     } catch (e) {

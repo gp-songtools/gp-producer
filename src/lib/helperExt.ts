@@ -1,6 +1,7 @@
 /**
- * Talks to the optional "GP Producer download helper" Chrome extension (see /extension). The helper saves a finished
- * Google Flow clip to the user's Downloads folder under the scene's file tag, with their Google login and no upscale.
+ * Talks to the optional "GP Producer download helper" Chrome extension (see /extension). The helper notes the video
+ * addresses Flow's page loads and, when asked, saves the new clip to the user's Downloads folder under the scene's file
+ * tag. No upscale. (Flow's `mediaUrl` is only a preview picture, so the app doesn't pass it on.)
  * The page reaches it through Chrome's extension messaging, so no server and no extra network address is involved.
  * Where the helper isn't installed (or the browser isn't Chrome) every call fails cleanly.
  */
@@ -50,9 +51,26 @@ export interface SaveOutcome {
   text: string;
 }
 
-/** Asks the helper to save the clip at `url` as `<fileTag>` in Downloads/GP Producer. Waits until it is on disk. */
-export async function saveClip(url: string, fileTag: string): Promise<SaveOutcome> {
-  const r = await ask({ type: 'download', url, filename: fileTag }, 10 * 60_000 + 5000);
+/** The oldest helper version that understands `save_latest`. */
+export const MIN_HELPER_VERSION = '1.1.0';
+
+/** True when version `a` is older than `b` ("1.0.0" < "1.1.0"). */
+export function olderThan(a: string, b: string): boolean {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d !== 0) return d < 0;
+  }
+  return false;
+}
+
+/**
+ * Asks the helper to save the clip that appeared in Flow after `since` (ms since 1970, taken just before the scene was
+ * sent) and is about `seconds` long, as `<fileTag>` in Downloads/GP Producer. Waits until it is on disk.
+ */
+export async function saveClip(fileTag: string, found: { since: number; seconds: number }): Promise<SaveOutcome> {
+  const r = await ask({ type: 'save_latest', filename: fileTag, since: found.since, seconds: found.seconds, waitMs: 45_000 }, 10 * 60_000 + 5000);
   if (!r) return { ok: false, text: "The download helper didn't answer. Check that it is installed and enabled." };
   if (r.ok) return { ok: true, text: `Saved to ${r.path || 'your Downloads folder'}.` };
   return { ok: false, text: r.message || 'The helper could not save the clip.' };

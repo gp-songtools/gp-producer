@@ -59,7 +59,13 @@ async function handle(msg) {
     await sleep(1000);
   }
   if (!hit) {
-    return { ok: false, error: 'no_video_seen', message: "The helper didn't see the new clip's video load in Flow. Keep the Flow tab open and visible; playing the clip once in Flow makes it load. Then save it by hand or send the scene again." };
+    const all = Object.values(await load()).sort((a, b) => b.t - a.t);
+    const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s > 120 ? `${Math.round(s / 60)} min ago` : `${s} s ago`; };
+    const seen = all.slice(0, 5).map((v) => ({ dur: Math.round(v.dur * 10) / 10, agoSec: Math.round((Date.now() - v.t) / 1000) }));
+    const what = all.length
+      ? `It has seen ${all.length} Flow video${all.length === 1 ? '' : 's'} since it started (${all.slice(0, 5).map((v) => `${Math.round(v.dur * 10) / 10} s, ${ago(v.t)}`).join('; ')}), but none new and about ${seconds || 'the right number of'} s long.`
+      : "It hasn't seen any video load in Flow since it started.";
+    return { ok: false, error: 'no_video_seen', seen, message: `The helper didn't find the clip. ${what} Keep the Flow tab open and visible, play the clip once in Flow, then click Save clip from Flow.` };
   }
   const ext = extensionFor(hit.mime);
   if (!ext) return { ok: false, error: 'not_video', message: `The clip's type (${hit.mime}) is not one the helper saves.` };

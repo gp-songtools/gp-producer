@@ -244,7 +244,7 @@ Flow's extension keeps finished clips in its own gallery, and the link it gives 
 
 If Chrome shows a "Disable developer mode extensions" message when it starts, choose Cancel: it appears for every extension loaded from a folder. To update the helper (the app tells you when yours is out of date), replace the files in the folder and click the circular arrow on its card in `chrome://extensions`. To remove it, click **Remove** there and delete the folder.
 
-How it picks the clip: when a scene finishes, the helper takes the newest video that appeared in your Flow tab since that scene was sent and is about the right length. So keep the Flow tab open and visible while clips generate, and check the first few saved files to make sure each holds the scene it is named after. If the helper doesn't see the video load, the message under the scene says so and nothing is saved: play the clip once in Flow, or save it by hand.
+How it picks the clip: when a scene finishes, the helper takes the newest video that appeared in your Flow tab since that scene was sent and is about the right length. So keep the Flow tab open and visible while clips generate, and check the first few saved files to make sure each holds the scene it is named after. If the helper doesn't find it, the message under the scene says what it did see, and nothing is saved. Flow may not load a clip's video until it is played, so play the clip once in Flow and then click **Save clip from Flow** under the scene. That saves the clip without generating anything again, so it costs no credits.
 
 The helper only answers this app. It notes only the addresses of the videos Flow's page loads (not the page, not the video data), saves one file when asked, and never upscales.
 

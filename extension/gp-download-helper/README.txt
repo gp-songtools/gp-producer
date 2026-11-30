@@ -1,4 +1,4 @@
-GP Producer download helper (version 1.1.0)
+GP Producer download helper (version 1.2.0)
 ===========================================
 
 What it does
@@ -22,8 +22,9 @@ enabled). That message appears for every extension loaded from a folder.
 How it picks the clip
   It notes the video addresses your Flow tab loads (only the address). When GP Producer says a scene has finished,
   it takes the newest video that appeared since that scene was sent and is about the right length. So keep the Flow
-  tab open and visible while clips generate. If it doesn't see the video load, it says so and saves nothing: play
-  the clip once in Flow, or save it by hand.
+  tab open and visible while clips generate. Flow may not load a clip's video until it is played. If the helper
+  doesn't see it load, it says what it did see and saves nothing: play the clip once in Flow, then click
+  "Save clip from Flow" under the scene in GP Producer (no new generation, no credits).
   Check the first few saved clips to make sure each file holds the scene it is named after.
 
 To update it

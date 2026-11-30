@@ -12,6 +12,8 @@ type State = { s: 'idle' } | { s: 'sending' } | { s: 'done'; note: string } | { 
 export default function FlowSendButton({ scene, title }: { scene: Scene; title: string }) {
   const [state, setState] = useState<State>({ s: 'idle' });
   const abort = useRef<AbortController | null>(null);
+  const sentAt = useRef<number | null>(null);
+  const helper = useFlowStore((st) => st.helper);
   useEffect(() => () => abort.current?.abort(), []);
 
   const send = async () => {
@@ -19,6 +21,7 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     abort.current = ctrl;
     setState({ s: 'sending' });
     const since = Date.now();
+    sentAt.current = since;
     try {
       const r = await sendToFlow(flowPromptFor(scene), flowFilename(buildFileTag(scene)), { signal: ctrl.signal });
       const { helper, autoSave } = useFlowStore.getState();
@@ -33,12 +36,24 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     }
   };
 
+  /** After the user has played the clip in Flow: save it without generating anything again. */
+  const saveNow = async () => {
+    setState({ s: 'sending' });
+    // Clips that appeared since this page sent the scene, or in the last two hours when it wasn't sent from here.
+    const since = sentAt.current ?? Date.now() - 2 * 60 * 60_000;
+    const o = await saveClip(buildFileTag(scene), { since, seconds: scene.base_sec, waitMs: 5_000 });
+    setState(o.ok ? { s: 'done', note: o.text } : { s: 'failed', message: o.text });
+  };
+
   return (
     <>
       {state.s === 'sending' ? (
         <button type="button" onClick={() => abort.current?.abort()} className="no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">Stop waiting</button>
       ) : (
         <button type="button" onClick={send} disabled={!scene.base_prompt.trim()} aria-label={`Send to Flow: ${title}`} className="no-print rounded border border-accent/60 px-2 py-1 text-xs text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40">Send to Flow</button>
+      )}
+      {helper === 'ready' && state.s !== 'sending' && (
+        <button type="button" onClick={saveNow} title="Play the clip in Flow once, then click this to save it to your computer. Nothing is generated again." aria-label={`Save clip from Flow: ${title}`} className="no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">Save clip from Flow</button>
       )}
       <span role="status" className={`no-print max-w-xs text-xs ${state.s === 'failed' ? 'text-red-300' : 'text-neutral-400'}`}>
         {state.s === 'sending' ? 'Waiting for Flow…' : state.s === 'done' ? `${state.note} Check the clip in Flow, then tick the checklist.` : state.s === 'failed' ? state.message : ''}

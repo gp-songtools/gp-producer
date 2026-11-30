@@ -248,6 +248,22 @@ The project list (click the app's name, top left) lets you **New project**, **Re
 - **Free space** in Settings shows how many *older image versions* you have across all your projects and offers **Delete older versions**. That removes the "Earlier versions" history only; the current image of every anchor, character sheet and storyboard frame is kept. Deleting a project you no longer need frees more.
 - Two browsers or two computers don't share projects. Move one with export and import.
 
+## Keyboard and accessibility
+
+The app can be used without a mouse, with a screen reader, and with zoom.
+
+- **Move around** with **Tab** and **Shift+Tab**. A yellow outline shows where you are. The first Tab stop on every page is **Skip to main content**.
+- **Activate** a button or link with **Enter** (and a checkbox or button with **Space**).
+- **Production deck:** **←** and **→** go to the previous and next scene. They don't act while you are typing in a box or have a dialog open.
+- **Image viewer:** **←** and **→** move between images, and **Esc** closes it.
+- **Dialogs** (Settings, Revise scene, the image viewer): focus moves into the dialog and stays inside it while it is open. **Esc** closes it and puts you back where you were.
+- **Screen readers:** each page has a heading and a title that names the tab and the project, buttons that repeat on a page (such as several **Copy** buttons) have distinct names, and progress, errors and confirmations such as "Copied" or "Scene 2 of 14" are announced.
+- **Colours and contrast:** text meets WCAG AA contrast on the dark background. Meaning is never given by colour alone: errors, warnings and flags also say so in words.
+- **Motion:** if your system is set to reduce motion, the app doesn't scroll smoothly or animate.
+- **Zoom:** the layout keeps working when you zoom the page, including to 400%. It is designed for a desktop-sized window; a dedicated phone layout is not planned yet.
+
+Known limits: the pictures Gemini makes are described only as "storyboard frame" or "character sheet" with their scene or name, because the app can't see what is in them. If something doesn't work with your assistive technology, please report it with the browser and tool you use.
+
 ## Settings reference
 
 Open **Settings** from the top right.

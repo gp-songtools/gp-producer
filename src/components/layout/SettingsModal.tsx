@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { Link } from 'react-router-dom';
 import { CLAUDE_MODEL_PRESETS, EFFORT_OPTIONS, type EffortSetting } from '../../lib/settings';
 import * as db from '../../lib/db';
@@ -42,6 +43,8 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
   const { anthropicKey, geminiKey, settings, persistent, setAnthropicKey, setGeminiKey, updateSettings, forgetKeys } =
     useSettingsStore();
   const [storage, setStorage] = useState<StorageInfo | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   const [older, setOlder] = useState<{ ids: string[]; count: number; bytes: number } | null>(null);
   const [freed, setFreed] = useState<string | null>(null);
   const isPreset = CLAUDE_MODEL_PRESETS.some((p) => p.id === settings.claudeModel);
@@ -62,6 +65,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
   return (
     <div className="no-print fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"

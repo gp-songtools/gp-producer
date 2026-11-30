@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
 import ProductionDeck from '../components/production/ProductionDeck';
+import SceneStepper from '../components/production/SceneStepper';
 import { resolveScene } from '../lib/production';
 import { useProjectStore } from '../store/projectStore';
 
@@ -21,5 +22,13 @@ export default function ProductionPage() {
   // Normalise the URL when it named a scene that doesn't exist (or none), so Prev/Next and reloads agree.
   if (String(scene.scene) !== sceneNo) return <Navigate to={`/p/${project.id}/production/${scene.scene}`} replace />;
 
-  return <ProductionDeck key={scene.scene} scene={scene} scenes={scenes} anchors={anchors} lrc={project.lrcLines} projectId={project.id} />;
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      {/* Persistent, so moving between scenes is announced. */}
+      <p role="status" className="sr-only">Scene {scene.scene} of {scenes.length}: {scene.section}</p>
+      {/* Not re-created per scene, so keyboard focus stays on Previous/Next while you step through. */}
+      <SceneStepper projectId={project.id} scenes={scenes} current={scene.scene} />
+      <ProductionDeck key={scene.scene} scene={scene} scenes={scenes} anchors={anchors} lrc={project.lrcLines} projectId={project.id} />
+    </div>
+  );
 }

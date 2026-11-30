@@ -11,14 +11,19 @@ import { sceneAnchorId } from './SceneTimeline';
 const badge = 'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide';
 
 function PromptBlock({ title, text, note, open }: { title: string; text: string; note?: string; open?: boolean }) {
+  // The copy button sits beside the <details>, not inside its <summary>: a button inside a summary is nested interactive content.
   return (
-    <details open={open} className="rounded border border-neutral-800 bg-neutral-950/60">
-      <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-xs font-medium text-neutral-300">
-        <span>{title}{note && <span className="ml-2 font-normal text-neutral-500">{note}</span>}</span>
-        <CopyButton text={text} />
-      </summary>
-      <p className="whitespace-pre-wrap border-t border-neutral-800 px-2 py-2 text-xs leading-relaxed text-neutral-300">{text || '(empty)'}</p>
-    </details>
+    <div className="relative">
+      <details open={open} className="rounded border border-neutral-800 bg-neutral-950/60">
+        <summary className="cursor-pointer px-2 py-1.5 pr-24 text-xs font-medium text-neutral-300">
+          {title}{note && <span className="ml-2 font-normal text-neutral-500">{note}</span>}
+        </summary>
+        <p className="whitespace-pre-wrap border-t border-neutral-800 px-2 py-2 text-xs leading-relaxed text-neutral-300">{text || '(empty)'}</p>
+      </details>
+      <div className="absolute right-1.5 top-1">
+        <CopyButton text={text} label="Copy" ariaLabel={`Copy ${title.toLowerCase()}`} />
+      </div>
+    </div>
   );
 }
 

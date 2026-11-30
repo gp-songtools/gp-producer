@@ -36,7 +36,7 @@ export default function ProjectSwitcher({ projectId }: { projectId: string }) {
         aria-label="Switch project"
         value={projectId}
         onChange={(e) => navigate(`/p/${e.target.value}/${tab}`)}
-        className="max-w-48 rounded border border-neutral-700 bg-neutral-950 px-2 py-1 text-sm"
+        className="min-w-0 max-w-48 rounded border border-neutral-700 bg-neutral-950 px-2 py-1 text-sm"
       >
         {!all.some((p) => p.id === projectId) && <option value={projectId}>{project?.name ?? 'Project'}</option>}
         {all.map((p) => (

@@ -47,6 +47,10 @@ What leaves your computer, and when:
 
 Claude and Gemini charge for use. The app asks before batches of images and counts images made per session, but it cannot show prices; check your provider's pages.
 
+## Accessibility
+
+Keyboard-operable with a visible focus ring and a skip link, focus kept inside dialogs, labelled controls and announced status messages, AA text contrast, reduced-motion support, and reflow on zoom. The full list is in the guide under *Keyboard and accessibility*. The screens were checked with the [axe](https://github.com/dequelabs/axe-core) engine (no violations) plus keyboard testing; automated checks catch only part of what matters, so reports from real assistive-technology users are welcome.
+
 ## Your data
 
 Projects (text, scenes, images, checklists, revisions) live in your browser's IndexedDB. The app warns you when storage is getting full and when a save fails (your edits then stay on screen so you can back up and free space; **Settings → Storage** can delete older image versions). Clearing site data, a private window or a different browser means no projects. **Back up with Export** (project list, or the Post tab); **Import project…** restores a backup as a new project.
@@ -96,5 +100,5 @@ Two guards keep the guide honest: tests fail if a section the app links to is mi
 - Lyrics must be `.lrc`. SRT, VTT and JSON transcripts need converting first.
 - Gemini model names in Settings are suggestions. Use **Test key & list models** to see what your key can use.
 - The in-app audio brief sends the song inline, so files over about 14 MB need a smaller export or the manual route.
-- The layout is built for a desktop browser; a mobile pass and a full accessibility review are still to do.
+- The layout is built for a desktop-sized window; there is no dedicated phone layout.
 - One person per project: there is no sync between browsers (use export and import).

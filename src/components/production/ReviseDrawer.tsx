@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useSceneRevision } from '../../hooks/useSceneRevision';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import { fmt, fmtPrecise } from '../../lib/ledger/format';
@@ -35,8 +36,9 @@ export default function ReviseDrawer({ scene, anchors, projectId, onClose }: { s
   const proposal = result?.proposal;
   const changed = proposal ? promptsChanged(scene, proposal) : false;
 
+  useFocusTrap(panel, true);
+
   useEffect(() => {
-    panel.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

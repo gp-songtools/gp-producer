@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Link, Outlet, useParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
+import { TAB_LABEL } from '../lib/pageTitle';
 import ProjectSwitcher from '../components/layout/ProjectSwitcher';
 import TabBar from '../components/layout/TabBar';
 import { useImageStore } from '../store/imageStore';
@@ -11,6 +12,7 @@ export default function ProjectLayout() {
   const project = useProjectStore((s) => s.project);
   const notFound = useProjectStore((s) => s.notFound);
   const loadError = useProjectStore((s) => s.loadError);
+  const tab = useLocation().pathname.split('/')[3] ?? 'setup';
 
   useEffect(() => {
     void load(projectId);
@@ -52,6 +54,7 @@ export default function ProjectLayout() {
 
   return (
     <div>
+      <h1 className="sr-only">{TAB_LABEL[tab] ?? 'Project'}{project?.id === projectId ? `: ${project.name}` : ''}</h1>
       <ProjectSwitcher projectId={projectId} />
       <TabBar />
       <div className="p-4">{project?.id === projectId ? <Outlet /> : <p className="text-neutral-500">Loading…</p>}</div>

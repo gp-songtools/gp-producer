@@ -1,7 +1,24 @@
 @import "tailwindcss";
 
+/*
+ * Contrast: Tailwind's neutral-500 and neutral-600 are too dark for text on this app's near-black backgrounds
+ * (4.0:1 and 2.7:1; WCAG AA needs 4.5:1). Lightened so every use passes, and the grey hierarchy is kept.
+ */
+@theme {
+  --color-neutral-500: #919191;
+  --color-neutral-600: #858585;
+}
+
 :root { color-scheme: dark; }
 body { @apply bg-neutral-950 text-neutral-100 antialiased; }
+
+/* A clear focus ring for keyboard users on every control (some inputs removed the default outline). */
+:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+
+/* Honour "reduce motion": no smooth scrolling, no animated transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 
 @media print {
   @page { margin: 12mm; }

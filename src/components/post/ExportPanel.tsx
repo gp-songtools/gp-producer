@@ -63,14 +63,14 @@ export default function ExportPanel({ lyricsText, handoffText, tags, withheld, b
         <p className="text-sm text-neutral-200">{LYRICS_FILENAME} <span className="text-xs text-neutral-500">whole song, .lrc style: timed lines are singing, bracketed tags are not</span></p>
         <label className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
           Backing vocals ({nBacking} line{nBacking === 1 ? '' : 's'} in your lyrics)
-          <select value={backing} onChange={(e) => onBacking(e.target.value as BackingMode)} className="rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-200" aria-label="Backing vocals in the lyrics file">
+          <select value={backing} onChange={(e) => onBacking(e.target.value as BackingMode)} className="max-w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-200" aria-label="Backing vocals in the lyrics file">
             {(Object.keys(BACKING_MODE_LABEL) as BackingMode[]).map((m) => <option key={m} value={m}>{BACKING_MODE_LABEL[m]}</option>)}
           </select>
         </label>
         <p className="mt-1 text-xs text-neutral-500">The lip-sync step redraws one face per shot, so it can't give a second vocalist their own mouth. Keeping backing lines as sung lines would make the lead mouth them.</p>
         <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-neutral-400">
           Write narrator and backing no-singing tags as
-          <select value={spelling} onChange={(e) => onSpelling(e.target.value as TagSpelling)} className="rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-200" aria-label="How narrator and backing tags are written">
+          <select value={spelling} onChange={(e) => onSpelling(e.target.value as TagSpelling)} className="max-w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-200" aria-label="How narrator and backing tags are written">
             {(Object.keys(TAG_SPELLING_LABEL) as TagSpelling[]).map((m) => <option key={m} value={m}>{TAG_SPELLING_LABEL[m]}</option>)}
           </select>
         </label>

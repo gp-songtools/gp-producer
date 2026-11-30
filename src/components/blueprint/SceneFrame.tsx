@@ -45,7 +45,7 @@ export default function SceneFrame({ scene, anchors, allScenes, projectId }: { s
   };
 
   return (
-    <section aria-label="Storyboard frame" className="mt-3 max-w-2xl">
+    <section aria-label={`Storyboard frame for scene ${scene.scene}`} className="mt-3 max-w-2xl">
       <div className="relative aspect-video overflow-hidden rounded border border-neutral-800 bg-black">
         {url ? (
           <button type="button" onClick={zoom} aria-label={`Enlarge scene ${scene.scene} frame`} className="h-full w-full cursor-zoom-in">

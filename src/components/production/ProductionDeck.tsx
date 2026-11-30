@@ -13,7 +13,6 @@ import CompletionChecklist from './CompletionChecklist';
 import AnchorDownloads from './AnchorDownloads';
 import PromptPanel from './PromptPanel';
 import ReviseDrawer from './ReviseDrawer';
-import SceneStepper from './SceneStepper';
 
 const badge = 'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide';
 
@@ -41,9 +40,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
   }, [prev, next, navigate, projectId, revising]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <SceneStepper projectId={projectId} scenes={scenes} current={s.scene} />
-
+    <div className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">Scene {String(s.scene).padStart(2, '0')}: {s.section}</h2>

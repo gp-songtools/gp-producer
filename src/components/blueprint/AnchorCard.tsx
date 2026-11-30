@@ -83,7 +83,7 @@ export default function AnchorCard({ anchor, projectId, siblings }: { anchor: St
     <article data-anchor={anchor.id} className={`rounded border border-neutral-800 bg-neutral-950/60 p-3 ${sheet ? 'md:col-span-2' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <h4 className="font-medium">{anchor.name}</h4>
-        <CopyButton text={anchor.prompt} label="Copy prompt" />
+        <CopyButton text={anchor.prompt} label="Copy prompt" ariaLabel={`Copy prompt: ${anchor.name}`} />
       </div>
 
       <div className={`mt-2 grid gap-3 ${sheet || sheetRunning ? 'sm:grid-cols-2' : ''}`} data-compare={sheet ? '' : undefined}>

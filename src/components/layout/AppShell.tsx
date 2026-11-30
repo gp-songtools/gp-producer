@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { isQuotaError } from '../../lib/storageErrors';
+import { pageTitle } from '../../lib/pageTitle';
+import { useProjectStore } from '../../store/projectStore';
 import { useStorageStore } from '../../store/storageStore';
 import { useUiStore } from '../../store/uiStore';
 import LightboxHost from '../ui/LightboxHost';
@@ -12,6 +14,22 @@ export default function AppShell() {
   const settingsOpen = useUiStore((s) => s.settingsOpen);
   const { openSettings, closeSettings } = useUiStore.getState();
   const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const projectName = useProjectStore((s) => s.project?.name);
+
+  // The browser tab and screen readers announce where you are.
+  useEffect(() => {
+    document.title = pageTitle(pathname, projectName);
+  }, [pathname, projectName]);
+
+  // After moving to another page (not another scene in the deck), start at the top of the new content.
+  const where = pathname.split('/').slice(0, 4).join('/');
+  const lastWhere = useRef(where);
+  useEffect(() => {
+    if (lastWhere.current === where) return; // the first render, or React re-running the effect
+    lastWhere.current = where;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [where]);
 
   // How full is the browser's storage? Re-measured when the page changes.
   useEffect(() => void useStorageStore.getState().refresh(), [pathname]);
@@ -47,6 +65,9 @@ export default function AppShell() {
   }, []);
   return (
     <div className="min-h-screen flex flex-col">
+      <button type="button" onClick={() => mainRef.current?.focus()} className="no-print sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-amber-400 focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-black">
+        Skip to main content
+      </button>
       <header className="no-print flex items-center justify-between border-b border-neutral-800 px-4 py-3">
         <Link to="/" className="font-semibold tracking-tight">
           <span className="text-amber-400">▶</span> Music Video Director
@@ -62,7 +83,7 @@ export default function AppShell() {
         </div>
       </header>
       <StorageBanner onOpenSettings={openSettings} />
-      <main className="flex-1">
+      <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
         <ErrorBoundary resetKey={pathname}>
           <Outlet />
         </ErrorBoundary>

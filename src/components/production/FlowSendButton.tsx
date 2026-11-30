@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlowError, flowFilename, sendToFlow } from '../../lib/flowBridge';
 import { flowPromptFor } from '../../lib/flowPrompt';
-import { saveClip } from '../../lib/helperExt';
+import { saveClip, thumbToken } from '../../lib/helperExt';
 import { useFlowStore } from '../../store/flowStore';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import type { Scene } from '../../types/blueprint';
@@ -24,11 +24,14 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     sentAt.current = since;
     try {
       const r = await sendToFlow(flowPromptFor(scene), flowFilename(buildFileTag(scene)), { signal: ctrl.signal });
+      const tag = buildFileTag(scene);
+      const thumb = thumbToken(r.mediaUrl);
+      if (thumb) useFlowStore.getState().setThumb(tag, thumb);
       const { helper, autoSave } = useFlowStore.getState();
       let note = r.message ?? 'Flow finished this clip.';
       if (helper === 'ready' && autoSave) {
         setState({ s: 'sending' });
-        note += ` ${(await saveClip(buildFileTag(scene), { since, seconds: scene.base_sec })).text}`;
+        note += ` ${(await saveClip(tag, { since, seconds: scene.base_sec, thumb })).text}`;
       }
       setState({ s: 'done', note });
     } catch (e) {
@@ -41,7 +44,8 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     setState({ s: 'sending' });
     // Clips that appeared since this page sent the scene, or in the last two hours when it wasn't sent from here.
     const since = sentAt.current ?? Date.now() - 2 * 60 * 60_000;
-    const o = await saveClip(buildFileTag(scene), { since, seconds: scene.base_sec, waitMs: 5_000 });
+    const tag = buildFileTag(scene);
+    const o = await saveClip(tag, { since, seconds: scene.base_sec, thumb: useFlowStore.getState().thumbs[tag], waitMs: 5_000 });
     setState(o.ok ? { s: 'done', note: o.text } : { s: 'failed', message: o.text });
   };
 

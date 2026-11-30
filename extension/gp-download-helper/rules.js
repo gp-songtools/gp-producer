@@ -27,6 +27,18 @@ export function parseVideoRequest(url, initiator) {
   }
 }
 
+/**
+ * A <video> element whose source is Flow's own link (https://flow.google.com/asb/<id>), which is how Flow's player
+ * loads a clip: { id, dur, mime, source } or null. `dur` is the length in seconds the page reports for the element.
+ * The same /asb/ addresses also serve preview pictures, so this is only ever used for <video> elements.
+ */
+export function parseFlowVideo(url, dur) {
+  const m = /^https:\/\/flow\.google\.com\/asb\/([A-Za-z0-9_-]{10,})/.exec(String(url ?? ''));
+  const seconds = Number(dur);
+  if (!m || !Number.isFinite(seconds) || seconds <= 0) return null;
+  return { id: m[1], dur: seconds, mime: 'video/mp4', source: 'flow_asb' };
+}
+
 /** The link without the parts that only describe one partial read, so it fetches the whole file. The signed parts stay. */
 export function wholeFileUrl(url) {
   const x = new URL(String(url));
@@ -34,11 +46,25 @@ export function wholeFileUrl(url) {
   return x.toString();
 }
 
+/** Flow's preview-picture id inside an address such as https://flow.google.com/asb/<id>=s1600-rw, or ''. */
+export function thumbToken(src) {
+  const m = /\/asb\/([A-Za-z0-9_-]{10,})/.exec(String(src ?? ''));
+  return m ? m[1] : '';
+}
+
 /**
- * Which remembered video is the new clip: first seen at or after `since`, and about `seconds` long (the length the
- * app asked Flow for, give or take a second and a half). The most recently seen wins. Null when none fits.
+ * Which remembered video is the clip being asked for.
+ *  1. If the app knows the clip's preview picture (`thumb`) and a remembered video came from that same picture's tile,
+ *     that video is the answer, whenever it was seen: it is exactly the clip.
+ *  2. Otherwise: first seen at or after `since`, and the length the app asked Flow for. Flow's real lengths are within
+ *     a fraction of a second of that (12 -> 12.07, 13 -> 13.07), so the tolerance is tight: a 13 s clip must never
+ *     pass for a 12 s one. Of those, the most recently seen wins. Null when none fits.
  */
-export function pickVideo(videos, since, seconds, tolerance = 1.5) {
+export function pickVideo(videos, since, seconds, thumb = '', tolerance = 0.5) {
+  if (thumb) {
+    const exact = videos.filter((v) => v.thumb === thumb);
+    if (exact.length) return exact.reduce((a, b) => (b.t > a.t ? b : a));
+  }
   const fits = videos.filter((v) => v.t >= since && (!seconds || Math.abs(v.dur - seconds) <= tolerance));
   return fits.length ? fits.reduce((a, b) => (b.t > a.t ? b : a)) : null;
 }

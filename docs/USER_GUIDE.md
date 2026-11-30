@@ -232,6 +232,8 @@ Flow makes the shortest clip it can unless the prompt says how long it should be
 
 The base prompt's heading and the send-all card show an **estimated credit cost**. It is based on Flow's 720p prices for the Omni 1.2 Flash model (3 credits per second up to 10 seconds, 6 per second after that), so a 10 s clip is about 30 credits and a 15 s clip about 60. Lengths in between are worked out from that rule, extensions aren't counted, and Flow can change its prices, so treat it as a guide and check Flow's own confirmation.
 
+**Downloading the finished clips.** The extension can download every clip in the Flow project for you, but its batch download always picks the highest resolution (1080p for video). That is an **upscale**, and Flow may charge credits for it, so the app's **Download all clips from Flow (upscaled)** button stays off until you tick the box that says you understand. It starts unticked every time the page opens. The files go to your browser's download folder, which the app can't see or change. If you'd rather not upscale, download the clips yourself from the extension's panel or from Flow. Because each prompt asks Flow to name the video with the scene's file tag, the downloaded file is usually named right already.
+
 The app doesn't tick your checklist for you: look at each clip in Flow first. Extension prompts and reference anchors are still done by hand. If Flow rejects a prompt for its safety rules, or your quota runs out, the message says which. Without the extension nothing changes: copy the prompts as before.
 
 ### When a clip disappoints: revise the scene

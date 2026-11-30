@@ -69,35 +69,65 @@ export interface FlowResult {
   savedTo?: string;
 }
 
-/** Asks Flow to generate one clip and waits until it finishes. Throws a `FlowError` on any failure. */
-export async function sendToFlow(prompt: string, filename: string, opts: { mode?: 'video' | 'image'; signal?: AbortSignal } = {}): Promise<FlowResult> {
-  const t = withTimeout(GENERATE_TIMEOUT_MS, opts.signal);
+/** Posts to the bridge's /generate endpoint and returns the parsed answer, or throws a `FlowError`. */
+async function postGenerate(body: Record<string, unknown>, timeoutMs: number, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  const t = withTimeout(timeoutMs, signal);
   let data: Record<string, unknown>;
   try {
-    const res = await fetch(`${FLOW_BRIDGE_URL}/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, mode: opts.mode ?? 'video', filename }),
-      signal: t.signal,
-    });
+    const res = await fetch(`${FLOW_BRIDGE_URL}/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: t.signal });
     data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok && data.status !== 'error') throw new FlowError(`The Flow Connector answered with HTTP ${res.status}.`, 'unknown');
   } catch (e) {
     if (e instanceof FlowError) throw e;
-    if (opts.signal?.aborted) throw new FlowError(FLOW_ERROR_TEXT.cancelled, 'cancelled');
+    if (signal?.aborted) throw new FlowError(FLOW_ERROR_TEXT.cancelled, 'cancelled');
     if (e instanceof DOMException && e.name === 'AbortError') throw new FlowError('Flow took too long to answer. Check the Flow tab, then try again.', 'ui_error');
     throw new FlowError(FLOW_ERROR_TEXT.unreachable, 'unreachable');
   } finally {
     t.done();
   }
-
-  if (data.status === 'completed') return { message: typeof data.message === 'string' ? data.message : undefined, savedTo: typeof data.savedTo === 'string' ? data.savedTo : undefined };
   if (data.status === 'error') {
     const cat = typeof data.category === 'string' && CATEGORIES.has(data.category) ? (data.category as FlowErrorCategory) : 'generation_failed';
     const details = typeof data.details === 'string' && data.details ? ` (${data.details.slice(0, 200)})` : '';
     throw new FlowError(`${FLOW_ERROR_TEXT[cat]}${details}`, cat);
   }
+  return data;
+}
+
+/** Asks Flow to generate one clip and waits until it finishes. Throws a `FlowError` on any failure. */
+export async function sendToFlow(prompt: string, filename: string, opts: { mode?: 'video' | 'image'; signal?: AbortSignal } = {}): Promise<FlowResult> {
+  const data = await postGenerate({ prompt, mode: opts.mode ?? 'video', filename }, GENERATE_TIMEOUT_MS, opts.signal);
+  if (data.status === 'completed') return { message: typeof data.message === 'string' ? data.message : undefined, savedTo: typeof data.savedTo === 'string' ? data.savedTo : undefined };
   throw new FlowError(FLOW_ERROR_TEXT.unknown, 'unknown');
+}
+
+export interface DownloadedFile {
+  filename: string;
+  savedTo: string;
+  resolution?: string;
+}
+
+export interface DownloadAllResult {
+  total: number;
+  files: DownloadedFile[];
+}
+
+const DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
+
+/**
+ * The extension's "Batch Download & Upscale": it picks the maximum resolution (1080p for video) for every item in the
+ * Flow project and downloads them one after another. That is an UPSCALE and may use credits, so this refuses to run
+ * unless the caller passes `consentedToUpscale: true`, which the UI sets only from an explicit, default-off checkbox.
+ * Files go to the browser's download folder; the app can't see or move them.
+ */
+export async function downloadAllFromFlow(opts: { consentedToUpscale: boolean; signal?: AbortSignal }): Promise<DownloadAllResult> {
+  if (opts.consentedToUpscale !== true) throw new Error('Downloading from Flow upscales the clips and needs the user\'s explicit consent.');
+  const data = await postGenerate({ action: 'UPSCALE_ALL', resolution: 'max' }, DOWNLOAD_TIMEOUT_MS, opts.signal);
+  if (data.status !== 'completed') throw new FlowError(FLOW_ERROR_TEXT.unknown, 'unknown');
+  const list = Array.isArray(data.downloadedFiles) ? (data.downloadedFiles as Record<string, unknown>[]) : [];
+  const files = list
+    .filter((f) => (f.status === undefined || f.status === 'completed') && typeof f.filename === 'string')
+    .map((f) => ({ filename: String(f.filename), savedTo: typeof f.savedTo === 'string' ? f.savedTo : '', resolution: typeof f.resolution === 'string' ? f.resolution : undefined }));
+  return { total: typeof data.totalImages === 'number' ? data.totalImages : list.length, files };
 }
 
 export interface QueueItem {

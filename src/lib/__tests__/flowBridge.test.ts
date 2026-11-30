@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FlowError, flowConnected, flowFilename, runFlowQueue, sendToFlow, type QueueEvent } from '../flowBridge';
+import { downloadAllFromFlow, FlowError, flowConnected, flowFilename, runFlowQueue, sendToFlow, type QueueEvent } from '../flowBridge';
 
 const reply = (body: unknown, status = 200) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
 afterEach(() => vi.unstubAllGlobals());
@@ -92,5 +92,25 @@ describe('runFlowQueue', () => {
     const r = await runFlowQueue(items, () => {}, { gapMs: 5000, send, signal: ctrl.signal });
     expect(send).toHaveBeenCalledTimes(1);
     expect(r.stoppedEarly).toBe(true);
+  });
+});
+
+describe('downloadAllFromFlow', () => {
+  it('refuses without explicit consent and never calls the bridge', async () => {
+    const f = reply({ status: 'completed' });
+    vi.stubGlobal('fetch', f);
+    await expect(downloadAllFromFlow({ consentedToUpscale: false })).rejects.toThrow(/consent/);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('asks for the maximum resolution and lists what was saved', async () => {
+    const f = reply({ status: 'completed', totalImages: 2, downloadedFiles: [{ filename: 'a.mp4', savedTo: '~/Downloads/a.mp4', resolution: '1080p', status: 'completed' }, { filename: 'b.mp4', status: 'failed' }] });
+    vi.stubGlobal('fetch', f);
+    const r = await downloadAllFromFlow({ consentedToUpscale: true });
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ action: 'UPSCALE_ALL', resolution: 'max' });
+    expect(r).toEqual({ total: 2, files: [{ filename: 'a.mp4', savedTo: '~/Downloads/a.mp4', resolution: '1080p' }] });
+  });
+  it('reports bridge errors', async () => {
+    vi.stubGlobal('fetch', reply({ status: 'error', category: 'ui_error' }));
+    await expect(downloadAllFromFlow({ consentedToUpscale: true })).rejects.toMatchObject({ category: 'ui_error' });
   });
 });

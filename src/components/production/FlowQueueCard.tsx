@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FLOW_GAP_MS, flowConnected, flowFilename, runFlowQueue, type QueueEvent } from '../../lib/flowBridge';
+import { downloadAllFromFlow, FLOW_GAP_MS, FlowError, flowConnected, flowFilename, runFlowQueue, type DownloadAllResult, type QueueEvent } from '../../lib/flowBridge';
 import { creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
 import { flowPromptFor } from '../../lib/flowPrompt';
 import { buildFileTag } from '../../lib/ledger/fileTag';
@@ -15,12 +15,26 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
   const [rows, setRows] = useState<Map<number, Row>>(new Map());
   const [summary, setSummary] = useState('');
   const abort = useRef<AbortController | null>(null);
+  // Downloading from Flow upscales the clips, so it is opt-in and starts off every time the page opens.
+  const [upscaleOk, setUpscaleOk] = useState(false);
+  const [dl, setDl] = useState<{ busy: boolean; result?: DownloadAllResult; error?: string }>({ busy: false });
   useEffect(() => () => abort.current?.abort(), []);
 
   const todo = scenes.filter((s) => !s.checklist?.baseGenerated && s.base_prompt.trim());
   const check = async () => {
     setConnected(null);
     setConnected(await flowConnected());
+  };
+
+  const download = async () => {
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setDl({ busy: true });
+    try {
+      setDl({ busy: false, result: await downloadAllFromFlow({ consentedToUpscale: upscaleOk, signal: ctrl.signal }) });
+    } catch (e) {
+      setDl({ busy: false, error: e instanceof FlowError ? e.message : 'The download failed.' });
+    }
   };
 
   const start = async () => {
@@ -76,6 +90,34 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
         </ul>
       )}
       <p role="status" className="mt-1 text-xs text-neutral-300">{summary}</p>
+
+      <div className="mt-3 border-t border-neutral-800 pt-2">
+        <h3 className="text-xs font-semibold text-neutral-200">Download the finished clips</h3>
+        <p className="mt-0.5 text-xs text-neutral-400">
+          The extension's batch download always picks the highest resolution (1080p for video) and saves each clip to your browser's download folder. That is an <strong>upscale</strong>, so Flow may charge credits for it. The app can't choose another resolution, see the files or move them. You can also download clips yourself from the extension's panel or from Flow.
+        </p>
+        <label className="mt-1 flex items-start gap-2 text-xs text-neutral-200">
+          <input type="checkbox" checked={upscaleOk} onChange={(e) => setUpscaleOk(e.target.checked)} className="mt-0.5" />
+          <span>I understand this upscales every clip in the Flow project and may use credits.</span>
+        </label>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          {dl.busy ? (
+            <button type="button" className={btn} onClick={() => abort.current?.abort()}>Stop waiting</button>
+          ) : (
+            <button type="button" className={btn} onClick={download} disabled={!upscaleOk || running}>Download all clips from Flow (upscaled)</button>
+          )}
+        </div>
+        <div role="status" className="mt-1 text-xs text-neutral-300">
+          {dl.busy && 'Downloading… this can take a while. Keep the Flow tab open.'}
+          {dl.error && <span className="text-red-300">{dl.error}</span>}
+          {dl.result && (
+            <>
+              <p>{dl.result.files.length} of {dl.result.total} downloaded.</p>
+              <ul className="mt-0.5 space-y-0.5">{dl.result.files.map((f) => <li key={f.filename}>{f.savedTo || f.filename}{f.resolution ? ` (${f.resolution})` : ''}</li>)}</ul>
+            </>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

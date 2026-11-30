@@ -130,7 +130,7 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
         ) : helper === 'ready' ? (
           <label className="mt-1 flex items-start gap-2 text-xs text-neutral-200">
             <input type="checkbox" checked={autoSave} onChange={(e) => useFlowStore.getState().setAutoSave(e.target.checked)} className="mt-0.5" />
-            <span>Save each clip to Downloads/GP Producer when it finishes, named after the scene. Download helper {helperVer} is installed. It picks the clip up from the Flow tab, so keep that tab open. No upscale, no credits.</span>
+            <span>Save each clip to Downloads/GP Producer when it finishes, named after the scene. Download helper {helperVer} is installed. It previews each finished clip in the Flow tab for you and saves it, so keep that tab open and visible. No upscale, no credits.</span>
           </label>
         ) : (
           <p className="mt-0.5 text-xs text-neutral-400">

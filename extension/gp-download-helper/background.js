@@ -6,7 +6,8 @@
 //     Downloads/GP Producer/<scene file tag>.mp4. It never upscales and never contacts anything but Google's video host.
 //
 //   { type: 'ping' }                                              -> { ok: true, version }
-//   { type: 'save_latest', filename, since, seconds, thumb, waitMs } -> saves the clip: the one from preview picture
+//   { type: 'save_latest', filename, since, seconds, thumb, waitMs } -> (previews the clip in the Flow tab if it isn't
+//                                                                   loaded yet, then) saves the clip: the one from preview picture
 //                                                                   `thumb` if known, else the newest of that length
 import { cleanName, extensionFor, FOLDER, parseFlowVideo, parseVideoRequest, pickVideo, thumbToken, wholeFileUrl } from './rules.js';
 
@@ -77,9 +78,16 @@ async function handle(msg) {
   const thumb = thumbToken('/asb/' + String(msg.thumb || ''));
   const deadline = Date.now() + Math.min(Math.max(Number(msg.waitMs) || 0, 0), 120000);
   let hit = null;
+  let attempt = 0;
+  let lastNudge = 0;
   for (;;) {
     hit = pickVideo(Object.values(await load()), since, seconds, thumb);
     if (hit || Date.now() >= deadline) break;
+    // Not loaded yet: ask the Flow tab to preview the clip (hover, then the play button), and try again every few seconds.
+    if (thumb && Date.now() - lastNudge > 6000) {
+      lastNudge = Date.now();
+      await nudge(thumb, attempt++);
+    }
     await sleep(1000);
   }
   if (!hit) {
@@ -90,8 +98,9 @@ async function handle(msg) {
       ? `It has seen ${all.length} Flow video${all.length === 1 ? '' : 's'} since it started (${all.slice(0, 5).map((v) => `${Math.round(v.dur * 10) / 10} s, ${ago(v.t)}`).join('; ')}), but none that matches this clip${seconds ? ` (about ${seconds} s long)` : ''}.`
       : "It hasn't seen any video load in Flow since it started.";
     const diag = (await chrome.storage.session.get('diag')).diag || {};
+    const nudges = ` The helper tried to preview the clip ${diag.previewTried || 0} time(s); the clip's thumbnail was ${diag.tileNotFound ? `not found on the page ${diag.tileNotFound} time(s)` : 'found'}${diag.pageNotReachable ? `; the Flow page could not be reached ${diag.pageNotReachable} time(s) (reload the Flow tab)` : ''}.`;
     const counts = `Counts since it started: network events for Google video ${(diag.network || 0) + (diag.networkIgnored || 0)} (${diag.network || 0} were Flow videos), video addresses reported by Flow pages ${(diag.page || 0) + (diag.pageIgnored || 0)} (${diag.page || 0} were Flow videos).`;
-    return { ok: false, error: 'no_video_seen', seen, message: `The helper didn't find the clip. ${what} ${counts} Keep the Flow tab open and visible (reload it once after updating the helper), play the clip once in Flow, then click Save clip from Flow.` };
+    return { ok: false, error: 'no_video_seen', seen, message: `The helper didn't find the clip. ${what} ${counts} ${nudges} Keep the Flow tab open and visible (reload it once after updating the helper), hover over the clip's thumbnail in Flow until it previews, then click Save clip from Flow.` };
   }
   let mime = hit.mime;
   if (/^https:\/\/flow\.google\.com\//.test(hit.url)) {
@@ -105,6 +114,24 @@ async function handle(msg) {
   if (!ext) return { ok: false, error: 'not_video', message: `The clip's link is ${mime || 'not a video'}, not a video file, so nothing was saved.` };
   const id = await chrome.downloads.download({ url: hit.url, filename: `${FOLDER}/${cleanName(msg.filename)}.${ext}`, conflictAction: 'uniquify', saveAs: false });
   return waitForDownload(id);
+}
+
+/** Asks every open Flow tab to preview the clip whose preview picture has this id. */
+async function nudge(thumb, attempt) {
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({ url: 'https://flow.google.com/*' });
+  } catch (e) {
+    return;
+  }
+  for (const tab of tabs) {
+    try {
+      const r = await chrome.tabs.sendMessage(tab.id, { type: 'preview', thumb, attempt });
+      queue(() => count(r && r.found ? 'previewTried' : 'tileNotFound'));
+    } catch (e) {
+      queue(() => count('pageNotReachable')); // the tab needs a reload after the helper was updated
+    }
+  }
 }
 
 function waitForDownload(id) {

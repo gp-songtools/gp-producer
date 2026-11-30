@@ -22,3 +22,22 @@ export function creditsFor(seconds: number): number {
 export function creditsForScenes(scenes: { base_sec: number }[]): number {
   return scenes.reduce((sum, s) => sum + creditsFor(s.base_sec), 0);
 }
+
+export interface BalanceCheck {
+  /** `short`: the estimate is more than the balance. `ok`: it fits. `none`: no usable balance was entered. */
+  state: 'none' | 'ok' | 'short';
+  text: string;
+}
+
+/**
+ * Compares an estimate with the credits the user says they have in Flow. The app can't read the balance itself, so it
+ * is typed in; Flow's own balance and prices are the authority.
+ */
+export function balanceCheck(estimate: number, balanceText: string): BalanceCheck {
+  const balance = Number(balanceText.trim());
+  if (!balanceText.trim() || !Number.isFinite(balance) || balance < 0) return { state: 'none', text: '' };
+  if (estimate > balance) {
+    return { state: 'short', text: `This needs about ${estimate} credits and you have ${balance}: about ${estimate - balance} short. Top up in Flow or send fewer scenes.` };
+  }
+  return { state: 'ok', text: `This needs about ${estimate} credits and you have ${balance}, which leaves about ${balance - estimate}.` };
+}

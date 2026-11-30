@@ -1,4 +1,4 @@
-GP Producer download helper (version 1.5.0)
+GP Producer download helper (version 1.6.0)
 ===========================================
 
 What it does
@@ -18,6 +18,13 @@ How to install (once)
 
 If Chrome shows a "Disable developer mode extensions" message when it starts, choose Cancel (or keep it
 enabled). That message appears for every extension loaded from a folder.
+
+Automatic saving
+  When GP Producer says a scene has finished, the helper looks for that clip's thumbnail on your Flow tab and hovers
+  over it for you (and, if that isn't enough, presses the play button on that tile), so Flow loads the video. Then it
+  saves the clip. The Flow tab has to be open and visible: Chrome doesn't load previews in a hidden tab. It only moves
+  the pointer over the tile and presses a button whose label says "play"; it never presses anything else.
+  If it can't find the thumbnail, it says so, and you can hover over the clip yourself.
 
 How it picks the clip
   When it can tell which preview picture a video belongs to, it uses exactly that clip. Otherwise (and for a scene

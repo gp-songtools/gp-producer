@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlowError, flowFilename, sendToFlow } from '../../lib/flowBridge';
 import { flowPromptFor } from '../../lib/flowPrompt';
+import { saveClip } from '../../lib/helperExt';
+import { useFlowStore } from '../../store/flowStore';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import type { Scene } from '../../types/blueprint';
 
@@ -18,7 +20,13 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     setState({ s: 'sending' });
     try {
       const r = await sendToFlow(flowPromptFor(scene), flowFilename(buildFileTag(scene)), { signal: ctrl.signal });
-      setState({ s: 'done', note: r.message ?? 'Flow finished this clip.' });
+      const { helper, autoSave } = useFlowStore.getState();
+      let note = r.message ?? 'Flow finished this clip.';
+      if (helper === 'ready' && autoSave && r.mediaUrl) {
+        setState({ s: 'sending' });
+        note += ` ${(await saveClip(r.mediaUrl, buildFileTag(scene))).text}`;
+      }
+      setState({ s: 'done', note });
     } catch (e) {
       setState({ s: 'failed', message: e instanceof FlowError ? e.message : 'Sending to Flow failed.' });
     }

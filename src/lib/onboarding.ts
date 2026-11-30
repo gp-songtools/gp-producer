@@ -28,6 +28,7 @@ export const STEPS: Step[] = [
 /** What the checklist looks at. Gathered from the stored projects and the keys; no project data leaves this module. */
 export interface ProjectFacts {
   id: string;
+  name: string;
   updatedAt: number;
   lrcLines: LrcLine[];
   runtimeSec: number | null;
@@ -47,31 +48,27 @@ export interface Snapshot {
 
 export type Done = Partial<Record<StepId, boolean>>;
 
-/** Which steps are done right now, from the stored data. */
-export function evaluate(s: Snapshot): Done {
-  const ready = (p: ProjectFacts) => {
-    const items = setupReadiness({ lrcLines: p.lrcLines, runtimeSec: p.runtimeSec, vision: p.vision, audioBrief: p.audioBrief, hasAnthropicKey: true, audioLoaded: false }).items;
+/**
+ * Which steps are done right now. The key and "create a project" are about the app, so they are global. Every later
+ * step is about ONE project, the one the steps point at (`projectId`): a new project starts again at "Set up the song"
+ * however far earlier projects got. `exported` is the list of projects that have had something exported.
+ */
+export function evaluate(s: Snapshot, projectId: string | null, exported: string[]): Done {
+  const p = s.projects.find((x) => x.id === projectId);
+  const ready = (f: ProjectFacts) => {
+    const items = setupReadiness({ lrcLines: f.lrcLines, runtimeSec: f.runtimeSec, vision: f.vision, audioBrief: f.audioBrief, hasAnthropicKey: true, audioLoaded: false }).items;
     return ['lyrics', 'runtime', 'vision'].every((id) => items.find((i) => i.id === id)?.done);
   };
   return {
     key: s.hasAnthropicKey,
     project: s.projects.length > 0,
-    setup: s.projects.some(ready),
-    blueprint: s.projects.some((p) => p.sceneCount > 0),
-    images: s.projects.some((p) => p.hasImages),
-    produce: s.projects.some((p) => p.anyTick),
+    setup: !!p && ready(p),
+    blueprint: !!p && p.sceneCount > 0,
+    images: !!p && p.hasImages,
+    produce: !!p && p.anyTick,
+    export: !!p && exported.includes(p.id),
   };
 }
-
-/**
- * Steps only ever get ticked, never unticked: deleting a project or removing a key doesn't send an experienced user back
- * to the start. `flags` holds the steps that can't be read from data (exporting).
- */
-export const mergeDone = (stored: Done, now: Done): Done => {
-  const out: Done = {};
-  for (const step of STEPS) if (stored[step.id] || now[step.id]) out[step.id] = true;
-  return out;
-};
 
 export interface Progress {
   done: number;
@@ -94,27 +91,29 @@ export const targetProject = (s: Snapshot, openId?: string): string | null =>
   (openId && s.projects.find((p) => p.id === openId)?.id) || [...s.projects].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id || null;
 
 export interface Saved {
-  done: Done;
+  /** Projects that have had something exported or backed up. */
+  exported: string[];
   dismissed: boolean;
 }
 
+/** Reads the saved state. An older format (which also stored ticked steps) is accepted and the ticks ignored. */
 export function parseSaved(raw: string | null): Saved {
   try {
-    const o = JSON.parse(raw ?? '') as { done?: Record<string, unknown>; dismissed?: unknown };
-    const done: Done = {};
-    for (const step of STEPS) if (o.done?.[step.id] === true) done[step.id] = true;
-    return { done, dismissed: o.dismissed === true };
+    const o = JSON.parse(raw ?? '') as { exported?: unknown; dismissed?: unknown };
+    const exported = Array.isArray(o.exported) ? o.exported.filter((x): x is string => typeof x === 'string') : [];
+    return { exported, dismissed: o.dismissed === true };
   } catch {
-    return { done: {}, dismissed: false };
+    return { exported: [], dismissed: false };
   }
 }
 
-export const serializeSaved = (s: Saved): string => JSON.stringify({ done: s.done, dismissed: s.dismissed });
+export const serializeSaved = (s: Saved): string => JSON.stringify({ exported: s.exported, dismissed: s.dismissed });
 
 /** Reduces a stored project and its data to the few facts the checklist needs. */
 export function factsOf(p: Project, scenes: Pick<Scene, 'checklist'>[], images: Pick<ImageRecord, 'id'>[]): ProjectFacts {
   return {
     id: p.id,
+    name: p.name,
     updatedAt: p.updatedAt,
     lrcLines: p.lrcLines,
     runtimeSec: p.runtimeSec,

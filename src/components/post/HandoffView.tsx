@@ -76,7 +76,7 @@ export default function HandoffView() {
       <details className="rounded border border-neutral-800 p-2">
         <summary className="cursor-pointer text-xs text-neutral-400">Preview {HANDOFF_FILENAME}</summary>
         <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap text-xs text-neutral-300">{handoffText}</pre>
-        <button type="button" onClick={() => downloadText(handoffText, HANDOFF_FILENAME)} className="mt-2 rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">Download {HANDOFF_FILENAME}</button>
+        <button type="button" onClick={() => downloadText(handoffText, HANDOFF_FILENAME, project.id)} className="mt-2 rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">Download {HANDOFF_FILENAME}</button>
       </details>
     </div>
   );

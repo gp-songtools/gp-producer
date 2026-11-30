@@ -28,7 +28,7 @@ export default function ExportPanel({ lyricsText, handoffText, tags, withheld, b
     try {
       await useProjectStore.getState().flush();
       const a = await exportProjectArchive(project.id);
-      downloadBlob(a.blob, a.filename);
+      downloadBlob(a.blob, a.filename, project.id);
       setSummary(`Downloaded ${a.filename}: the whole project with ${a.imageCount} image version${a.imageCount === 1 ? '' : 's'}. Import it from the project list to restore it as a new project.`);
     } catch (e) {
       setError(`Couldn't export the project: ${e instanceof Error ? e.message : String(e)}`);
@@ -45,7 +45,7 @@ export default function ExportPanel({ lyricsText, handoffText, tags, withheld, b
       await useProjectStore.getState().flush();
       const images = await db.latestImages(project.id);
       const b = await buildBundle({ project, anchors, scenes, images, tags, withheld, backing, spelling });
-      downloadBlob(b.blob, b.filename);
+      downloadBlob(b.blob, b.filename, project.id);
       const pics = b.files.filter((f) => /\/(anchors|keyframes)\//.test(f)).length;
       setSummary(`Downloaded ${b.filename}: ${b.files.length} files (${pics} image${pics === 1 ? '' : 's'}).`);
     } catch (e) {
@@ -78,7 +78,7 @@ export default function ExportPanel({ lyricsText, handoffText, tags, withheld, b
         {withheld > 0 && <p className="mt-1 text-xs text-amber-300">{withheld} brief tag{withheld === 1 ? ' is' : 's are'} left out until you check them by ear.</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           <CopyButton text={lyricsText} label="Copy lyrics file" />
-          <button type="button" disabled={!lyricsText} onClick={() => downloadText(lyricsText, LYRICS_FILENAME)} className={btn}>Download {LYRICS_FILENAME}</button>
+          <button type="button" disabled={!lyricsText} onClick={() => downloadText(lyricsText, LYRICS_FILENAME, project.id)} className={btn}>Download {LYRICS_FILENAME}</button>
         </div>
         <details className="mt-2">
           <summary className="cursor-pointer text-xs text-neutral-400">Preview</summary>
@@ -87,7 +87,7 @@ export default function ExportPanel({ lyricsText, handoffText, tags, withheld, b
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-3">
-        <button type="button" onClick={() => downloadText(handoffText, HANDOFF_FILENAME)} className={btn}>Download {HANDOFF_FILENAME}</button>
+        <button type="button" onClick={() => downloadText(handoffText, HANDOFF_FILENAME, project.id)} className={btn}>Download {HANDOFF_FILENAME}</button>
         <button type="button" disabled={busy} onClick={() => void exportZip()} className="rounded border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg disabled:opacity-40">
           {busy ? 'Building zip…' : 'Download export bundle (.zip)'}
         </button>

@@ -63,7 +63,7 @@ export default function ProjectListPage() {
     setError(null);
     try {
       const a = await exportProjectArchive(p.id);
-      downloadBlob(a.blob, a.filename);
+      downloadBlob(a.blob, a.filename, p.id);
     } catch (e) {
       setError(`Couldn't export "${p.name}": ${e instanceof Error ? e.message : String(e)}`);
     } finally {

@@ -25,7 +25,7 @@ The app has four tabs. You work through them in order.
 
 ## Quick start
 
-Short on time? The app shows a **Getting started** checklist on the project list and at the top of the Setup tab. It has the same steps as below and ticks each one off by itself as you do it (it looks at what you've really done, so it can't get out of step), with an **Open** button and a **How?** link for each. **Hide checklist** puts it away; **Show the getting-started checklist again** in Settings brings it back.
+Short on time? The app shows a **Getting started** checklist on the project list and at the top of the Setup tab. It has the same steps as below and ticks each one off by itself as you do it (it looks at what you've really done, so it can't get out of step), with an **Open** button and a **How?** link for each. It is for your first time: once you have set up a song, generated a blueprint and ticked off a first clip, it retires itself and doesn't come back, and **Hide checklist** puts it away sooner. If you want it again, **Show the getting-started checklist again** in Settings brings it back and starts it **from the beginning**, so you add your key if needed, make a new project, and work through the steps with it.
 
 1. Open **Settings** (top right) and paste your Anthropic key. Add your Gemini key too if you have one. Read [Keys, privacy and safety](#keys-privacy-and-safety) first.
 2. On the project list, click **New project**.
@@ -304,7 +304,7 @@ Open **Settings** from the top right.
 - **Audio brief model:** the Gemini model that listens to your song. It must accept audio and reply with text. The default is `gemini-4-hydrogen`. Buttons under the box suggest four: `gemini-4-hydrogen` and `gemini-3.8-flash` (fast and cost-efficient, good with long audio), and `gemini-4-argon` and `gemini-4-carbon` (heavier reasoning, for a more careful analysis). Names change over time, so **Test key & list models** shows what your own key can use. An older saved setting of `gemini-2.5-pro`, which can't take audio, is switched to the default automatically.
 - **Max reference anchors per scene keyframe:** how many anchor images are sent with each storyboard frame (1 to 6, default 3).
 - **Storage:** usage, a list of older image versions you can delete to free space, and a request for persistent storage.
-- **Getting started:** brings back the checklist if you hid it.
+- **Getting started:** shows the checklist again and starts it from the beginning (or **Start the checklist over**, while it is showing).
 
 ## Keys, privacy and safety
 

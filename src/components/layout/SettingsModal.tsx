@@ -5,7 +5,7 @@ import { CLAUDE_MODEL_PRESETS, EFFORT_OPTIONS, type EffortSetting } from '../../
 import * as db from '../../lib/db';
 import { formatBytes, getStorageInfo, requestPersistence, type StorageInfo } from '../../lib/storage';
 import { useImageStore } from '../../store/imageStore';
-import { useOnboardingStore } from '../../store/onboardingStore';
+import { checklistHidden, useOnboardingStore } from '../../store/onboardingStore';
 import { useStorageStore } from '../../store/storageStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import GeminiModels from './GeminiModels';
@@ -44,7 +44,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
   const { anthropicKey, geminiKey, settings, persistent, setAnthropicKey, setGeminiKey, updateSettings, forgetKeys } =
     useSettingsStore();
   const [storage, setStorage] = useState<StorageInfo | null>(null);
-  const onboardingDismissed = useOnboardingStore((s) => s.dismissed);
+  const onboardingHidden = useOnboardingStore((s) => checklistHidden(s));
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, open);
   const [older, setOlder] = useState<{ ids: string[]; count: number; bytes: number } | null>(null);
@@ -195,11 +195,15 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
 
         <section className="mt-6 space-y-2">
           <h3 className="text-sm font-semibold">Getting started</h3>
-          {onboardingDismissed ? (
-            <button type="button" onClick={() => useOnboardingStore.getState().show()} className="rounded border border-neutral-700 px-3 py-1 text-xs hover:bg-neutral-800">Show the getting-started checklist again</button>
-          ) : (
-            <p className="text-sm text-neutral-400">The getting-started checklist is showing on the project list and the Setup tab.</p>
-          )}
+          <p className="text-sm text-neutral-400">
+            {onboardingHidden
+              ? 'The getting-started checklist is for the first time you use the app, so it is hidden now.'
+              : 'The getting-started checklist is showing on the project list and the Setup tab.'}
+          </p>
+          <button type="button" onClick={() => useOnboardingStore.getState().restart()} className="rounded border border-neutral-700 px-3 py-1 text-xs hover:bg-neutral-800">
+            {onboardingHidden ? 'Show the getting-started checklist again' : 'Start the checklist over'}
+          </button>
+          <p className="text-xs text-neutral-500">Either way it starts again from the beginning: you add your key if needed, make a new project, and work through the steps with it.</p>
         </section>
 
         <div className="mt-6 text-right">

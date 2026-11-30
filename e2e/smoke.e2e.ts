@@ -176,8 +176,24 @@ test.describe('the full path', () => {
     await expect(page.getByRole('img', { name: /storyboard frame/ })).toHaveCount(3);
     await expect(page.locator('article[data-anchor="character"]').getByRole('img', { name: 'Character character sheet' })).toBeVisible();
 
+    // The checklist is a first-time guide: with the main steps done it has retired itself.
     await go(page, '/');
-    await expect(page.getByRole('region', { name: 'Getting started' })).toContainText(/[67] of 7 steps done/);
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Getting started' })).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Getting started' })).toHaveCount(0); // and stays retired
+
+    // Asking for it again starts from the beginning: the earlier projects don't count, a new one does.
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Show the getting-started checklist again' }).click();
+    await page.keyboard.press('Escape');
+    const again = page.getByRole('region', { name: 'Getting started' });
+    await expect(again).toContainText('1 of 7 steps done'); // just the key
+    await expect(again.locator('[data-step="project"]')).toHaveAttribute('data-done', 'false');
+    await page.getByRole('button', { name: 'New project', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/p\/[0-9a-f-]{36}\/setup/);
+    await expect(page.getByRole('region', { name: 'Getting started' })).toContainText('2 of 7 steps done');
     w.expectNone();
   });
 });

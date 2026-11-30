@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import * as db from '../../lib/db';
-import { evaluate, factsOf, mergeDone, progress, STEPS, targetProject, type Step } from '../../lib/onboarding';
-import { useOnboardingStore } from '../../store/onboardingStore';
+import { evaluate, factsOf, progress, runTarget, STEPS, type Step } from '../../lib/onboarding';
+import { checklistHidden, useOnboardingStore } from '../../store/onboardingStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useStorageStore } from '../../store/storageStore';
@@ -15,7 +15,7 @@ const btn = 'rounded border border-neutral-600 px-2 py-1 text-xs hover:bg-neutra
  * lyrics, a blueprint…), so it can't disagree with reality. Hidden once dismissed; Settings brings it back.
  */
 export default function GettingStarted({ compact = false, openProjectId }: { compact?: boolean; openProjectId?: string }) {
-  const { done: storedDone, dismissed, snapshot } = useOnboardingStore();
+  const { exported, dismissed, completed, startedAt, snapshot } = useOnboardingStore();
   const openProject = useProjectStore((s) => (openProjectId && s.project?.id === openProjectId ? s.project : null));
   const openScenes = useProjectStore((s) => s.scenes);
   const anthropicKey = useSettingsStore((s) => s.anthropicKey);
@@ -25,19 +25,30 @@ export default function GettingStarted({ compact = false, openProjectId }: { com
   useEffect(() => void useOnboardingStore.getState().refresh(), [anthropicKey, openProjectId]);
 
   // For the project being edited, read the live in-memory copy: saves are delayed a moment, and a step should tick as you type.
-  const done = useMemo(() => {
-    if (!openProject) return storedDone;
+  const live = useMemo(() => {
+    if (!openProject) return snapshot;
     const before = snapshot.projects.find((p) => p.id === openProject.id);
     const facts = { ...factsOf(openProject, openScenes, []), hasImages: before?.hasImages ?? false };
-    const live = { hasAnthropicKey: !!anthropicKey, projects: [...snapshot.projects.filter((p) => p.id !== openProject.id), facts] };
-    return mergeDone(storedDone, evaluate(live));
-  }, [storedDone, openProject, openScenes, snapshot, anthropicKey]);
-  const doneKey = JSON.stringify(done);
-  useEffect(() => useOnboardingStore.getState().absorb(done), [doneKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    return { hasAnthropicKey: !!anthropicKey, projects: [...snapshot.projects.filter((p) => p.id !== openProject.id), facts] };
+  }, [openProject, openScenes, snapshot, anthropicKey]);
 
-  if (dismissed) return null;
-  const { done: count, total, next, requiredDone } = progress(done);
-  const target = targetProject(snapshot, openProjectId);
+  // The steps after "Create a project" are about one project: the open one, else the most recently edited. A new project
+  // starts again at "Set up the song", however far earlier projects got.
+  const target = runTarget(live, startedAt, openProjectId);
+  const done = useMemo(() => evaluate(live, target, exported, startedAt), [live, target, exported, startedAt]);
+  const { requiredDone } = progress(done);
+
+  // Once the main steps are done the checklist has done its job: retire it for good (Settings can start it again).
+  const hidden = checklistHidden({ dismissed, completed });
+  useEffect(() => {
+    if (!hidden && requiredDone && snapshot.projects.length > 0) useOnboardingStore.getState().complete();
+  }, [hidden, requiredDone, snapshot.projects.length]);
+  const targetName = live.projects.find((p) => p.id === target)?.name;
+
+  if (hidden) return null;
+  // After a restart the steps follow one new project; on the Setup tab of any other project there is nothing to show.
+  if (compact && startedAt !== null && openProjectId && target && openProjectId !== target) return null;
+  const { done: count, total, next } = progress(done);
 
   const act = async (step: Step) => {
     if (step.id === 'key') return useUiStore.getState().openSettings();
@@ -94,6 +105,7 @@ export default function GettingStarted({ compact = false, openProjectId }: { com
           <button type="button" className={btn} onClick={() => useOnboardingStore.getState().dismiss()} title="You can bring it back from Settings">Hide checklist</button>
         </div>
       </div>
+      {!compact && targetName && <p className="mt-1 text-xs text-neutral-400" data-checklist-project>The steps after "Create a project" follow your project "{targetName}".</p>}
       <div className="mt-2 h-1.5 overflow-hidden rounded bg-neutral-800" role="progressbar" aria-label="Getting started progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}>
         <div className="h-full bg-accent" style={{ width: `${(count / total) * 100}%` }} />
       </div>

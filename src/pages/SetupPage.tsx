@@ -1,3 +1,5 @@
+import GettingStarted from '../components/onboarding/GettingStarted';
+import { useProjectStore } from '../store/projectStore';
 import AudioBriefPanel from '../components/setup/AudioBriefPanel';
 import AudioPlayer from '../components/setup/AudioPlayer';
 import FromSongSpec from '../components/setup/FromSongSpec';
@@ -7,8 +9,11 @@ import RuntimeInput from '../components/setup/RuntimeInput';
 import VisionForm from '../components/setup/VisionForm';
 
 export default function SetupPage() {
+  const projectId = useProjectStore((s) => s.project?.id);
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="mx-auto max-w-6xl space-y-4">
+      <GettingStarted compact openProjectId={projectId} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-4">
         <FromSongSpec />
         <LrcInput />
@@ -18,6 +23,7 @@ export default function SetupPage() {
         <AudioBriefPanel />
       </div>
       <ReadyChecklist />
+      </div>
     </div>
   );
 }

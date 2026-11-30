@@ -11,14 +11,19 @@ import { sceneAnchorId } from './SceneTimeline';
 const badge = 'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide';
 
 function PromptBlock({ title, text, note, open }: { title: string; text: string; note?: string; open?: boolean }) {
+  // The copy button sits beside the <details>, not inside its <summary>: a button inside a summary is nested interactive content.
   return (
-    <details open={open} className="rounded border border-neutral-800 bg-neutral-950/60">
-      <summary className="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-xs font-medium text-neutral-300">
-        <span>{title}{note && <span className="ml-2 font-normal text-neutral-500">{note}</span>}</span>
-        <CopyButton text={text} />
-      </summary>
-      <p className="whitespace-pre-wrap border-t border-neutral-800 px-2 py-2 text-xs leading-relaxed text-neutral-300">{text || '(empty)'}</p>
-    </details>
+    <div className="relative">
+      <details open={open} className="rounded border border-neutral-800 bg-neutral-950/60">
+        <summary className="cursor-pointer px-2 py-1.5 pr-24 text-xs font-medium text-neutral-300">
+          {title}{note && <span className="ml-2 font-normal text-neutral-500">{note}</span>}
+        </summary>
+        <p className="whitespace-pre-wrap border-t border-neutral-800 px-2 py-2 text-xs leading-relaxed text-neutral-300">{text || '(empty)'}</p>
+      </details>
+      <div className="absolute right-1.5 top-1">
+        <CopyButton text={text} label="Copy" ariaLabel={`Copy ${title.toLowerCase()}`} />
+      </div>
+    </div>
   );
 }
 
@@ -43,8 +48,8 @@ export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, a
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {s.extension_sec && <span className={`${badge} bg-amber-500/20 text-amber-300`}>Extended</span>}
-          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-300`}>LIP-SYNC</span>}
-          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-300`}>Needs review</span>}
+          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
+          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-200`}>Needs review</span>}
         </div>
       </header>
 
@@ -102,7 +107,7 @@ export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, a
         <ul className="mt-2 space-y-0.5 text-xs">
           {issues.map((i, k) => (
             <li key={k} className={i.severity === 'error' ? 'text-red-300' : 'text-amber-300'}>
-              <span className="font-mono text-[11px] opacity-70">{i.code}</span> {i.message}
+              <span className="font-mono text-[11px]">{i.code}</span> {i.message}
             </li>
           ))}
         </ul>

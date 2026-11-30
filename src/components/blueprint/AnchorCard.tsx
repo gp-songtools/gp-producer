@@ -83,7 +83,7 @@ export default function AnchorCard({ anchor, projectId, siblings }: { anchor: St
     <article data-anchor={anchor.id} className={`rounded border border-neutral-800 bg-neutral-950/60 p-3 ${sheet ? 'md:col-span-2' : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <h4 className="font-medium">{anchor.name}</h4>
-        <CopyButton text={anchor.prompt} label="Copy prompt" />
+        <CopyButton text={anchor.prompt} label="Copy prompt" ariaLabel={`Copy prompt: ${anchor.name}`} />
       </div>
 
       <div className={`mt-2 grid gap-3 ${sheet || sheetRunning ? 'sm:grid-cols-2' : ''}`} data-compare={sheet ? '' : undefined}>
@@ -170,7 +170,7 @@ export default function AnchorCard({ anchor, projectId, siblings }: { anchor: St
             <select aria-label={`Model for ${anchor.name} character sheet`} value={sheetRole} onChange={(e) => setSheetRole(e.target.value as keyof ModelRoles)} disabled={sheetRunning} title={sheetModel} className="rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs">
               {(Object.keys(ROLE_LABEL) as (keyof ModelRoles)[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}{r === 'workhorse' && draftMode ? ' → Draft' : ''}</option>)}
             </select>
-            <button type="button" disabled={sheetRunning || running || !geminiKey} title={geminiKey ? sheetModel : 'Add a Gemini API key in Settings'} onClick={makeSheet} className="rounded border border-amber-400 bg-amber-400 px-2 py-1 text-xs font-medium text-black disabled:cursor-not-allowed disabled:opacity-40">
+            <button type="button" disabled={sheetRunning || running || !geminiKey} title={geminiKey ? sheetModel : 'Add a Gemini API key in Settings'} onClick={makeSheet} className="rounded border border-accent bg-accent px-2 py-1 text-xs font-medium text-accent-fg disabled:cursor-not-allowed disabled:opacity-40">
               {sheet ? 'Regenerate character sheet' : 'Make character sheet'}
             </button>
             <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-neutral-400" title="Text on a reference can end up in your clips, so this is off by default">

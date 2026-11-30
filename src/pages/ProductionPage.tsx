@@ -2,6 +2,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import ClipFilesCard from '../components/production/ClipFilesCard';
 import SongSpecPanel from '../components/production/SongSpecPanel';
 import ProductionDeck from '../components/production/ProductionDeck';
+import SceneStepper from '../components/production/SceneStepper';
 import { resolveScene } from '../lib/production';
 import { useProjectStore } from '../store/projectStore';
 
@@ -27,10 +28,16 @@ export default function ProductionPage() {
   if (String(scene.scene) !== sceneNo) return <Navigate to={`/p/${project.id}/production/${scene.scene}`} replace />;
 
   return (
-    <>
+    <div className="mx-auto max-w-4xl">
       <ClipFilesCard scenes={scenes} projectId={project.id} />
       <SongSpecPanel scenes={scenes} />
-      <ProductionDeck key={scene.scene} scene={scene} scenes={scenes} anchors={anchors} lrc={project.lrcLines} projectId={project.id} />
-    </>
+      <div className="space-y-4">
+        {/* Persistent, so moving between scenes is announced. */}
+        <p role="status" className="sr-only">Scene {scene.scene} of {scenes.length}: {scene.section}</p>
+        {/* Not re-created per scene, so keyboard focus stays on Previous/Next while you step through. */}
+        <SceneStepper projectId={project.id} scenes={scenes} current={scene.scene} />
+        <ProductionDeck key={scene.scene} scene={scene} scenes={scenes} anchors={anchors} lrc={project.lrcLines} projectId={project.id} />
+      </div>
+    </div>
   );
 }

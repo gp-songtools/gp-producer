@@ -25,6 +25,8 @@ The app has four tabs. You work through them in order.
 
 ## Quick start
 
+Short on time? The app shows a **Getting started** checklist on the project list and at the top of the Setup tab. It has the same steps as below and ticks each one off by itself as you do it (it looks at what you've really done, so it can't get out of step), with an **Open** button and a **How?** link for each. **Hide checklist** puts it away; **Show the getting-started checklist again** in Settings brings it back.
+
 1. Open **Settings** (top right) and paste your Anthropic key. Add your Gemini key too if you have one. Read [Keys, privacy and safety](#keys-privacy-and-safety) first.
 2. On the project list, click **New project**.
 3. **Setup:** paste or upload your `.lrc` lyrics, enter the song's runtime (for example `3:34`), and fill in at least the *Narrative arc* or *Visual tone*.
@@ -88,7 +90,7 @@ Gemini can be a few seconds off on timestamps, so read the brief over. The **sin
 
 ### Ready for Blueprint?
 
-The checklist on the right shows what is still needed: lyrics, runtime, a vision, and your Anthropic key are required; the brief and the audio are optional. You can go to Blueprint early, but Claude can't write the plan until the required items are done.
+The checklist on the right shows what is still needed: lyrics, runtime, a vision, and your Anthropic key are required; the brief and the audio are optional. You can go to Blueprint early, but Claude can't write the plan until the required items are done. If the key is the missing item, **Open Settings** takes you straight there.
 
 ## Blueprint tab
 
@@ -272,7 +274,25 @@ The project list (click the app's name, top left) lets you **New project**, **Re
 
 - **Clearing site data, using a private window or switching browsers loses your projects.** Use **Export whole project** regularly.
 - Settings shows how much storage you are using and offers **Request persistent storage**, which asks the browser not to delete your projects when disk space runs low.
+- **Running out of room.** Images are the big part. When your browser's storage is more than 80% full, a yellow bar says so. If a save fails because it is full, a red bar says your latest changes were **not saved**. They are still on screen, but only in memory, so don't close the tab: click **Export a backup**, free some space with **Free space…** (Settings, Storage), and then **Try saving again**.
+- **Free space** in Settings shows how many *older image versions* you have across all your projects and offers **Delete older versions**. That removes the "Earlier versions" history only; the current image of every anchor, character sheet and storyboard frame is kept. Deleting a project you no longer need frees more.
 - Two browsers or two computers don't share projects. Move one with export and import.
+
+## Keyboard and accessibility
+
+The app can be used without a mouse, with a screen reader, and with zoom.
+
+- **Move around** with **Tab** and **Shift+Tab**. A yellow outline shows where you are. The first Tab stop on every page is **Skip to main content**.
+- **Activate** a button or link with **Enter** (and a checkbox or button with **Space**).
+- **Production deck:** **←** and **→** go to the previous and next scene. They don't act while you are typing in a box or have a dialog open.
+- **Image viewer:** **←** and **→** move between images, and **Esc** closes it.
+- **Dialogs** (Settings, Revise scene, the image viewer): focus moves into the dialog and stays inside it while it is open. **Esc** closes it and puts you back where you were.
+- **Screen readers:** each page has a heading and a title that names the tab and the project, buttons that repeat on a page (such as several **Copy** buttons) have distinct names, and progress, errors and confirmations such as "Copied" or "Scene 2 of 14" are announced.
+- **Colours and contrast:** text meets WCAG AA contrast on the dark background. Meaning is never given by colour alone: errors, warnings and flags also say so in words.
+- **Motion:** if your system is set to reduce motion, the app doesn't scroll smoothly or animate.
+- **Zoom:** the layout keeps working when you zoom the page, including to 400%. It is designed for a desktop-sized window; a dedicated phone layout is not planned yet.
+
+Known limits: the pictures Gemini makes are described only as "storyboard frame" or "character sheet" with their scene or name, because the app can't see what is in them. If something doesn't work with your assistive technology, please report it with the browser and tool you use.
 
 ## Settings reference
 
@@ -281,9 +301,10 @@ Open **Settings** from the top right.
 - **API keys:** your Anthropic and Gemini keys, with **Forget keys** to remove both. See the safety section below.
 - **Claude model and reasoning effort:** the model that writes the plan, and how much it thinks. Higher effort costs more and takes longer; "Model default" sends nothing and uses the model's own default.
 - **Gemini image models:** three roles. *Workhorse* is the everyday model for anchors and frames, *Hero* is for the best quality and strict continuity, *Draft* is quick and cheap. The names are just suggestions: use **Test key & list models** to see which models your key can use, assign one to each role, and click **Test** next to a role to render a real test image on your account.
-- **Audio brief model:** the Gemini model that listens to your song. It must accept audio and reply with text.
+- **Audio brief model:** the Gemini model that listens to your song. It must accept audio and reply with text. The default is `gemini-4-hydrogen`. Buttons under the box suggest four: `gemini-4-hydrogen` and `gemini-3.8-flash` (fast and cost-efficient, good with long audio), and `gemini-4-argon` and `gemini-4-carbon` (heavier reasoning, for a more careful analysis). Names change over time, so **Test key & list models** shows what your own key can use. An older saved setting of `gemini-2.5-pro`, which can't take audio, is switched to the default automatically.
 - **Max reference anchors per scene keyframe:** how many anchor images are sent with each storyboard frame (1 to 6, default 3).
-- **Storage:** usage, and a request for persistent storage.
+- **Storage:** usage, a list of older image versions you can delete to free space, and a request for persistent storage.
+- **Getting started:** brings back the checklist if you hid it.
 
 ## Keys, privacy and safety
 
@@ -339,10 +360,14 @@ Claude and Gemini charge for what you use: generating a blueprint, every image, 
 
 - **Button disabled:** it needs a Gemini key and a song loaded under **Local audio** (re-add it after a reload).
 - **"too large":** the limit for sending directly is about 14 MB. Export a smaller file, such as a 128 kbps MP3, or use the manual route.
-- **Model not found:** change the **Audio brief model** in Settings.
+- **Model not found, or it won't take audio:** change the **Audio brief model** in Settings to one of the suggested models, or one from **Test key & list models**.
 
 ### Projects and storage
 
+- **A red bar says my changes were not saved:** the browser's storage is full, or it is refusing to save (a private window, or site data turned off). Your edits are still on screen. Click **Export a backup**, then **Free space…**, then **Try saving again**. See [Your projects](#your-projects).
+- **"Gemini made the image, but your browser has no room to keep it":** the image was generated and charged but couldn't be stored. Free space, then generate it again.
+- **"Something went wrong on this page":** a page crashed while drawing. Your saved work is not affected. Click **Try again**, go to another tab, or reload. If it keeps happening, export a backup and report the message shown.
+- **"Couldn't open this project":** the browser wouldn't let the app read its saved data. Try **Try again**, a normal (non-private) window, or restore a backup with **Import project…**.
 - **My projects are gone:** the browser's site data was cleared, or you are in a different browser or a private window. Restore from an export.
 - **My keys disappeared:** browser storage is blocked or you used a private window. Settings shows a warning when storage is blocked.
 - **Import says "damaged or from a newer version":** the file isn't a project export from this app, or it was edited. Re-export from the original.

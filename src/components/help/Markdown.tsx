@@ -14,7 +14,7 @@ function Inlines({ items }: { items: Inline[] }) {
       {items.map((n, i) => {
         switch (n.type) {
           case 'text': return <span key={i}>{n.text}</span>;
-          case 'code': return <code key={i} className="rounded bg-neutral-800 px-1 py-0.5 text-[0.85em] text-accent">{n.text}</code>;
+          case 'code': return <code key={i} className="rounded bg-neutral-900 px-1 py-0.5 text-[0.85em] text-accent">{n.text}</code>;
           case 'bold': return <strong key={i} className="font-semibold text-neutral-100"><Inlines items={n.children} /></strong>;
           case 'italic': return <em key={i}><Inlines items={n.children} /></em>;
           case 'link': {

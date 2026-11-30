@@ -14,7 +14,6 @@ import { useClipStateText } from './ClipFilesCard';
 import AnchorDownloads from './AnchorDownloads';
 import PromptPanel from './PromptPanel';
 import ReviseDrawer from './ReviseDrawer';
-import SceneStepper from './SceneStepper';
 
 const badge = 'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide';
 
@@ -43,9 +42,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
   }, [prev, next, navigate, projectId, revising]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <SceneStepper projectId={projectId} scenes={scenes} current={s.scene} />
-
+    <div className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">Scene {String(s.scene).padStart(2, '0')}: {s.section}</h2>
@@ -55,9 +52,9 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {s.extension_sec && <span className={`${badge} bg-amber-500/20 text-amber-300`}>Extended</span>}
-          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-300`}>LIP-SYNC</span>}
+          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
           {s.revisions?.length ? <span className={`${badge} bg-violet-500/20 text-violet-300`}>Revised ×{s.revisions.length}</span> : null}
-          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-300`}>Needs review</span>}
+          {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-200`}>Needs review</span>}
         </div>
       </header>
 

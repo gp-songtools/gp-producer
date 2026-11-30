@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useSceneRevision } from '../../hooks/useSceneRevision';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import { fmt, fmtPrecise } from '../../lib/ledger/format';
@@ -35,8 +36,9 @@ export default function ReviseDrawer({ scene, anchors, projectId, onClose }: { s
   const proposal = result?.proposal;
   const changed = proposal ? promptsChanged(scene, proposal) : false;
 
+  useFocusTrap(panel, true);
+
   useEffect(() => {
-    panel.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -109,7 +111,7 @@ export default function ReviseDrawer({ scene, anchors, projectId, onClose }: { s
         {error && (
           <div role="alert" className="mt-3 rounded border border-red-700/60 bg-red-950/30 p-2 text-sm text-red-100">
             <p>{error.message}</p>
-            {error.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200/80">{error.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+            {error.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200">{error.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
           </div>
         )}
 

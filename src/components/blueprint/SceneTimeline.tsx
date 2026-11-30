@@ -4,7 +4,8 @@ import { fmt } from '../../lib/ledger/format';
 export const sceneAnchorId = (n: number) => `scene-${n}`;
 
 export function jumpToScene(n: number) {
-  document.getElementById(sceneAnchorId(n))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(sceneAnchorId(n))?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 
 /** Proportional bar of the whole runtime. Amber is an extension, red outlines a scene with errors. */
@@ -23,6 +24,7 @@ export default function SceneTimeline({ scenes, runtimeSec, byScene }: { scenes:
               type="button"
               onClick={() => jumpToScene(s.scene)}
               title={`Scene ${s.scene}: ${s.section}, ${fmt(s.start_sec)}–${fmt(s.end_sec)}${bad ? ' (has errors)' : ''}`}
+              aria-label={`Go to scene ${s.scene}: ${s.section}, ${fmt(s.start_sec)} to ${fmt(s.end_sec)}${s.extension_sec ? ', with an extension' : ''}${bad ? ', has errors' : ''}`}
               className={`flex min-w-0 border-r border-neutral-950 text-[10px] hover:brightness-125 ${bad ? 'outline outline-2 -outline-offset-2 outline-red-500' : ''}`}
               style={{ width: `${(total / runtimeSec) * 100}%` }}
             >

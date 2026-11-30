@@ -11,7 +11,7 @@ export default function PromptPanel({ title, note, text, extra, id }: { title: s
         </h3>
         <div className="flex items-center gap-1.5">
           {extra}
-          <CopyButton text={text} label="Copy prompt" />
+          <CopyButton text={text} label="Copy prompt" ariaLabel={`Copy prompt: ${title}`} />
         </div>
       </header>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-200">{text || '(empty)'}</p>

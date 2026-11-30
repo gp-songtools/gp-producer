@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { downloadAllFromFlow, FLOW_GAP_MS, FlowError, flowConnected, flowFilename, runFlowQueue, type DownloadAllResult, type QueueEvent } from '../../lib/flowBridge';
-import { creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
+import { balanceCheck, creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
 import { buildHelperZip, HELPER_FOLDER } from '../../lib/helperZip';
 import { downloadBlob } from '../../lib/download';
 import { MIN_HELPER_VERSION, olderThan, saveClip, thumbToken } from '../../lib/helperExt';
@@ -25,6 +25,24 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
   useEffect(() => () => abort.current?.abort(), []);
 
   const todo = scenes.filter((s) => !s.checklist?.baseGenerated && s.base_prompt.trim());
+  // The balance can't be read from Flow, so the user types it. Remembered in this browser only, as a convenience.
+  const [balance, setBalance] = useState(() => {
+    try {
+      return localStorage.getItem('gp.flowBalance') ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const changeBalance = (v: string) => {
+    setBalance(v);
+    try {
+      localStorage.setItem('gp.flowBalance', v);
+    } catch {
+      /* not remembered: fine */
+    }
+  };
+  const estimate = creditsForScenes(todo);
+  const balanceNote = balanceCheck(estimate, balance);
   const helper = useFlowStore((s) => s.helper);
   const helperVer = useFlowStore((s) => s.helperVersion);
   const autoSave = useFlowStore((s) => s.autoSave);
@@ -91,8 +109,16 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
         With the Flow Connector Chrome extension active and a Google Flow project tab open, the app can send each scene's base prompt to Flow for you, one at a time ({FLOW_GAP_MS / 1000} s apart), each with its clip length stated, because Flow otherwise makes the shortest clip it can. Only the prompt text and the file name go to the extension on your own computer. Extension prompts and reference anchors are still done by hand. Without the extension, copy the prompts as usual.
       </p>
       <p className="mt-2 text-xs text-neutral-300" data-testid="flow-credits">
-        Estimated cost: about {creditsForScenes(todo)} credits for {todo.length} scene{todo.length === 1 ? '' : 's'} ({FLOW_PRICING.label}, base clips only; extensions aren't counted).
+        Estimated cost: about {estimate} credits for {todo.length} scene{todo.length === 1 ? '' : 's'} ({FLOW_PRICING.label}, base clips only; extensions aren't counted).
       </p>
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+        <label className="flex items-center gap-1.5 text-neutral-300">
+          Credits you have in Flow
+          <input type="number" min={0} inputMode="numeric" value={balance} onChange={(e) => changeBalance(e.target.value)} aria-describedby="flow-balance-note" className="w-24 rounded border border-neutral-700 bg-neutral-950 px-1.5 py-0.5 text-neutral-100" />
+        </label>
+        <span className="text-neutral-500">(read it in Flow: the app can't see your account)</span>
+      </div>
+      <p id="flow-balance-note" role="status" className={`mt-0.5 text-xs ${balanceNote.state === 'short' ? 'text-amber-300' : 'text-neutral-300'}`} data-testid="flow-balance">{balanceNote.text}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className={btn} onClick={check} disabled={running}>Check connection</button>
         {running ? (

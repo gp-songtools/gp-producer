@@ -135,6 +135,10 @@ test.describe('the full path', () => {
     await expect(page.getByTestId('helper-panel')).toContainText("isn't installed");
     const [zipDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the helper (.zip)' }).click()]);
     expect(zipDownload.suggestedFilename()).toBe('gp-producer-download-helper.zip');
+    await page.getByLabel('Credits you have in Flow').fill('1');
+    await expect(page.getByTestId('flow-balance')).toContainText('short');
+    await page.getByLabel('Credits you have in Flow').fill('100000');
+    await expect(page.getByTestId('flow-balance')).toContainText('leaves about');
     const upscale = page.getByRole('button', { name: /Download all clips from Flow/ });
     await expect(page.getByRole('checkbox', { name: /upscales every clip/ })).not.toBeChecked();
     await expect(upscale, 'the upscaling download is off until the user agrees').toBeDisabled();

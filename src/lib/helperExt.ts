@@ -51,8 +51,8 @@ export interface SaveOutcome {
   text: string;
 }
 
-/** The oldest helper version that understands `save_latest`. */
-export const MIN_HELPER_VERSION = '1.1.0';
+/** The oldest helper version the app works with (1.3.0 also reads video addresses from Flow pages and says what it did and didn't see when it can't find a clip). */
+export const MIN_HELPER_VERSION = '1.3.0';
 
 /** True when version `a` is older than `b` ("1.0.0" < "1.1.0"). */
 export function olderThan(a: string, b: string): boolean {
@@ -69,8 +69,8 @@ export function olderThan(a: string, b: string): boolean {
  * Asks the helper to save the clip that appeared in Flow after `since` (ms since 1970, taken just before the scene was
  * sent) and is about `seconds` long, as `<fileTag>` in Downloads/GP Producer. Waits until it is on disk.
  */
-export async function saveClip(fileTag: string, found: { since: number; seconds: number }): Promise<SaveOutcome> {
-  const r = await ask({ type: 'save_latest', filename: fileTag, since: found.since, seconds: found.seconds, waitMs: 45_000 }, 10 * 60_000 + 5000);
+export async function saveClip(fileTag: string, found: { since: number; seconds: number; waitMs?: number }): Promise<SaveOutcome> {
+  const r = await ask({ type: 'save_latest', filename: fileTag, since: found.since, seconds: found.seconds, waitMs: found.waitMs ?? 45_000 }, 10 * 60_000 + 5000);
   if (!r) return { ok: false, text: "The download helper didn't answer. Check that it is installed and enabled." };
   if (r.ok) return { ok: true, text: `Saved to ${r.path || 'your Downloads folder'}.` };
   return { ok: false, text: r.message || 'The helper could not save the clip.' };

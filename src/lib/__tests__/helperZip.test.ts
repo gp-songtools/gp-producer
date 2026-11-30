@@ -7,7 +7,7 @@ import { buildHelperZip, HELPER_FOLDER } from '../helperZip';
 describe('download helper zip', () => {
   it('holds every file the extension needs, in one folder', async () => {
     const zip = await JSZip.loadAsync(await (await buildHelperZip()).arrayBuffer());
-    expect(Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort()).toEqual(['README.txt', 'background.js', 'manifest.json', 'rules.js'].map((f) => `${HELPER_FOLDER}/${f}`));
+    expect(Object.keys(zip.files).filter((n) => !zip.files[n].dir).sort()).toEqual(['README.txt', 'background.js', 'content.js', 'manifest.json', 'rules.js'].map((f) => `${HELPER_FOLDER}/${f}`));
   });
 
   it("has a manifest whose key gives the extension id the app messages", async () => {
@@ -20,5 +20,6 @@ describe('download helper zip', () => {
     expect(manifest.permissions).toEqual(['downloads', 'webRequest', 'storage']);
     expect(manifest.host_permissions).toEqual(['https://*.googlevideo.com/*']);
     expect(manifest.version).toBe(MIN_HELPER_VERSION);
+    expect(manifest.content_scripts).toEqual([expect.objectContaining({ matches: ['https://flow.google.com/*', 'https://labs.google/*'], js: ['content.js'] })]);
   });
 });

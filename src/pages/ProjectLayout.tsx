@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { TAB_LABEL } from '../lib/pageTitle';
 import ProjectSwitcher from '../components/layout/ProjectSwitcher';
+import SongSpecShared from '../components/layout/SongSpecShared';
 import TabBar from '../components/layout/TabBar';
 import { useImageStore } from '../store/imageStore';
 import { useProjectStore } from '../store/projectStore';
@@ -34,7 +35,7 @@ export default function ProjectLayout() {
       <div className="mx-auto max-w-xl p-6">
         <h1 className="text-xl font-semibold">Project not found</h1>
         <p className="mt-2 text-neutral-400">It may have been deleted, or it was created in a different browser.</p>
-        <Link to="/" className="mt-4 inline-block rounded bg-amber-400 px-3 py-2 text-sm font-medium text-black">All projects</Link>
+        <Link to="/" className="mt-4 inline-block rounded bg-accent px-3 py-2 text-sm font-medium text-accent-fg">All projects</Link>
       </div>
     );
 
@@ -57,7 +58,10 @@ export default function ProjectLayout() {
       <h1 className="sr-only">{TAB_LABEL[tab] ?? 'Project'}{project?.id === projectId ? `: ${project.name}` : ''}</h1>
       <ProjectSwitcher projectId={projectId} />
       <TabBar />
-      <div className="p-4">{project?.id === projectId ? <Outlet /> : <p className="text-neutral-500">Loading…</p>}</div>
+      <div className="p-4">
+        <SongSpecShared />
+        {project?.id === projectId ? <Outlet /> : <p className="text-neutral-500">Loading…</p>}
+      </div>
     </div>
   );
 }

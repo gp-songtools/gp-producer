@@ -2,6 +2,7 @@ import GettingStarted from '../components/onboarding/GettingStarted';
 import { useProjectStore } from '../store/projectStore';
 import AudioBriefPanel from '../components/setup/AudioBriefPanel';
 import AudioPlayer from '../components/setup/AudioPlayer';
+import FromSongSpec from '../components/setup/FromSongSpec';
 import LrcInput from '../components/setup/LrcInput';
 import ReadyChecklist from '../components/setup/ReadyChecklist';
 import RuntimeInput from '../components/setup/RuntimeInput';
@@ -14,6 +15,7 @@ export default function SetupPage() {
       <GettingStarted compact openProjectId={projectId} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-4">
+        <FromSongSpec />
         <LrcInput />
         <RuntimeInput />
         <AudioPlayer />

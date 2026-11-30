@@ -1,10 +1,10 @@
-# Music Video Director
+# GP Producer
 
 A browser app that helps you plan and produce an AI-generated music video for a song. You give it timed lyrics, the song's length and your idea of the look; Claude writes a director's treatment, a set of reference images to draw and a scene-by-scene ledger with prompts for Google Flow; Gemini can draw the reference images and storyboard frames; and the app walks you through the clips one scene at a time and prepares the files for a lip-sync step.
 
 **It does not generate the video itself.** You make the clips in Google Flow, then assemble them in a video editor.
 
-Everything runs in your browser: there is no server, no account and no analytics. Your projects are stored on your own computer.
+Everything runs in your browser: there is no server and no account. Your projects are stored on your own computer. The page loads the GP Song Tools suite's cookie-free Cloudflare Web Analytics beacon (page visits only, never your projects, lyrics, audio or keys); privacy details are on the suite's [Privacy & credits](https://gp-songtools.github.io/toolsmenu/privacy.html) page.
 
 ## Using it
 
@@ -13,14 +13,16 @@ Everything runs in your browser: there is no server, no account and no analytics
 The short version:
 
 1. Add your API keys in **Settings** (read [Keys and safety](#keys-and-safety) first).
-2. **Setup:** your `.lrc` lyrics, the song's runtime, your vision, and optionally a Gemini audio brief.
+2. **Setup:** your `.lrc` lyrics (or the Timed lyrics from a GP Song Tools song spec, via the **From the song spec** box), the song's runtime, your vision, and optionally a Gemini audio brief.
 3. **Blueprint:** Claude writes the plan. Optionally draw the anchor images and storyboard frames.
 4. **Production:** one scene at a time, copy each prompt into Google Flow, download and name each clip, tick the checklist.
 5. **Post:** lip-sync files and exports.
 
+A **Song spec** panel above the tabs shows the song spec (`.songspec.md`, shared by the GP Song Tools) and lets you open, download or copy it. The **Production** tab can save the scene list to it as its Video sequence (**Save video sequence to song spec**). The Song Spec library is vendored in `src/vendor/songspec.js`; do not edit it, copy it from `gp-songtools/toolsmenu/songspec/`.
+
 You need:
 
-- Timed lyrics as an `.lrc` file, and the song's total length.
+- Timed lyrics as an `.lrc` file (or a Song Spec with a Timed lyrics section), and the song's total length.
 - An **Anthropic API key** (required).
 - A **Gemini API key** (optional: images and the audio brief).
 - Access to Google Flow, and a video editor.
@@ -29,7 +31,7 @@ You need:
 
 The app calls Anthropic and Google **directly from your browser** with your own API keys. That is simple and private (no middleman), but it means you should know the following:
 
-- **Keys are kept in your browser's `localStorage`, in plain text.** They are sent only to `api.anthropic.com` and `generativelanguage.googleapis.com`. The built site's Content-Security-Policy blocks connections to any other address.
+- **Keys are kept in your browser's `localStorage`, in plain text.** They are sent only to `api.anthropic.com` and `generativelanguage.googleapis.com`. The built site's Content-Security-Policy blocks connections to any other address, except Google sign-in and the Google Drive API, which the optional Drive buttons use (your API keys are never sent there).
 - **On GitHub Pages, `localStorage` is shared by every site on the same `github.io` origin.** Another page there could read it. If that matters to you, serve the app from your own domain, or run it locally.
 - **Use keys made just for this app,** set a **spending limit** with each provider, and for Google restrict the key to the Generative Language API (and to your site's address, if you can).
 - **Never commit a key**, paste one into a project field, an issue or a screenshot. The repo, the build and the workflow contain no secrets; `.env*` files are ignored.
@@ -44,6 +46,7 @@ What leaves your computer, and when:
 | Lyrics, vision text, audio brief, scene prompts | Anthropic | Generating or fixing a blueprint, revising a scene |
 | Image prompts and reference images | Google (Gemini) | Generating anchors and frames |
 | The song's audio file | Google (Gemini) | Only when you click **Generate with Gemini** in the audio brief |
+| Clip videos, latest anchor and keyframe images, the project .zip | Your Google Drive (`GP Song Tools` folder) | Only when you click **Save clips to Drive** and sign in |
 
 Claude and Gemini charge for use. The app asks before batches of images and counts images made per session, but it cannot show prices; check your provider's pages.
 
@@ -54,6 +57,8 @@ Keyboard-operable with a visible focus ring and a skip link, focus kept inside d
 ## Your data
 
 Projects (text, scenes, images, checklists, revisions) live in your browser's IndexedDB. The app warns you when storage is getting full and when a save fails (your edits then stay on screen so you can back up and free space; **Settings → Storage** can delete older image versions). Clearing site data, a private window or a different browser means no projects. **Back up with Export** (project list, or the Post tab); **Import project…** restores a backup as a new project.
+
+**Google Drive is optional.** Only when you click **Save clips to Drive** (Production tab) or a Drive button in the Song spec panel does the app load Google's sign-in and talk to Google Drive. It asks for the `drive.file` permission only, so it sees just the files and folders the GP Song Tools made. Clip videos stay in memory until you save them there; they are never written to the browser's storage, only their names are.
 
 ## Deploying to GitHub Pages
 

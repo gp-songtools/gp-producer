@@ -1,6 +1,6 @@
-# Music Video Director: user guide
+# GP Producer: user guide
 
-Music Video Director helps you plan and produce an AI-generated music video for a song. It writes the creative plan, the image prompts and the video prompts, and keeps every scene's timing correct. **It does not make the video.** You make the clips yourself in Google Flow, using the prompts and images this app prepares, and then assemble them in a video editor.
+GP Producer helps you plan and produce an AI-generated music video for a song. It writes the creative plan, the image prompts and the video prompts, and keeps every scene's timing correct. **It does not make the video.** You make the clips yourself in Google Flow, using the prompts and images this app prepares, and then assemble them in a video editor.
 
 Everything runs in your browser. Your projects are stored on your own computer. The only things that leave it are the requests you start: to Anthropic (Claude, for the plan) and to Google (Gemini, for images and the optional audio brief).
 
@@ -54,6 +54,14 @@ Paste the text or click **Upload .lrc**. It understands lines with several times
 - **Your lyric timestamps are the authority.** Everything else (including the Gemini brief) is checked against them.
 - Lines wholly in parentheses, like `(ooh)`, are treated as **backing vocals**.
 - The app reads `.lrc` only. If your transcription tool gives you SRT, VTT or JSON, convert it to `.lrc` first.
+
+**From the song spec.** The GP Song Tools share a *song spec*, a `.songspec.md` file with a section per tool, kept in this browser. The **Song spec** panel above the tabs (closed until you open it) shows what it holds and lets you **Open file…**, **Download**, **Copy** or start a **New song**. When the song spec has something this project can use, a **From the song spec** box appears at the top of Setup. Using any of it is optional:
+
+- **Use as lyrics** puts the song spec's Timed lyrics (written by Framecut, already `.lrc`) in the lyrics box. If the project already has different lyrics, the app asks before replacing them. If the song spec has lyrics but no timed lyrics, the box says so; time them in Framecut and press **Save Timed Lyrics to Song Spec**.
+- **Use as runtime** sets the total runtime from the song spec's Duration.
+- **Use as project name** renames the project to the song spec's Title.
+
+Each row shows **In use** once the project matches it, and a line at the bottom lists what the project uses from the song spec. The song spec is only read here; nothing is written back from the Setup tab.
 
 ### Runtime
 
@@ -168,6 +176,26 @@ If Gemini refuses an image ("wouldn't make this image"), try again, reword the p
 
 The Production tab shows **one scene at a time**, so you can work through Google Flow without losing your place. Use **← Previous**, **Next →**, the dropdown, or the **← →** arrow keys. The dropdown marks finished scenes with ✓ and shows how many are complete overall.
 
+### Save the video sequence to the song spec
+
+The **Video sequence** line at the top of the Production tab says whether the song spec has your video sequence: one line per scene, its start time and its clip name, for example `[00:26.00] 03_Verse1A_26-39.mp4`. It reads "Up to date", "Out of date: your scenes changed", or "Not in the song spec yet".
+
+- **Save video sequence to song spec** writes the lines to the **Video sequence** section of the shared song spec and changes nothing else. If the section was edited by hand or written by another tool, the app asks first. It works even when there is no song spec yet; it creates one.
+- **Preview the lines** shows exactly what will be written.
+- To keep a file, use **Download** in the **Song spec** panel above the tabs.
+
+The button is off until the project has scenes.
+
+### Clip files and Google Drive
+
+The **Clip files** card at the top of the Production tab keeps track of the clips you downloaded and can save them to your Google Drive.
+
+- **Add clip files…** lets you choose the downloaded videos (several at once). Each file is matched to a scene by its name: the exact file tag first (capital letters don't matter), then the scene number at the start of the name (`3_take.mp4` goes to scene 3). A matched scene gets *Downloaded* ticked, and *File tag applied* too when the name was the exact tag. The card says how many matched, lists files it couldn't match ("Not matched: …") and files matched by scene number only (Save clips to Drive renames those to the file tag). Adding a clip for a scene that already has one replaces it.
+- The list under the buttons shows each scene's file tag and its state: *No clip yet*, *Clip added (this session)*, *On Drive*, or *Clip added earlier — add it again to upload*. The same line shows under **File tag** on each scene. Videos can be hundreds of MB, so they are kept only in this tab, never in the browser's storage: after a reload only the name is remembered, and you add the file again to upload it.
+- **Save clips to Drive** signs in to Google (only access to files this app made, nothing else in your Drive) and saves to `My Drive / GP Song Tools / <song title> /`: the clips go to `clips/` named by file tag, the newest anchor and keyframe images to `images/` (`anchor_<name>.png`, `keyframe_<NN>_<Section>.png`), and the project file (the same `.zip` as Export project) to `projects/`. If the song spec has no title, the app asks for one, because the folder is named after it; it also fills in the spec's Drive folder. If a folder with that name already exists, it asks whether to use it.
+- Files already on Drive with the same name and size are skipped, so you can save again after adding more clips. A clip with the same name but a different size asks first ("Replace N clips already on Drive?"). Images and the project file are updated without asking. You see progress as it goes, can **Cancel**, and get a summary of what was uploaded, skipped or failed. If Google sign-in expires, click the button again.
+- The **Song spec** panel above the tabs also has **Save to Drive** and **Open from Drive…** for the song spec file itself.
+
 ### Producing a scene in Google Flow
 
 For each scene, in this order:
@@ -236,7 +264,7 @@ Whatever your lip-sync tool is, check one run: confirm it really stops lip-synci
 
 ## Assembling your video
 
-Outside the app: save your finished, correctly named clips to Google Drive or a folder, and put them in a video editor in order, over your song's audio. The file tags sort alphabetically into scene order. If you use a lip-sync tool, run it on the assembled video with `lyrics-for-lipsync.txt`.
+Outside the app: save your finished, correctly named clips to Google Drive or a folder, and put them in a video editor in order, over your song's audio. Framecut (another GP Song Tools app) can place them for you: after **Save clips to Drive** and saving the video sequence to the song spec, use **Place clips from Drive…** in Framecut (or **Place clips…** with the files). The file tags sort alphabetically into scene order. If you use a lip-sync tool, run it on the assembled video with `lyrics-for-lipsync.txt`.
 
 ## Your projects
 
@@ -287,7 +315,8 @@ Open **Settings** from the top right.
 | Your lyrics, vision text, the audio brief, scene prompts | Anthropic (Claude) | Generating or fixing a blueprint, revising a scene |
 | Image prompts and the anchor images used as references | Google (Gemini) | Generating anchors and frames |
 | Your song's audio file | Google (Gemini) | Only if you click **Generate with Gemini** |
-| Nothing | Anywhere else | The app has no server, no analytics and no account |
+| Page visits only | Cloudflare Web Analytics (cookie-free, shared by all GP Song Tools) | When the page loads. It never sees your projects, lyrics, audio or keys. See the suite's [Privacy & credits](https://gp-songtools.github.io/toolsmenu/privacy.html) page |
+| Nothing else | Anywhere else | The app has no server and no account |
 
 The app's security policy blocks connections to any other address.
 

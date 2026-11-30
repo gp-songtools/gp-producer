@@ -1,8 +1,8 @@
-export const APP_NAME = 'Music Video Director';
+export const APP_NAME = 'GP Producer';
 
 export const TAB_LABEL: Record<string, string> = { setup: 'Setup', blueprint: 'Blueprint', production: 'Production', post: 'Post' };
 
-/** The browser tab title for an address, e.g. "Blueprint · Trailer Song · Music Video Director". */
+/** The browser tab title for an address, e.g. "Blueprint · Trailer Song · GP Producer". */
 export function pageTitle(pathname: string, projectName?: string): string {
   const parts = pathname.split('/').filter(Boolean);
   if (parts[0] === 'help') return `Help · ${APP_NAME}`;

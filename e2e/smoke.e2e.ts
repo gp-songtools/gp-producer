@@ -113,6 +113,24 @@ test.describe('the full path', () => {
     await page.getByRole('button', { name: 'Copy prompt: Google Flow base prompt' }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), 'the prompt is on the clipboard').toContain('Close-up of the keeper singing');
     await expect(page.getByRole('button', { name: 'Copy timeline mark' })).toBeVisible();
+
+    // ---- Optional: the Flow Connector bridge (mocked; it is a local extension) ----
+    const flowSent: { prompt: string; mode: string; filename: string }[] = [];
+    await page.route('http://127.0.0.1:8791/**', async (route) => {
+      const req = route.request();
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (req.url().endsWith('/status')) return route.fulfill({ status: 200, headers, contentType: 'application/json', body: '{"connected":true}' });
+      flowSent.push(JSON.parse(req.postData() ?? '{}'));
+      return route.fulfill({ status: 200, headers, contentType: 'application/json', body: '{"status":"completed","message":"Clip added to the Flow gallery."}' });
+    });
+    await page.getByRole('button', { name: 'Check connection' }).click();
+    await expect(page.getByText('Connected to Flow.')).toBeVisible();
+    await page.getByRole('button', { name: 'Send to Flow: base prompt' }).click();
+    await expect(page.getByText(/Clip added to the Flow gallery\./)).toBeVisible();
+    expect(flowSent).toHaveLength(1);
+    expect(flowSent[0]).toMatchObject({ mode: 'video', filename: '02_Verse1_12-28' });
+    expect(flowSent[0].prompt).toContain('Close-up of the keeper singing');
     for (const l of [/Anchors attached/, /Base clip generated/, /Extension generated/, /Downloaded/, /File tag applied/]) await page.getByLabel(l).check();
     await expect(page.getByText('Scene complete ✓')).toBeVisible();
     await expectAccessible(page, 'Production');

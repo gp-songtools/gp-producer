@@ -490,7 +490,7 @@ Database `gp-producer` (namespaced to avoid collisions on the shared `github.io`
 
 - `vite.config.ts`: `base: process.env.VITE_BASE ?? '/'`. The Actions workflow sets `VITE_BASE=/${{ github.event.repository.name }}/`, so renames and forks work. With a custom domain it stays `/`.
 - `.github/workflows/deploy.yml`: on push to `main` → `actions/checkout`, `actions/setup-node`, `npm ci`, `npm run build`, `actions/configure-pages`, `actions/upload-pages-artifact` (`dist`), `actions/deploy-pages`. Permissions: `contents: read`, `pages: write`, `id-token: write`. One-time manual step: **Settings → Pages → Source: GitHub Actions**.
-- No secrets in the repo, workflow or build. A Content-Security-Policy `<meta>` limits `connect-src` to `api.anthropic.com` and `generativelanguage.googleapis.com`.
+- No secrets in the repo, workflow or build. A Content-Security-Policy `<meta>` limits `connect-src` to `api.anthropic.com`, `generativelanguage.googleapis.com`, Google sign-in and `http://127.0.0.1:8791` (the optional local Flow Connector bridge: prompt text and file names only).
 - A `.gitignore` covers `node_modules`, `dist`, `.env*`.
 
 ---

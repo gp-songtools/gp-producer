@@ -12,6 +12,7 @@ import CopyButton from '../ui/CopyButton';
 import CompletionChecklist from './CompletionChecklist';
 import { useClipStateText } from './ClipFilesCard';
 import AnchorDownloads from './AnchorDownloads';
+import FlowSendButton from './FlowSendButton';
 import PromptPanel from './PromptPanel';
 import ReviseDrawer from './ReviseDrawer';
 
@@ -84,7 +85,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
 
       <CompletionChecklist scene={s} />
 
-      <PromptPanel id="base-prompt" title="Google Flow base prompt" note={`${s.base_sec}s clip, starts at ${fmt(s.start_sec)}`} text={s.base_prompt} />
+      <PromptPanel id="base-prompt" title="Google Flow base prompt" note={`${s.base_sec}s clip, starts at ${fmt(s.start_sec)}`} text={s.base_prompt} extra={<FlowSendButton prompt={s.base_prompt} fileTag={tag} title="base prompt" />} />
 
       {s.extension_sec && target ? (
         <>

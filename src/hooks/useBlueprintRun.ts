@@ -50,7 +50,7 @@ export function useBlueprintRun() {
         apiKey: anthropicKey,
         model: settings.claudeModel,
         effort: settings.claudeEffort === 'default' ? undefined : settings.claudeEffort,
-        inputs: { runtimeSec: project.runtimeSec, lrc: project.lrcLines, vision: project.vision, audioBrief: project.audioBrief },
+        inputs: { runtimeSec: project.runtimeSec, lrc: project.lrcLines, vision: project.vision, audioBrief: project.audioBrief, sceneLength: project.sceneLength },
         signal: ctrl.signal,
         onProgress: (p: { scenes: number }) => setScenesSeen(p.scenes),
         onStatus: (s: 'generating' | 'repairing') => setPhase(s),

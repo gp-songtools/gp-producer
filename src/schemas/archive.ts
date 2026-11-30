@@ -59,6 +59,7 @@ const projectSchema = z.object({
   manualTags: z.array(z.object({ t: z.number(), tag: z.string(), endT: z.number().optional() })).optional(),
   backingMode: z.enum(['tag', 'omit', 'include']).optional(),
   tagSpelling: z.enum(['instrumental', 'labeled', 'own']).optional(),
+  sceneLength: z.enum(['quick', 'balanced', 'long', 'auto']).optional(),
 });
 
 const runSchema = z.object({

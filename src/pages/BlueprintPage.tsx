@@ -10,7 +10,8 @@ import ValidationBanner from '../components/blueprint/ValidationBanner';
 import { useBlueprintRun } from '../hooks/useBlueprintRun';
 import { useLedgerIssues } from '../hooks/useLedgerIssues';
 import { setupReadiness } from '../lib/setup';
-import { SCENE_RULES } from '../lib/ledger/rules';
+import SceneLengthCard from '../components/blueprint/SceneLengthCard';
+import { planById } from '../lib/sceneLengthPlans';
 import { useProjectStore } from '../store/projectStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useUiStore } from '../store/uiStore';
@@ -35,7 +36,9 @@ export default function BlueprintPage() {
   });
   const missing = readiness.items.filter((i) => i.required && !i.done);
   const T = project.runtimeSec;
-  const expectedRange: [number, number] | null = T ? [Math.ceil(T / SCENE_RULES.baseMax), Math.floor(T / SCENE_RULES.baseMin)] : null;
+  const plan = planById(project.sceneLength);
+  const patchProject = useProjectStore((s) => s.patch);
+  const expectedRange: [number, number] | null = T ? [Math.ceil(T / plan.range[1]), Math.floor(T / plan.range[0])] : null;
   const hasBlueprint = scenes.length > 0 && project.treatment !== null;
   const hasReview = scenes.some((s) => s.needs_review);
 
@@ -58,6 +61,8 @@ export default function BlueprintPage() {
           </div>
         </div>
       )}
+
+      <SceneLengthCard value={project.sceneLength} runtimeSec={T} onChange={(sceneLength) => patchProject({ sceneLength })} disabled={run.phase !== 'idle'} />
 
       <LedgerToolbar
         phase={run.phase}

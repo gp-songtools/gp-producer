@@ -10,7 +10,7 @@ describe('system prompt', () => {
 
   it('carries the scene-length rules, including the 10+2 counter-example', () => {
     expect(s).toContain('10-second base with a 2-second extension is NOT possible');
-    expect(s).toMatch(/one Google Flow base clip of 10 to 15 seconds/);
+    expect(s).toMatch(/one Google Flow base clip of 4 to 15 seconds/);
     expect(s).toMatch(/extension is 3 or 4 seconds/);
     expect(s).toContain('19 seconds');
     expect(s).toContain('extension_reason');
@@ -50,13 +50,22 @@ describe('user message', () => {
     expect(doc.lyrics_lrc).toEqual([{ t_sec: 12.5, text: 'a' }, { t_sec: 201.3, text: '[ECHO]' }]);
     expect(doc.last_lyric_starts_sec).toBe(201.3);
     expect(doc.thematic_vision.narrative_arc).toBe('arc');
-    expect(doc.base_only_scene_count_range).toEqual([15, 21]);
+    expect(doc.preferred_scene_length_sec).toEqual([7, 10]); // the default plan
+    expect(doc.base_only_scene_count_range).toEqual([22, 30]);
+    expect(doc.scene_length_rules.base_sec).toEqual([4, 15]); // Flow's real limits
     expect(doc.scene_length_rules.invalid_example).toBe('10s base + 2s extension');
   });
 
   it('sends a blank audio brief as null and says to cover 0 to runtime', () => {
     expect(doc.gemini_audio_brief).toBeNull();
     expect(msg).toContain('0 to 214 seconds');
+  });
+
+  it('carries the chosen clip-length plan', () => {
+    const m = buildBlueprintUserMessage({ runtimeSec: 180, lrc: [], vision, audioBrief: '', sceneLength: 'long' });
+    const d = JSON.parse(m.slice(m.indexOf('{'), m.lastIndexOf('}') + 1));
+    expect(d.preferred_scene_length_sec).toEqual([12, 15]);
+    expect(d.base_only_scene_count_range).toEqual([12, 15]);
   });
 
   it('includes a real audio brief when given', () => {

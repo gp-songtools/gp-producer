@@ -40,16 +40,16 @@ describe('checkRuntime', () => {
     expect(checkRuntime(null, true, lrc)).toMatchObject({ ok: false, reason: 'empty' });
     expect(checkRuntime(null, false, lrc)).toMatchObject({ ok: false, reason: 'unreadable' });
   });
-  it('rejects under 10s', () => {
-    expect(checkRuntime(9, true, [])).toMatchObject({ ok: false, reason: 'too_short' });
+  it('rejects under 4s', () => {
+    expect(checkRuntime(3, true, [])).toMatchObject({ ok: false, reason: 'too_short' });
   });
   it('rejects a runtime at or before the last lyric', () => {
     expect(checkRuntime(201, true, lrc)).toMatchObject({ ok: false, reason: 'before_last_lyric' });
     expect(checkRuntime(201.3, true, lrc)).toMatchObject({ ok: false, reason: 'before_last_lyric' });
     expect(checkRuntime(202, true, lrc).ok).toBe(true);
   });
-  it('gives the base-only scene range for the default 10-15s scenes', () => {
-    expect(checkRuntime(214, true, lrc)).toEqual({ ok: true, seconds: 214, scenesLow: 15, scenesHigh: 21 });
+  it('gives the base-only scene range for the whole 4-15s range', () => {
+    expect(checkRuntime(214, true, lrc)).toEqual({ ok: true, seconds: 214, scenesLow: 15, scenesHigh: 53 });
   });
   it('accepts a runtime with no lyrics yet', () => {
     expect(checkRuntime(60, true, []).ok).toBe(true);

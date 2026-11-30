@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FLOW_GAP_MS, flowConnected, flowFilename, runFlowQueue, type QueueEvent } from '../../lib/flowBridge';
+import { creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
+import { flowPromptFor } from '../../lib/flowPrompt';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import type { Scene } from '../../types/blueprint';
 
@@ -35,7 +37,7 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
     setRows(new Map(todo.map((s) => [s.scene, { state: 'waiting' } as Row])));
     const onEvent = (e: QueueEvent) =>
       setRows((m) => new Map(m).set(e.id, e.state === 'failed' ? { state: 'failed', note: e.error.message } : e.state === 'done' ? { state: 'done', note: e.result.message } : { state: 'sending' }));
-    const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: s.base_prompt, filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
+    const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: flowPromptFor(s), filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
     setSummary(`${r.sent} sent, ${r.failed} failed${r.stoppedEarly ? ', stopped early' : ''}. Check each clip in Flow, then tick the checklists.`);
     setRunning(false);
   };
@@ -44,7 +46,10 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
     <section aria-labelledby="flow-queue" className="no-print mb-4 rounded-lg border border-neutral-800 bg-neutral-900/50 p-3 text-sm">
       <h2 id="flow-queue" className="font-semibold text-neutral-100">Send to Google Flow <span className="ml-1 text-xs font-normal text-neutral-400">optional</span></h2>
       <p className="mt-1 text-xs text-neutral-400">
-        With the Flow Connector Chrome extension active and a Google Flow project tab open, the app can send each scene's base prompt to Flow for you, one at a time ({FLOW_GAP_MS / 1000} s apart). Only the prompt text and the file name go to the extension on your own computer. Extension prompts and reference anchors are still done by hand. Without the extension, copy the prompts as usual.
+        With the Flow Connector Chrome extension active and a Google Flow project tab open, the app can send each scene's base prompt to Flow for you, one at a time ({FLOW_GAP_MS / 1000} s apart), each with its clip length stated, because Flow otherwise makes the shortest clip it can. Only the prompt text and the file name go to the extension on your own computer. Extension prompts and reference anchors are still done by hand. Without the extension, copy the prompts as usual.
+      </p>
+      <p className="mt-2 text-xs text-neutral-300" data-testid="flow-credits">
+        Estimated cost: about {creditsForScenes(todo)} credits for {todo.length} scene{todo.length === 1 ? '' : 's'} ({FLOW_PRICING.label}, base clips only; extensions aren't counted).
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className={btn} onClick={check} disabled={running}>Check connection</button>

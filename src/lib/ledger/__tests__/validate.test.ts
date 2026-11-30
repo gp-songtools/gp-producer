@@ -58,9 +58,9 @@ describe('validateLedger', () => {
     expect(codes(run(s))).toContain('SPLIT_MISMATCH');
   });
 
-  it('flags base-only scenes over 15s and under 10s', () => {
+  it('flags base-only scenes over 15s and under 4s', () => {
     expect(codes(run([scene(1, 0, 17, { base_sec: 17, extension_sec: null, extension_reason: null, extension_prompt: null }), scene(2, 17, 50)]))).toContain('BAD_SPLIT');
-    expect(codes(run([scene(1, 0, 9, { base_sec: 9 }), scene(2, 9, 50, { base_sec: 15, extension_sec: 4, duration_sec: 41 })]))).toContain('BAD_SPLIT');
+    expect(codes(run([scene(1, 0, 3, { base_sec: 3 }), scene(2, 3, 50, { base_sec: 15, extension_sec: 4, duration_sec: 47 })]))).toContain('BAD_SPLIT');
   });
 
   it('requires an extension prompt and reason when an extension exists', () => {
@@ -96,7 +96,7 @@ describe('validateLedger', () => {
   });
 
   it('flags an untileable runtime and an empty ledger', () => {
-    expect(codes(validateLedger([], 8, [], anchors))).toEqual(['RUNTIME_UNTILEABLE', 'NO_SCENES']);
+    expect(codes(validateLedger([], 3, [], anchors))).toEqual(['RUNTIME_UNTILEABLE', 'NO_SCENES']);
   });
 
   it('warns about a lyric starting just before a cut, but does not error', () => {

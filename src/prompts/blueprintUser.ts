@@ -1,4 +1,5 @@
 import { SCENE_RULES } from '../lib/ledger/rules';
+import { planById, type SceneLengthPlanId } from '../lib/sceneLengthPlans';
 import type { LrcLine } from '../types/blueprint';
 import type { Vision } from '../types/project';
 
@@ -7,6 +8,8 @@ export interface BlueprintInputs {
   lrc: LrcLine[];
   vision: Vision;
   audioBrief: string;
+  /** The clip-length plan the user chose. Default: balanced. */
+  sceneLength?: SceneLengthPlanId;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -14,6 +17,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** The user turn: all project inputs as one JSON document. Audio never goes here, only text. */
 export function buildBlueprintUserMessage(i: BlueprintInputs): string {
   const T = i.runtimeSec;
+  const plan = planById(i.sceneLength);
   const doc = {
     runtime_sec: T,
     scene_length_rules: {
@@ -21,7 +25,8 @@ export function buildBlueprintUserMessage(i: BlueprintInputs): string {
       extension_sec_allowed: [SCENE_RULES.extMin, SCENE_RULES.extMax],
       invalid_example: '10s base + 2s extension',
     },
-    base_only_scene_count_range: [Math.ceil(T / SCENE_RULES.baseMax), Math.floor(T / SCENE_RULES.baseMin)],
+    preferred_scene_length_sec: plan.range,
+    base_only_scene_count_range: [Math.ceil(T / plan.range[1]), Math.floor(T / plan.range[0])],
     lyrics_lrc: i.lrc.map((l) => ({ t_sec: round2(l.t), text: l.text })),
     last_lyric_starts_sec: i.lrc.length ? round2(i.lrc[i.lrc.length - 1].t) : null,
     thematic_vision: {

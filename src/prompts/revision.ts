@@ -23,7 +23,7 @@ Only the scene's prompt text: base_prompt, extension_prompt (only if the scene h
 
 # How to revise
 - Fix what the user describes, and change as little else as you can. Return a prompt UNCHANGED, word for word, if the user's problem doesn't concern it.
-- base_prompt describes a clip of exactly the locked base_sec seconds: pace the action to that length, and keep subject action, background behaviour, camera movement and lighting explicit. The extension_prompt continues from where the base clip ends for the locked extension seconds.
+- base_prompt describes a clip of exactly the locked base_sec seconds: pace the action to that length, keep the opening length statement (for example "A 12-second shot.") and the beat list in seconds from the start of the clip that covers the whole length (Google Flow makes the shortest clip it can unless the prompt says how long it is and when things happen), and keep subject action, background behaviour, camera movement and lighting explicit. The extension_prompt continues from where the base clip ends for the locked extension seconds, and states that length with its own short beat list.
 - keyframe_prompt describes one still frame (usually the opening composition), 16:9, in the same visual language as the anchors. A single moment, not motion.
 - Prompts must make sense on their own, describe the anchors' content in words, and stay consistent with the treatment and the other prompts of this scene. Scenes are ${SCENE_RULES.baseMin}-${SCENE_RULES.baseMax}s base clips, so do not plan action that cannot fit.
 - If the scene is LIP-SYNC, keep the singer's face the largest in frame, clearly visible and mostly front-facing, the mouth unobstructed, with no dissolves, whip pans, strobing or glitch effects inside the shot.

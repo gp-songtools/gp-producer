@@ -21,6 +21,13 @@ async function readyProject(page: Page): Promise<string> {
 
 async function generateBlueprint(page: Page) {
   await page.getByRole('link', { name: 'Continue to Blueprint' }).click();
+  const plans = page.getByRole('radiogroup', { name: 'Scene length plan' });
+  await expect(plans).toBeVisible();
+  await expect(plans.getByRole('radio', { name: /Balanced/ })).toBeChecked();
+  await expect(plans.locator('[data-plan-cost="long"]')).toContainText('credits');
+  await plans.getByText('Long takes').click();
+  await expect(plans.getByRole('radio', { name: /Long takes/ })).toBeChecked();
+  await plans.getByText('Balanced').click();
   await page.getByRole('button', { name: 'Generate blueprint' }).click();
   await expect(page.locator('article[data-scene]')).toHaveCount(3);
 }
@@ -131,6 +138,7 @@ test.describe('the full path', () => {
     expect(flowSent).toHaveLength(1);
     expect(flowSent[0]).toMatchObject({ mode: 'video', filename: '02_Verse1_12-28' });
     expect(flowSent[0].prompt).toContain('Close-up of the keeper singing');
+    expect(flowSent[0].prompt, 'the clip length is stated, since Flow otherwise makes the shortest clip').toMatch(/exactly \d+ seconds|\d+-second/);
     for (const l of [/Anchors attached/, /Base clip generated/, /Extension generated/, /Downloaded/, /File tag applied/]) await page.getByLabel(l).check();
     await expect(page.getByText('Scene complete ✓')).toBeVisible();
     await expectAccessible(page, 'Production');

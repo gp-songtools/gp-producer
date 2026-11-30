@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { buildFileTag } from '../../lib/ledger/fileTag';
+import { creditsFor } from '../../lib/flowCredits';
 import { fmt, fmtPrecise } from '../../lib/ledger/format';
 import { backingLinesInWindow, LIPSYNC_REMINDERS } from '../../lib/ledger/lipsync';
 import { isBackingVocal, lyricsInRange } from '../../lib/lrc';
@@ -85,7 +86,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
 
       <CompletionChecklist scene={s} />
 
-      <PromptPanel id="base-prompt" title="Google Flow base prompt" note={`${s.base_sec}s clip, starts at ${fmt(s.start_sec)}`} text={s.base_prompt} extra={<FlowSendButton prompt={s.base_prompt} fileTag={tag} title="base prompt" />} />
+      <PromptPanel id="base-prompt" title="Google Flow base prompt" note={`${s.base_sec}s clip, starts at ${fmt(s.start_sec)} · about ${creditsFor(s.base_sec)} Flow credits`} text={s.base_prompt} extra={<FlowSendButton scene={s} title="base prompt" />} />
 
       {s.extension_sec && target ? (
         <>

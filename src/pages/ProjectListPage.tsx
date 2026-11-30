@@ -6,6 +6,7 @@ import { ImportError, importProjectArchive } from '../lib/import';
 import { exportProjectArchive } from '../lib/projectArchive';
 import { isQuotaError } from '../lib/storageErrors';
 import { useStorageStore } from '../store/storageStore';
+import GettingStarted from '../components/onboarding/GettingStarted';
 import type { Project } from '../types/project';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800';
@@ -110,6 +111,8 @@ export default function ProjectListPage() {
           {importError.problems.length > 0 && <ul className="mt-1 list-disc pl-5 font-mono text-xs text-red-200/80">{importError.problems.map((x, i) => <li key={i}>{x}</li>)}</ul>}
         </div>
       )}
+
+      <div className="mt-4"><GettingStarted /></div>
 
       {error && <p role="alert" className="mt-4 rounded border border-red-700/50 bg-red-950/40 p-3 text-sm text-red-200">{error}</p>}
       {projects === null && !error && <p className="mt-4 text-neutral-500">Loading…</p>}

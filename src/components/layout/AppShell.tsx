@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { isQuotaError } from '../../lib/storageErrors';
 import { pageTitle } from '../../lib/pageTitle';
 import { useProjectStore } from '../../store/projectStore';
+import { useOnboardingStore } from '../../store/onboardingStore';
 import { useStorageStore } from '../../store/storageStore';
 import { useUiStore } from '../../store/uiStore';
 import LightboxHost from '../ui/LightboxHost';
@@ -33,6 +34,8 @@ export default function AppShell() {
 
   // How full is the browser's storage? Re-measured when the page changes.
   useEffect(() => void useStorageStore.getState().refresh(), [pathname]);
+  // The getting-started steps tick themselves from what is stored, so re-check as the user moves around.
+  useEffect(() => void useOnboardingStore.getState().refresh(), [pathname]);
 
   // A save that fails far from any button (a background write) must not vanish: show it in the banner.
   useEffect(() => {

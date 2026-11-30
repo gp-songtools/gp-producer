@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   gemini: 'gpp.geminiKey',
   settings: 'gpp.settings',
   audioConsent: 'gpp.audioToGeminiOk',
+  onboarding: 'gpp.onboarding',
 } as const;
 
 export function storageGet(key: string): string | null {

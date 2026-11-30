@@ -1,3 +1,5 @@
+import { useOnboardingStore } from '../store/onboardingStore';
+
 /** Saves a blob as a file download. The object URL is released a moment later. */
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -6,6 +8,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.download = filename;
   document.body.appendChild(a);
   a.click();
+  // An export or backup counts for the getting-started checklist.
+  useOnboardingStore.getState().mark('export');
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

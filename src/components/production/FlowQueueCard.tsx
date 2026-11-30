@@ -3,7 +3,7 @@ import { downloadAllFromFlow, FLOW_GAP_MS, FlowError, flowConnected, flowFilenam
 import { creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
 import { buildHelperZip, HELPER_FOLDER } from '../../lib/helperZip';
 import { downloadBlob } from '../../lib/download';
-import { MIN_HELPER_VERSION, olderThan, saveClip } from '../../lib/helperExt';
+import { MIN_HELPER_VERSION, olderThan, saveClip, thumbToken } from '../../lib/helperExt';
 import { useFlowStore } from '../../store/flowStore';
 import { flowPromptFor } from '../../lib/flowPrompt';
 import { buildFileTag } from '../../lib/ledger/fileTag';
@@ -69,11 +69,14 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
         return setRow(e.id, { state: 'sending' });
       }
       setRow(e.id, { state: 'done', note: e.result.message });
+      const doneScene = todo.find((s) => s.scene === e.id);
+      const thumb = thumbToken(e.result.mediaUrl);
+      if (doneScene && thumb) useFlowStore.getState().setThumb(buildFileTag(doneScene), thumb);
       const { helper: h, autoSave: auto } = useFlowStore.getState();
       const scene = todo.find((s) => s.scene === e.id);
       if (h === 'ready' && auto && scene) {
         // Saved in the background, so the next scene isn't held up while a clip downloads.
-        void saveClip(buildFileTag(scene), { since: startedAt.get(e.id) ?? Date.now() - 60_000, seconds: scene.base_sec }).then((o) => setRow(e.id, { state: 'done', note: o.text, saveFailed: !o.ok }));
+        void saveClip(buildFileTag(scene), { since: startedAt.get(e.id) ?? Date.now() - 60_000, seconds: scene.base_sec, thumb }).then((o) => setRow(e.id, { state: 'done', note: o.text, saveFailed: !o.ok }));
       }
     };
     const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: flowPromptFor(s), filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });

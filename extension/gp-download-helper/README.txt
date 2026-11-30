@@ -1,4 +1,4 @@
-GP Producer download helper (version 1.3.0)
+GP Producer download helper (version 1.4.0)
 ===========================================
 
 What it does
@@ -20,9 +20,11 @@ If Chrome shows a "Disable developer mode extensions" message when it starts, ch
 enabled). That message appears for every extension loaded from a folder.
 
 How it picks the clip
+  When it can tell which preview picture a video belongs to, it uses exactly that clip. Otherwise (and for a scene
+  sent in an earlier visit to the page) it falls back to the rules below.
   It notes the video addresses your Flow tab loads (only the address), two ways: from the browser's network events
   and from a small script on Flow pages that reports the addresses of the page's video elements. When GP Producer says a scene has finished,
-  it takes the newest video that appeared since that scene was sent and is about the right length. So keep the Flow
+  it takes the newest video that appeared since that scene was sent and is the right length (to within half a second). So keep the Flow
   tab open and visible while clips generate. Flow may not load a clip's video until it is played. If the helper
   doesn't see it load, it says what it did see and saves nothing: play the clip once in Flow, then click
   "Save clip from Flow" under the scene in GP Producer (no new generation, no credits).

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HELPER_ID, helperVersion, olderThan, saveClip } from '../helperExt';
+import { HELPER_ID, helperVersion, olderThan, saveClip, thumbToken } from '../helperExt';
 
 type Reply = Record<string, unknown> | undefined;
 const stubChrome = (reply: Reply, lastError?: unknown) => {
@@ -32,12 +32,19 @@ describe('olderThan', () => {
   });
 });
 
+describe('thumbToken', () => {
+  it('reads the preview-picture id from the bridge mediaUrl', () => {
+    expect(thumbToken('https://flow.google.com/asb/ANqvLOZUW5wJEK1RcGkJSoBTbv6D8WvAlOY=s1600-rw')).toBe('ANqvLOZUW5wJEK1RcGkJSoBTbv6D8WvAlOY');
+    expect(thumbToken(undefined)).toBe('');
+  });
+});
+
 describe('saveClip', () => {
   const found = { since: 1000, seconds: 12 };
   it('asks the helper for the newest clip of that length and reports where it was saved', async () => {
     const send = stubChrome({ ok: true, path: 'C:\\Users\\me\\Downloads\\GP Producer\\02_Verse1_20-32.mp4' });
     const r = await saveClip('02_Verse1_20-32.mp4', found);
-    expect(send.mock.calls[0][1]).toMatchObject({ type: 'save_latest', filename: '02_Verse1_20-32.mp4', since: 1000, seconds: 12 });
+    expect(send.mock.calls[0][1]).toMatchObject({ type: 'save_latest', filename: '02_Verse1_20-32.mp4', since: 1000, seconds: 12, thumb: '' });
     expect(r.ok).toBe(true);
     expect(r.text).toContain('02_Verse1_20-32.mp4');
   });

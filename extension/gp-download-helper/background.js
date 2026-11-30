@@ -6,8 +6,9 @@
 //     Downloads/GP Producer/<scene file tag>.mp4. It never upscales and never contacts anything but Google's video host.
 //
 //   { type: 'ping' }                                              -> { ok: true, version }
-//   { type: 'save_latest', filename, since, seconds, waitMs }     -> saves the clip that appeared after `since`
-import { cleanName, extensionFor, FOLDER, parseVideoRequest, pickVideo, wholeFileUrl } from './rules.js';
+//   { type: 'save_latest', filename, since, seconds, thumb, waitMs } -> saves the clip: the one from preview picture
+//                                                                   `thumb` if known, else the newest of that length
+import { cleanName, extensionFor, FOLDER, parseVideoRequest, pickVideo, thumbToken, wholeFileUrl } from './rules.js';
 
 const VERSION = chrome.runtime.getManifest().version;
 const SAVE_TIMEOUT_MS = 10 * 60 * 1000;
@@ -24,7 +25,7 @@ chrome.webRequest.onResponseStarted.addListener(
   (d) => {
     const v = parseVideoRequest(d.url, d.initiator);
     queue(() => count(v ? 'network' : 'networkIgnored'));
-    if (v) queue(() => remember(v, d.url));
+    if (v) queue(() => remember(v, d.url, ''));
   },
   { urls: ['https://*.googlevideo.com/*'] },
 );
@@ -34,7 +35,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || msg.type !== 'video_seen' || sender.id !== chrome.runtime.id) return;
   const v = parseVideoRequest(msg.url, 'https://flow.google.com');
   queue(() => count(v ? 'page' : 'pageIgnored'));
-  if (v) queue(() => remember(v, msg.url));
+  if (v) queue(() => remember(v, msg.url, thumbToken('/asb/' + String(msg.thumb || ''))));
 });
 
 /** How many times each source reported something, so a failure can say what the helper did and didn't see. */
@@ -50,10 +51,11 @@ async function load() {
   return r[KEY] || {};
 }
 
-async function remember(v, url) {
+async function remember(v, url, thumb) {
   const all = await load();
   const known = all[v.id];
-  all[v.id] = { id: v.id, dur: v.dur, mime: v.mime, url: wholeFileUrl(url), t: known ? known.t : Date.now() }; // t: when first seen
+  // t: when first seen. A known preview picture is never lost to a later report that lacks one.
+  all[v.id] = { id: v.id, dur: v.dur, mime: v.mime, url: wholeFileUrl(url), t: known ? known.t : Date.now(), thumb: thumb || (known && known.thumb) || '' };
   const newest = Object.values(all).sort((a, b) => b.t - a.t).slice(0, KEEP);
   await chrome.storage.session.set({ [KEY]: Object.fromEntries(newest.map((x) => [x.id, x])) });
 }
@@ -72,10 +74,11 @@ async function handle(msg) {
 
   const since = Number(msg.since) || 0;
   const seconds = Number(msg.seconds) || 0;
+  const thumb = thumbToken('/asb/' + String(msg.thumb || ''));
   const deadline = Date.now() + Math.min(Math.max(Number(msg.waitMs) || 0, 0), 120000);
   let hit = null;
   for (;;) {
-    hit = pickVideo(Object.values(await load()), since, seconds);
+    hit = pickVideo(Object.values(await load()), since, seconds, thumb);
     if (hit || Date.now() >= deadline) break;
     await sleep(1000);
   }
@@ -84,7 +87,7 @@ async function handle(msg) {
     const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s > 120 ? `${Math.round(s / 60)} min ago` : `${s} s ago`; };
     const seen = all.slice(0, 5).map((v) => ({ dur: Math.round(v.dur * 10) / 10, agoSec: Math.round((Date.now() - v.t) / 1000) }));
     const what = all.length
-      ? `It has seen ${all.length} Flow video${all.length === 1 ? '' : 's'} since it started (${all.slice(0, 5).map((v) => `${Math.round(v.dur * 10) / 10} s, ${ago(v.t)}`).join('; ')}), but none new and about ${seconds || 'the right number of'} s long.`
+      ? `It has seen ${all.length} Flow video${all.length === 1 ? '' : 's'} since it started (${all.slice(0, 5).map((v) => `${Math.round(v.dur * 10) / 10} s, ${ago(v.t)}`).join('; ')}), but none that matches this clip${seconds ? ` (about ${seconds} s long)` : ''}.`
       : "It hasn't seen any video load in Flow since it started.";
     const diag = (await chrome.storage.session.get('diag')).diag || {};
     const counts = `Counts since it started: network events for Google video ${(diag.network || 0) + (diag.networkIgnored || 0)} (${diag.network || 0} were Flow videos), video addresses reported by Flow pages ${(diag.page || 0) + (diag.pageIgnored || 0)} (${diag.page || 0} were Flow videos).`;

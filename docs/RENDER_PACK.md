@@ -1,0 +1,100 @@
+# Render pack: a Blender baseline for a Flow scene
+
+Status: **draft guideline, not built.** Nothing in the app reads or writes a render pack yet. It records what was learned in manual tests so a later feature can build on it. Each statement is marked *tested* (seen working in a test render) or *untested*.
+
+## The idea
+
+For a scene that needs exact camera movement, framing or character position, build a rough grey "clay" version in Blender, render it as a short video, and attach it to the Flow generation as a **reference video** (Google Flow, Omni models). Flow restyles the video and keeps the camera path, layout and timing. The Blender model carries geometry and motion. It does not carry appearance.
+
+Flow has no way to read a Blender file, a camera path or a depth map. The rendered video is the only thing it sees.
+
+## Test record
+
+All tests used a plain grey set (ground plane, tall box, wide box, low box, sphere) and Omni in Flow. Evidence was four still frames from each clip plus the tester's description of the motion.
+
+| Test | Reference | Result |
+|---|---|---|
+| 1 | 4 s, 90-degree camera arc, constant height | Layout, orbit, speed and length carried over. Camera height held for the first half, then eased toward eye level. |
+| 2 | 4 s, locked camera, a clay figure walks left to right | Path, scale and timing carried over. The camera stayed locked. The figure became a person in a coat. One low box was dropped from the result. |
+| 3 | 10 s, locked camera, figure walks left to right | A 10 s reference was accepted. Objects stayed in place. The figure sidestepped because the stand-in had no front. |
+| 4 | Same, with a nose cone as a front marker | The sidestep stopped. The figure swerved around the crates because its lane passed about 0.9 m from the low box. |
+
+A small camera bob seen in Flow came from the Blender reference itself (a vertical sine term), so Flow follows what it is given.
+
+## Per location (build once, reuse)
+
+- A grey ground plane and 3 to 6 landmark objects with different shapes and heights. *Tested with 4.*
+- Real-world scale in meters.
+- No decor. Flow adds its own set dressing (rooftop edges, skyline, signs, pipes).
+- A sun light, so objects cast shadows. Shadows give Flow depth cues.
+
+## Per scene: camera
+
+- One move type: locked off, arc, push-in or crane.
+- A constant height and downward angle unless a crane move is intended. Any bob in the reference shows up in the result.
+- *Tested:* locked off (4 s and 10 s), a 90-degree arc (4 s), a 360-degree orbit (4 s).
+- Frames = seconds x 24.
+- Flow may lower the camera toward eye level late in a clip unless the prompt states the angle (see the template).
+
+## Per scene: characters
+
+- Keep a cast list: id, height, silhouette, front marker, start, end and path.
+- Stand-in: a cylinder body, a sphere head, and a **cone "nose" on the head to mark the front**. Without a front, the pose is ambiguous. *Tested.*
+- Walking pace of about 1.2 m/s. A slow shuffle (0.7 m/s) gave a worse gait.
+- A **clear lane**: leave about 2 m between a path and any object. A 0.9 m gap made Flow swerve the figure around the objects.
+- Enter and exit at the frame edges, so there is no pop-in.
+- With several characters, give each a different height and shape (they are all grey), keep paths apart, and name each in the prompt by position and size. *Untested: more than one character, crossing paths, overlap.*
+- Optional, *untested:* thin leg cylinders hung from hip pivots that swing in opposite phase, for a stronger gait cue.
+
+## Per scene: props
+
+- **Static props** go in the set and in the prompt's keep-list with positions. Flow dropped an object that the prompt did not name. *Tested.*
+- **Carried props:** a marker attached to the stand-in, moving with it, and named in the prompt. *Untested.*
+- **Moving props:** their own keyframed path. *Untested.*
+
+## Identity and look
+
+Clay stand-ins carry position and motion, not appearance. The app's anchor images could be attached as image references with the reference video to set how each character looks. Third-party API docs describe a reference video combined with an image reference, but this has not been tried here. *Untested.*
+
+## Render settings used
+
+- Cycles on the GPU, 1280 x 720, 32 samples, plain grey material, PNG frames, then ffmpeg (libx264, yuv420p, 24 fps) to MP4.
+- Blender 4.2 headless from the official Linux tarball, on a Colab L4. About 3.8 s per frame, so about 6 minutes for 96 frames and about 15 minutes for 240.
+- Each new Colab runtime downloads Blender again, which adds a few minutes. Keeping the unpacked folder on Drive would avoid that.
+- File name: `<scene file tag>_ref.mp4`.
+
+## Flow prompt template
+
+Attach the reference video, then:
+
+```
+Restyle this reference video. Keep the camera movement, speed and framing exactly as in the
+reference: [move description]. Keep the camera elevated, looking down at the same steady angle
+as the reference, [about N degrees], with no horizon visible. All [N] objects in the reference
+must remain: [each object and its position]. [Each character: who, where, direction of travel,
+facing, natural walking gait, walks in a perfectly straight line without swerving.]
+Look: [style, light, setting]. Clip length: exactly N seconds.
+Name the video: [file tag]
+```
+
+The length line matters: Flow otherwise generates the shortest clip.
+
+## Checks after generating
+
+1. Is the layout intact and every object present?
+2. Did the camera height or angle drift?
+3. Does each character's path, facing and speed match?
+4. Did anything swerve, merge or swap?
+5. Is the length right?
+
+## Known limits and open questions
+
+- The maximum reference length is unknown. 4 s and 10 s were accepted. Third-party API docs suggest a frame limit of about 360 on one Omni model (15 s at 24 fps), unconfirmed.
+- The credit cost of generating from a reference video is unverified.
+- The Flow to Agent bridge sends text only, so attaching the reference video is a manual step in Flow.
+- Stills cannot show smoothness or gait. The motion observations came from the tester.
+- How many characters Flow tracks reliably from a reference is unknown.
+
+## Where the app would fit
+
+Per scene, the blueprint would add optional staging fields (camera, cast, props, interactions). The app would then produce the Blender script, the Flow prompt and the file name. Running the render in Colab and attaching the video in Flow stay outside the app.

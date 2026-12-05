@@ -260,6 +260,26 @@ The helper only answers this app. It notes only the addresses of the videos Flow
 
 The app doesn't tick your checklist for you: look at each clip in Flow first. Extension prompts and reference anchors are still done by hand. If Flow rejects a prompt for its safety rules, or your quota runs out, the message says which. Without the extension nothing changes: copy the prompts as before.
 
+### Optional: start a scene from a Blender reference video
+
+For a scene where the **camera move or a character's path has to be exact**, you can start from a rough render instead of from text alone. You make a plain grey version of the scene in Blender (boxes for objects, a cylinder and a ball for a person, a camera that does the move), add that video in Flow as a **reference video**, and give Flow a prompt that says what to keep from it and what to change. Flow then keeps the camera path, layout and timing, and restyles everything else. This is optional and advanced, and it only works with Flow's Omni models, which accept a reference video. The app doesn't make the render: Blender, and somewhere to run it (your own computer, or a cloud notebook such as Google Colab), are yours to set up.
+
+On a scene, tick **This scene starts from a Blender reference video** (under the anchors). Then fill in:
+
+- **Camera move to keep** (required): for example *a locked-off camera*, or *a slow, smooth 90-degree arc around the set at a constant height*.
+- **Camera height and angle to hold** (optional): for example *elevated, looking down about 30 degrees, no horizon visible*. Flow tends to drift toward eye level late in a clip unless told.
+- **Objects**: for each, how the reference shows it (*the large central box*) and **what it becomes** (*a rooftop air-conditioning unit with fan grilles*). Say what each one is. If the prompt only says to keep the objects, they stay plain blocks, and an object the prompt doesn't mention can be dropped.
+- **Stand-in figures**: for each, how to tell it apart (*the tall slim figure in the back lane*), what it becomes, and how it moves (*walks left to right in a perfectly straight line, facing the way he walks*). Give the stand-in a front, such as a small cone for a nose, or Flow may pick a sideways pose, and keep its path about 2 metres from any object or Flow may steer it around.
+- **The finished look** (required): setting, materials and light.
+
+The app writes one plain paragraph from these, with the exact clip length and the file name at the end, and shows it under **Reference-video prompt**. **Copy prompt** copies it.
+
+**This prompt replaces the scene's text prompt.** Flow generates from the reference video, so while the box is ticked, *Send to Flow* is not offered for that scene and the send-all card skips it. Sending both would pay for the scene twice. Untick the box to go back to the text prompt. Your entries are kept.
+
+The **Blender reference shots** card at the top of the Production tab lists every scene that uses a reference video, each as a pair named by scene number: scene 3 is `shot3.mp4` (your render) and `shot3.txt` (the prompt). **Download shot prompts (.zip)** gives a folder holding only the `shotN.txt` files, each containing just the prompt. Save each render beside its prompt as `shotN.mp4`, then add the folder to a tool that takes prompt and video pairs, such as a Flow extension that accepts a batch. A scene that still lacks its camera move or look is listed as not ready and left out of the zip.
+
+Things this has not settled: how long a reference video Flow accepts (10 seconds worked; longer wasn't tried), what a reference-video generation costs in credits (the estimates in this app are for text prompts), and how well several characters crossing paths hold together. A grey stand-in has no face, so this suits wide and moving shots better than close-ups of the singer; the app says so on a singing scene. See `docs/RENDER_PACK.md` in the repository for what was tried.
+
 ### When a clip disappoints: revise the scene
 
 Click **Revise scene with Claude**. A panel opens.

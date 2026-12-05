@@ -126,6 +126,21 @@ describe('checklist', () => {
     expect((await db.getScenes(p.id)).find((s) => s.scene === 2)?.checklist).toBeUndefined();
   });
 
+  it('sets and clears a scene\'s Blender staging and saves just that scene', async () => {
+    const p = await db.createProject('P');
+    await db.replaceBlueprint(p.id, [{ id: 'a', name: 'A', category: 'character', prompt: 'x' }], goodLedger());
+    const st = useProjectStore.getState();
+    await st.load(p.id);
+    const staging = { enabled: true, camera: 'locked off', angle: '', objects: [{ name: 'the box', becomes: 'a crate' }], characters: [], look: 'rain' };
+    await st.setStaging(2, staging);
+    expect(useProjectStore.getState().scenes.find((s) => s.scene === 2)?.staging).toEqual(staging);
+    expect((await db.getScenes(p.id)).find((s) => s.scene === 2)?.staging).toEqual(staging);
+    expect((await db.getScenes(p.id)).find((s) => s.scene === 1)?.staging).toBeUndefined();
+    await st.setStaging(2, null);
+    expect(useProjectStore.getState().scenes.find((s) => s.scene === 2)?.staging).toBeUndefined();
+    expect((await db.getScenes(p.id)).find((s) => s.scene === 2)?.staging).toBeUndefined();
+  });
+
   it('ignores an unknown scene', async () => {
     const p = await db.createProject('P');
     await db.replaceBlueprint(p.id, [], goodLedger());

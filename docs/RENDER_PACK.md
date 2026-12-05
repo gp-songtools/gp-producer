@@ -1,6 +1,6 @@
 # Render pack: a Blender baseline for a Flow scene
 
-Status: **draft guideline, not built.** Nothing in the app reads or writes a render pack yet. It records what was learned in manual tests so a later feature can build on it. Each statement is marked *tested* (seen working in a test render) or *untested*.
+Status: **first step built.** The Production tab has a per-scene **Blender reference video** panel (camera, objects and what each becomes, stand-in figures, look) that writes the reference-video prompt, and a **Blender reference shots** card that exports `shotN.txt` prompt files (shot number = scene number). While a scene uses a reference video, that prompt replaces its text prompt for sending. Not built: generating the Blender script for a scene (the render is still made by hand in Blender or Colab), checking framing, and attaching the video in Flow from the app. This document records what was learned in manual tests. Each statement is marked *tested* (seen working in a test render) or *untested*.
 
 ## The idea
 

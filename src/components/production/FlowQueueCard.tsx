@@ -24,7 +24,8 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
   const [dl, setDl] = useState<{ busy: boolean; result?: DownloadAllResult; error?: string }>({ busy: false });
   useEffect(() => () => abort.current?.abort(), []);
 
-  const todo = scenes.filter((s) => !s.checklist?.baseGenerated && s.base_prompt.trim());
+  // Scenes that start from a Blender reference video are generated from that video, not from text, so they are not sent here.
+  const todo = scenes.filter((s) => !s.checklist?.baseGenerated && s.base_prompt.trim() && !s.staging?.enabled);
   // The balance can't be read from Flow, so the user types it. Remembered in this browser only, as a convenience.
   const [balance, setBalance] = useState(() => {
     try {

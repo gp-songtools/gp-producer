@@ -53,8 +53,45 @@ export interface SceneRevision {
   notes: string;
 }
 
+/** An object in a Blender baseline: how the reference shows it, and what it should become. */
+export interface StagingObject {
+  /** How the reference shows it, e.g. "the large central box". */
+  name: string;
+  /** What it becomes, e.g. "a rooftop air-conditioning unit with fan grilles". */
+  becomes: string;
+}
+
+/** A stand-in figure in a Blender baseline: how to tell it apart, what it becomes and how it moves. */
+export interface StagingCharacter {
+  /** How to tell this stand-in apart in the reference, e.g. "the tall slim figure in the back lane". */
+  who: string;
+  /** What it becomes, e.g. "a man in a long dark trench coat". */
+  becomes: string;
+  /** How it moves, e.g. "walks left to right in a perfectly straight line, facing the way he walks". */
+  motion: string;
+}
+
+/**
+ * Optional: the scene starts from a rough Blender render used as a reference video in Flow. The render itself is made
+ * outside the app; this holds what the reference-video prompt needs to say. Client-side only; never sent to Claude.
+ */
+export interface Staging {
+  /** The scene uses a reference video. When on, the reference-video prompt replaces the text prompt for sending. */
+  enabled: boolean;
+  /** The camera move to keep, e.g. "a locked-off camera" or "a slow 90-degree arc at a constant height". */
+  camera: string;
+  /** Camera height and angle to hold, e.g. "elevated, about 30 degrees down, no horizon visible". May be empty. */
+  angle: string;
+  objects: StagingObject[];
+  characters: StagingCharacter[];
+  /** The finished look: setting, materials, light. */
+  look: string;
+}
+
 /** Scene as held by the app: blueprint fields plus client-side flags. */
 export interface Scene extends BlueprintScene {
+  /** Blender reference-video staging (client-side only). */
+  staging?: Staging;
   /** Set when a deterministic repair changed the base/extension split, so the prompts may no longer fit. */
   needs_review?: boolean;
   /** Production checklist (client-side only; never sent to Claude). */

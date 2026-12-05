@@ -154,6 +154,24 @@ test.describe('the full path', () => {
     await expect(page.getByText('Scene complete ✓')).toBeVisible();
     await expectAccessible(page, 'Production');
 
+    // ---- Optional: a Blender reference video for this scene (the render itself is made outside the app) ----
+    const staging = page.getByRole('region', { name: 'Blender reference video' });
+    await staging.getByLabel(/starts from a Blender reference video/).check();
+    await staging.getByLabel('Camera move to keep').fill('a locked-off camera');
+    await staging.getByLabel('The finished look').fill('a rainy rooftop at night');
+    await staging.getByRole('button', { name: 'Add object' }).click();
+    await staging.getByLabel('Object 1: how the reference shows it').fill('the big box');
+    await staging.getByLabel('Object 1: what it becomes').fill('a steel crate');
+    await expect(staging.getByText(/Restyle this reference video\. Keep the camera movement.*the big box is a steel crate.*exactly \d+ seconds\. Name the video: 02_Verse1_12-28/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send to Flow: base prompt' }), 'the text prompt is not sent for a reference-video scene').toHaveCount(0);
+    await expect(page.getByTestId('shots-card')).toContainText('shot2.mp4');
+    const [shotsZip] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download shot prompts (.zip)' }).click()]);
+    expect(shotsZip.suggestedFilename()).toMatch(/-shots\.zip$/);
+    await expectAccessible(page, 'Production with a reference video');
+    await staging.getByLabel(/starts from a Blender reference video/).uncheck();
+    await expect(page.getByRole('button', { name: 'Send to Flow: base prompt' })).toBeVisible();
+    await expect(page.getByTestId('shots-card')).toHaveCount(0);
+
     // revise: the prompts change, the timing and the file tag do not
     await page.getByRole('button', { name: 'Revise scene with Claude' }).click();
     await page.getByLabel('What went wrong?').fill('The dolly is too fast.');

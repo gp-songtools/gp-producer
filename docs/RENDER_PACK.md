@@ -19,6 +19,8 @@ All tests used a plain grey set (ground plane, tall box, wide box, low box, sphe
 | 3 | 10 s, locked camera, figure walks left to right | A 10 s reference was accepted. Objects stayed in place. The figure sidestepped because the stand-in had no front. |
 | 4 | Same, with a nose cone as a front marker | The sidestep stopped. The figure swerved around the crates, probably because its lane passed about 0.9 m from the low box (an inference). |
 | 5 | Same reference, prompt adds "perfectly straight line, no swerving" | The walk went well: a straight left-to-right crossing, in front of the set and in front of the sphere. The camera stayed locked and the objects kept their places, but they stayed plain solid blocks, because the prompt said to keep them as in the reference without saying what they are. The figure's head was cropped in 3 of 4 frames (lane close to the camera). An extra low block appeared at the left. |
+| 6 | 10 s, locked camera, two stand-in figures crossing in lanes 1 m apart (960 x 540, 16 samples) | Clean until the figures met. Then the woman jumped to another place and two red-parka figures appeared. The sphere became two tanks, one of them extra. Cost: 30 credits. |
+| 7 | Same, lanes 1.8 m apart, near figure's walk shortened to 9 m | The figures crossed and kept their identities: the woman passed in front of the man, then each carried on in their own direction. The camera stayed locked, all four objects stayed in place (the sphere became a horizontal tank) and no extra object appeared. The man's legs were cropped at the bottom edge near the end (a guess: his lane runs toward the camera). |
 
 A small camera bob seen in Flow came from the Blender reference itself (a vertical sine term), so Flow follows what it is given.
 
@@ -46,7 +48,9 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 - A **clear lane**: leave about 2 m between a path and any object. A 0.9 m gap made Flow swerve the figure around the objects.
 - Enter and exit at the frame edges, so there is no pop-in.
 - **Check the framing before the full render.** Render one frame at the start, middle and end of the path and make sure the whole figure fits. In test 5 the head was cropped because the lane is close to the camera. Options: a wider lens (for example 35 mm instead of the default 50 mm) or a lane farther from the camera that still keeps the clearance above. *Untested.*
-- With several characters, give each a different height and shape (they are all grey), keep paths apart, and name each in the prompt by position and size. *Untested: more than one character, crossing paths, overlap.*
+- With several characters, give each a different height and shape (they are all grey), and name each in the prompt by position, size and what they wear. *Tested with two.*
+- **Do not let stand-ins overlap on screen.** Two figures crossing in lanes 1 m apart merged and Flow lost track of one (test 6). With lanes 1.8 m apart they crossed cleanly (test 7). Check one middle frame of the render before generating. *Tested with two figures crossing once; not tested with overlap, more than two, or other lane gaps.*
+- A figure whose lane runs toward the camera ends up near the bottom of the frame and its legs may be cropped. Shorten the walk or check a late frame in the preview. *Seen once, cause not confirmed.*
 - Optional, *untested:* thin leg cylinders hung from hip pivots that swing in opposite phase, for a stronger gait cue.
 
 ## Per scene: props
@@ -93,7 +97,8 @@ The length line matters: Flow otherwise generates the shortest clip.
 ## Known limits and open questions
 
 - The maximum reference length is unknown. 4 s and 10 s were accepted. Third-party API docs suggest a frame limit of about 360 on one Omni model (15 s at 24 fps), unconfirmed.
-- The credit cost of generating from a reference video is unverified.
+- The credit cost of generating from a reference video was 30 credits for a 10 s clip (one generation, seen once).
+- A lower-resolution reference (960 x 540, 16 samples) worked (tests 6 and 7). Whether Flow keeps that resolution is unknown.
 - The Flow to Agent bridge sends text only, so attaching the reference video is a manual step in Flow.
 - Stills cannot show smoothness or gait. The motion observations came from the tester.
 - How many characters Flow tracks reliably from a reference is unknown.

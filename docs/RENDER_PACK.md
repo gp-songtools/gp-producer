@@ -98,6 +98,20 @@ The length line matters: Flow otherwise generates the shortest clip.
 - Stills cannot show smoothness or gait. The motion observations came from the tester.
 - How many characters Flow tracks reliably from a reference is unknown.
 
+## Sharing it with other users (idea)
+
+For a templated version other people could run, the Colab side would be a notebook with two cells:
+
+1. **One-time setup cell.** Mounts the user's own Drive and saves the official Blender 4.2 Linux archive (about 340 MB) from blender.org into `MyDrive/BlenderRenders/tools/`. It needs no GPU, so it can run on a CPU runtime while the user waits for a GPU.
+2. **Render cell.** Copies that archive from Drive to the runtime, unpacks it (about a minute, much faster than downloading again), builds the scene from the render pack, renders, encodes the MP4 and saves it to the user's Drive.
+
+Notes for sharing:
+- Each user keeps their own copy in their own Drive and runs on their own Colab account, quota and GPU availability. Nothing is shared or stored by the app.
+- Download Blender from blender.org for each user, rather than hosting a copy.
+- Running Blender straight from Drive is slow (thousands of small files), so keep it as one archive and unpack it locally.
+- A keep-alive script is not part of this idea: Colab's terms treat idle-timeout workarounds as a violation (check the current FAQ). A render is a running cell, so the session stays alive without one.
+- If a user has no GPU, running Blender locally with a real-time engine (EEVEE or Workbench) is an alternative that needs no cloud runtime. *Untested.*
+
 ## Where the app would fit
 
 Per scene, the blueprint would add optional staging fields (camera, cast, props, interactions). The app would then produce the Blender script, the Flow prompt and the file name. Running the render in Colab and attaching the video in Flow stay outside the app.

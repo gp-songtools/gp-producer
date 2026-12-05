@@ -17,7 +17,8 @@ All tests used a plain grey set (ground plane, tall box, wide box, low box, sphe
 | 1 | 4 s, 90-degree camera arc, constant height | Layout, orbit, speed and length carried over. Camera height held for the first half, then eased toward eye level. |
 | 2 | 4 s, locked camera, a clay figure walks left to right | Path, scale and timing carried over. The camera stayed locked. The figure became a person in a coat. One low box was dropped from the result. |
 | 3 | 10 s, locked camera, figure walks left to right | A 10 s reference was accepted. Objects stayed in place. The figure sidestepped because the stand-in had no front. |
-| 4 | Same, with a nose cone as a front marker | The sidestep stopped. The figure swerved around the crates because its lane passed about 0.9 m from the low box. |
+| 4 | Same, with a nose cone as a front marker | The sidestep stopped. The figure swerved around the crates, probably because its lane passed about 0.9 m from the low box (an inference). |
+| 5 | Same reference, prompt adds "perfectly straight line, no swerving" | The walk went well: a straight left-to-right crossing, in front of the set and in front of the sphere. The camera stayed locked and the objects kept their places, but they stayed plain solid blocks, because the prompt said to keep them as in the reference without saying what they are. The figure's head was cropped in 3 of 4 frames (lane close to the camera). An extra low block appeared at the left. |
 
 A small camera bob seen in Flow came from the Blender reference itself (a vertical sine term), so Flow follows what it is given.
 
@@ -26,6 +27,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 - A grey ground plane and 3 to 6 landmark objects with different shapes and heights. *Tested with 4.*
 - Real-world scale in meters.
 - No decor. Flow adds its own set dressing (rooftop edges, skyline, signs, pipes).
+- **Say what each object is in the prompt** (for example "the large central box is a rooftop air-conditioning unit with fan grilles"). If the prompt only says to keep the objects as in the reference, they stay plain blocks (test 5). If it does not mention them and just describes a setting, Flow decides what they become (tests 1 to 4), and may drop or add objects.
 - A sun light, so objects cast shadows. Shadows give Flow depth cues.
 
 ## Per scene: camera
@@ -43,6 +45,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 - Walking pace of about 1.2 m/s. A slow shuffle (0.7 m/s) gave a worse gait.
 - A **clear lane**: leave about 2 m between a path and any object. A 0.9 m gap made Flow swerve the figure around the objects.
 - Enter and exit at the frame edges, so there is no pop-in.
+- **Check the framing before the full render.** Render one frame at the start, middle and end of the path and make sure the whole figure fits. In test 5 the head was cropped because the lane is close to the camera. Options: a wider lens (for example 35 mm instead of the default 50 mm) or a lane farther from the camera that still keeps the clearance above. *Untested.*
 - With several characters, give each a different height and shape (they are all grey), keep paths apart, and name each in the prompt by position and size. *Untested: more than one character, crossing paths, overlap.*
 - Optional, *untested:* thin leg cylinders hung from hip pivots that swing in opposite phase, for a stronger gait cue.
 
@@ -71,7 +74,7 @@ Attach the reference video, then:
 Restyle this reference video. Keep the camera movement, speed and framing exactly as in the
 reference: [move description]. Keep the camera elevated, looking down at the same steady angle
 as the reference, [about N degrees], with no horizon visible. All [N] objects in the reference
-must remain: [each object and its position]. [Each character: who, where, direction of travel,
+must remain: [each object, its position and what it is]. [Each character: who, where, direction of travel,
 facing, natural walking gait, walks in a perfectly straight line without swerving.]
 Look: [style, light, setting]. Clip length: exactly N seconds.
 Name the video: [file tag]

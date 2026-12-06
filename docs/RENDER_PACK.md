@@ -153,4 +153,8 @@ Tips passed on by the tester from Gemini. None of these is a finding of this pro
 
 The Barker gate again with the new set, and the ghoul called by his Flow name with an @ in the prompt (`@Ghoul`; the character image was attached as a named Ingredient). Whether the colour or the other clay changes were also used was not reported. The ghoul no longer appeared behind the gate. He briefly disappeared between about 8 and 10 s; the tester suspects the prompt's timing (the rise was said to end at 8.5 s and the hat tip to come at about 10 s, so nothing said he stays there in between). Cost not reported. Before this, with greys only, the ghoul rose behind the gate, a second ghoul appeared in front of it and tipped the hat while the first vanished.
 
-Next: say in the prompt that once he has risen he stays visible and in the same place until the end, and give the hat tip a window that matches the nod in the clay.
+After the prompt was changed (he stays visible and in the same spot once risen; the hat-tip window matches the nod), he no longer vanished, but the picture flickered and the whole scene was redrawn at about 8.10 s. Across tests 11 to 15 every run has a disturbance of the whole picture where the ghoul comes into view (a shift at about 7 s, a double exposure, a vanish at 7.12, a redraw at 8.10), while stand-ins that walked in from the edge of the frame in tests 7 to 9 caused none.
+
+Next (control): the ghoul standing from the first frame, with no rise, to see whether the rise is what disturbs the picture. If it is, the alternative is a ghoul who walks in from the frame edge.
+
+Earlier next step, now done: say in the prompt that once he has risen he stays visible and in the same place until the end, and give the hat tip a window that matches the nod in the clay.

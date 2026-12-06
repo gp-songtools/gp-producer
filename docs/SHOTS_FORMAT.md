@@ -1,6 +1,6 @@
 # The SHOTS format
 
-`SHOTS` is the list the render notebook (`docs/templates/render-shots.ipynb`) reads. It is plain Python: one `dict(...)` per scene that starts from a Blender reference video. The format is declarative and general, so any scene can describe its own set, camera path and figures. It is the contract a "suggest staging from this scene" step would have to fill in. Status: the notebook reads every key below; the app still writes only the older rooftop form (`orbit_deg`, `radius`, `height`, lane figures). Mock-tested only; not yet run in Blender.
+`SHOTS` is the list the render notebook (`docs/templates/render-shots.ipynb`) reads. It is plain Python: one `dict(...)` per scene that starts from a Blender reference video. The format is declarative and general, so any scene can describe its own set, camera path and figures. The app fills it in two ways: the older rooftop form (`orbit_deg`, `radius`, `height`, lane figures) when a scene has no layout of its own, and the full form below when a scene has one (the "Suggest the set from this scene" button asks Claude to lay it out, `src/lib/api/stagingFlow.ts`). The notebook reads every key below. The full form from the app has been run through a Python syntax check and mock-tested; only the hand-written Barker entry has run in real Blender so far.
 
 All lengths are metres, angles are degrees, `z` is up. The camera ends up looking along +y when it starts at negative y.
 

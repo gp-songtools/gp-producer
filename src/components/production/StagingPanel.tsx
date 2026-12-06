@@ -9,7 +9,9 @@ import { STANDARD_SET } from '../../lib/renderSet';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
 import CopyButton from '../ui/CopyButton';
+import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
+import SuggestSetPanel from './SuggestSetPanel';
 
 const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
@@ -68,7 +70,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   };
 
   const missing = stagingMissing(draft);
-  const notes = stagingNotes(draft);
+  const lay = draft.layout;
+  const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
   const prompt = referencePromptFor(scene, draft);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
@@ -101,6 +104,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             </p>
           )}
 
+          <SuggestSetPanel scene={scene} draft={draft} onApply={(next) => change(next, true)} />
+
           <label className="block text-xs text-neutral-300">
             Camera move to keep
             <textarea rows={2} value={draft.camera} onChange={(e) => change({ ...draft, camera: e.target.value })} onBlur={commit} placeholder="a locked-off camera, or a slow, smooth 90-degree arc around the set at a constant height" className={`${field} mt-1`} />
@@ -109,6 +114,11 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             Camera height and angle to hold (optional)
             <input type="text" value={draft.angle} onChange={(e) => change({ ...draft, angle: e.target.value })} onBlur={commit} placeholder="elevated, looking down about 30 degrees, no horizon visible" className={`${field} mt-1`} />
           </label>
+          {lay?.camera ? (
+            <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-300">
+              Camera path from the set: from ({lay.camera.start.join(', ')}) to ({lay.camera.end.join(', ')}), looking at ({lay.camera.target.join(', ')}), lens {lay.lens ?? 35} mm.
+            </p>
+          ) : (
           <fieldset className="rounded border border-neutral-800 p-2">
             <legend className="px-1 text-xs text-neutral-300">Render numbers for the camera (optional; blank uses the value shown)</legend>
             <div className="grid grid-cols-3 gap-2">
@@ -126,7 +136,21 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               </label>
             </div>
           </fieldset>
+          )}
 
+          {lay ? (
+            <fieldset className="space-y-1.5">
+              <legend className="text-xs text-neutral-300">This scene's set has {lay.objects.length} object{lay.objects.length === 1 ? '' : 's'}. Say what each one becomes.</legend>
+              {lay.objects.map((o, i) => (
+                <label key={i} className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-300">
+                  <span className="w-56 shrink-0 text-neutral-100">Object {i + 1}: {o.name} <span className="text-neutral-500">({o.shape} at {o.loc.join(', ')})</span></span>
+                  <input type="text" aria-label={`Object ${i + 1}: what ${o.name} becomes`} value={o.becomes} onChange={(e) => change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, becomes: e.target.value } : x)) } })} onBlur={commit} className={`${field} min-w-0 flex-1 basis-56`} />
+                  <button type="button" aria-label={`Remove object ${i + 1}`} onClick={() => change({ ...draft, layout: { ...lay, objects: lay.objects.filter((_, j) => j !== i) } }, true)} className={small}>Remove</button>
+                </label>
+              ))}
+              <button type="button" onClick={() => change((({ layout: _l, ...rest }) => rest)(draft), true)} className={small}>Use the grey rooftop set instead</button>
+            </fieldset>
+          ) : (
           <fieldset className="space-y-1.5">
             <legend className="text-xs text-neutral-300">The grey set has {STANDARD_SET.length} objects. Say what each one becomes.</legend>
             {STANDARD_SET.map((o, i) => (
@@ -136,6 +160,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               </label>
             ))}
           </fieldset>
+          )}
 
           <fieldset className="space-y-1.5">
             <legend className="text-xs text-neutral-300">Stand-in figures: {draft.characters.length} listed. Say what each becomes. Add or remove rows to match the scene.</legend>
@@ -145,8 +170,14 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                 <input type="text" aria-label={`Figure ${i + 1}: how to tell it apart`} value={c.who} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, who: e.target.value } : x)) })} onBlur={commit} placeholder={figureWho(i)} className={`${field} min-w-0 flex-1 basis-40`} />
                 <input type="text" aria-label={`Figure ${i + 1}: what it becomes`} value={c.becomes} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, becomes: e.target.value } : x)) })} onBlur={commit} placeholder="a man in a long dark trench coat" className={`${field} min-w-0 flex-1 basis-40`} />
                 <input type="text" aria-label={`Figure ${i + 1}: how it moves`} value={c.motion} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, motion: e.target.value } : x)) })} onBlur={commit} placeholder={`walks ${effective.figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line (filled in for you if left blank)`} className={`${field} min-w-0 flex-[2] basis-56`} />
-                <button type="button" aria-label={`Remove figure ${i + 1}`} onClick={() => change({ ...draft, characters: draft.characters.filter((_, j) => j !== i) }, true)} className={small}>Remove</button>
+                <button type="button" aria-label={`Remove figure ${i + 1}`} onClick={() => change({ ...draft, characters: draft.characters.filter((_, j) => j !== i), ...(lay ? { layout: { ...lay, figures: lay.figures.filter((_, j) => j !== i) } } : {}) }, true)} className={small}>Remove</button>
               </div>
+              {lay?.figures[i] ? (
+                <p className="text-xs text-neutral-400">
+                  From the set: {lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
+                  {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}.
+                </p>
+              ) : (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <label className="text-xs text-neutral-400">
                   Lane (m)
@@ -169,6 +200,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                   <input type="text" inputMode="decimal" aria-label={`Figure ${i + 1}: body height in metres`} value={c.render?.bodyHeight ?? ''} onChange={(e) => setFigure(i, { bodyHeight: e.target.value })} onBlur={commit} placeholder={String(effective.figures[i]?.body_h ?? '')} className={nums} />
                 </label>
               </div>
+              )}
               </div>
             ))}
             <button type="button" onClick={() => change({ ...draft, characters: [...draft.characters, { who: figureWho(draft.characters.length), becomes: '', motion: '' }] })} disabled={draft.characters.length >= MAX_CHARACTERS} className={small}>Add figure</button>

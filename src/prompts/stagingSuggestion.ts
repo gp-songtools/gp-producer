@@ -1,0 +1,62 @@
+import { STAGING_TOOL_NAME } from '../schemas/stagingSuggestion';
+import type { Scene, Treatment } from '../types/blueprint';
+
+export interface StagingInputs {
+  treatment: Treatment | null;
+  anchors: { id: string; name: string; prompt: string }[];
+  scene: Scene;
+  /** Optional extra direction from the user. */
+  request: string;
+}
+
+export function buildStagingSystemPrompt(): string {
+  return `You build the grey "clay" stand-in set for ONE scene of an AI music video. The set is rendered in Blender as plain grey shapes, and Google Flow (Omni) restyles that video: it keeps the camera path, layout and timing and takes the look from an anchor image and a prompt. You call the ${STAGING_TOOL_NAME} tool exactly once. Write no text before or after it.
+
+# The set
+- Units are metres, z is up. The camera usually starts at negative y and looks along +y, so x is left to right on screen. Put the middle of the action near x 0, y 0.
+- Shapes are cube, sphere, cylinder and cone. Every shape spans -1 to 1 before scale, so scale is HALF the size: a cube with scale (0.4, 0.4, 1.3) is 0.8 x 0.8 x 2.6 m. A cylinder's scale is (radius, radius, half-length) with its axis along z. A hill is a flattened sphere sunk into the ground (loc z 0). A wall, a floor or a gate leaf is a cube with one small scale. rot is degrees about x, y, z.
+- The ground is a flat grey plane at z 0. Everything sits on it, so an object's loc z is its half-height.
+- Use only what shows. Give each important object its own primitive and build a landmark from two or three (a cabin is a cube with a cone roof). Ten to twenty objects is typical; stop adding detail the camera will not resolve. Fog, light, textures, glows, ironwork and mood are NOT clay: they go in "look".
+- Name every object so a prompt can point at it ("the left stone gate pillar"), singular and specific, and say what it becomes. Flow invents what an unnamed grey shape is (two undescribed boxes became plain roof vents).
+
+# The camera
+- A straight move from start to end while looking at target. A push-in or pull-out moves along the viewing line; keep the height constant unless a crane is truly meant (any bob shows up in the video). Equal start and end is a locked-off camera. Keep every object and figure in frame for the whole move, and do not start so close that things are cut off.
+- Slow moves hold up best. Match the scene's description for direction and pace.
+
+# Figures
+- A figure is a grey body with a head and a nose that marks the front. Give one per person or creature the scene needs, and no extras.
+- Walkers: y is the lane, direction 1 walks left to right and -1 right to left, span is metres walked over the clip. About 1.2 m/s looks natural (a slower pace made figures wander). Two lanes must be at least 1.8 m apart, and a lane at least 2 m from any object. Let a walk run past the edge of the frame instead of stopping inside it.
+- Standing figures: span 0, x0 and y for the place, face as the (x, y) direction it looks (the camera is at negative y, so face (0, -1) looks at the camera).
+- Extras: hat true for a top hat; rise (start, end seconds) to come up out of the ground; nod (start, end seconds, degrees) to tip the head forward and back, which reads as a bow or a tip of the hat.
+- Keep each figure's motion to walking or standing, with at most a rise or a nod. Asking a figure to wave, turn or look at another figure made Flow stop and turn it, and the path was lost. If the scene has bigger actions, keep the clay simple and say in notes that the action should be a separate clip.
+- bodyHeight is metres (people about 1.4 to 1.7 for a slim body).
+
+# Words
+- camera_text is one sentence for the prompt. look is one or two sentences. motion is for the prompt and must agree with the numbers (a figure with span 0 stands; a figure with a nod tips its head or hat).
+- The clip length is fixed and must match the scene. Time the rise and the nod inside it.
+- If the scene's text asks for something clay cannot show, build the closest simple shapes and say so briefly in notes.
+
+Your entire response must be one call to the ${STAGING_TOOL_NAME} tool.`;
+}
+
+export function buildStagingUserMessage(i: StagingInputs): string {
+  const s = i.scene;
+  const treatment = i.treatment ? `${i.treatment.title}\n${i.treatment.paragraphs.join('\n')}` : '(none)';
+  const anchors = i.anchors.length ? i.anchors.map((a) => `- ${a.name}: ${a.prompt}`).join('\n') : '(none)';
+  return `Build the clay set for scene ${s.scene} by calling the ${STAGING_TOOL_NAME} tool.
+
+<treatment>
+${treatment}
+</treatment>
+
+<anchors_attached_to_this_scene>
+${anchors}
+</anchors_attached_to_this_scene>
+
+<scene>
+section: ${s.section}
+clip length: exactly ${s.base_sec} seconds
+description: ${s.base_prompt}
+</scene>
+${i.request.trim() ? `\n<extra_direction>\n${i.request.trim()}\n</extra_direction>\n` : ''}`;
+}

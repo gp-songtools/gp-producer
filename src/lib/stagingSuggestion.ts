@@ -1,4 +1,4 @@
-import type { Staging, StagingLayout } from '../types/blueprint';
+import type { LayoutObject, Staging, StagingLayout, Vec3 } from '../types/blueprint';
 import type { StagingSuggestion } from '../schemas/stagingSuggestion';
 
 /** The staging with a suggestion applied: the words, the figures' who and motion, and the layout of the set. Switched on; the user's choice of enabled is kept. */
@@ -52,9 +52,78 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
       if (Math.abs(walkers[a].f.y - walkers[b].f.y) < 1.8) out.push(`Figures ${walkers[a].i + 1} and ${walkers[b].i + 1} walk in lanes less than 1.8 m apart; 1 m failed in the tests.`);
     }
   }
+  out.push(...frameProblems(layout, seconds), ...floating(layout.objects));
   layout.figures.forEach((f, i) => {
     if (f.rise && (f.rise[0] < 0 || f.rise[1] > seconds || f.rise[0] >= f.rise[1])) out.push(`Figure ${i + 1}: the rise (${f.rise[0]} to ${f.rise[1]} s) does not fit inside the ${seconds} s clip.`);
     if (f.nod && (f.nod[0] < 0 || f.nod[1] > seconds || f.nod[0] >= f.nod[1])) out.push(`Figure ${i + 1}: the nod (${f.nod[0]} to ${f.nod[1]} s) does not fit inside the ${seconds} s clip.`);
+  });
+  return out;
+}
+
+const SENSOR_W = 36;
+const SENSOR_H = (36 * 9) / 16;
+const smooth = (u: number) => u * u * (3 - 2 * u);
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: Vec3): Vec3 => {
+  const l = Math.hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const mix = (a: Vec3, b: Vec3, e: number): Vec3 => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
+
+/** Whether a point is inside the picture at time t of the camera move, with a small margin. */
+function inFrame(layout: StagingLayout, seconds: number, t: number, p: Vec3): boolean {
+  const c = layout.camera;
+  if (!c) return true; // an orbit around the set keeps everything near the middle
+  const u = Math.min(1, Math.max(0, t / seconds));
+  const e = c.ease ? smooth(u) : u;
+  const pos = mix(c.start, c.end, e);
+  const target = mix(c.target, c.target_end ?? c.target, e);
+  const f = unit(sub(target, pos));
+  const right = unit(cross(f, [0, 0, 1]));
+  const up = cross(right, f);
+  const v = sub(p, pos);
+  const depth = dot(v, f);
+  if (depth < 0.5) return false;
+  const lens = layout.lens ?? 35;
+  const margin = 0.95;
+  return Math.abs(dot(v, right) / depth) <= (SENSOR_W / 2 / lens) * margin && Math.abs(dot(v, up) / depth) <= (SENSOR_H / 2 / lens) * margin;
+}
+
+/** A standing figure must be seen when it acts: at the end of its rise and for the whole nod. Checked at its feet-up middle and its head. */
+function frameProblems(layout: StagingLayout, seconds: number): string[] {
+  const out: string[] = [];
+  layout.figures.forEach((f, i) => {
+    if (f.span > 0) return;
+    const h = f.bodyHeight ?? 1.4;
+    const x = f.x0 ?? 0;
+    const times: [number, string][] = [];
+    if (f.rise) times.push([f.rise[1], `at the end of its rise (${f.rise[1]} s)`]);
+    if (f.nod) times.push([f.nod[0], `when it starts to nod (${f.nod[0]} s)`], [f.nod[1], `when it finishes nodding (${f.nod[1]} s)`]);
+    if (!times.length) times.push([seconds / 2, 'in the middle of the clip']);
+    for (const [t, when] of times) {
+      const seen = inFrame(layout, seconds, t, [x, f.y, h * 0.5]) && inFrame(layout, seconds, t, [x, f.y, h + 0.3]);
+      if (!seen) {
+        out.push(`Figure ${i + 1} is out of the picture ${when}, so what it does there will not be seen. Move it nearer the middle, or end the camera move further back.`);
+        break;
+      }
+    }
+  });
+  return out;
+}
+
+/** Objects with nothing under them: a sign or a lamp needs a post, or Flow draws it hanging in the air. Rotated objects are skipped. */
+function floating(objects: LayoutObject[]): string[] {
+  const out: string[] = [];
+  objects.forEach((o, i) => {
+    if (o.rot && o.rot.some((r) => r !== 0)) return;
+    const bottom = o.loc[2] - o.scale[2];
+    if (bottom <= 0.15) return;
+    const held = objects.some(
+      (b, j) => j !== i && b.loc[2] < o.loc[2] && Math.abs(b.loc[0] - o.loc[0]) <= b.scale[0] + o.scale[0] && Math.abs(b.loc[1] - o.loc[1]) <= b.scale[1] + o.scale[1] && b.loc[2] + b.scale[2] >= bottom - 0.15,
+    );
+    if (!held) out.push(`${o.name} floats ${bottom.toFixed(1)} m above the ground with nothing under it. Give it a post, or lower it.`);
   });
   return out;
 }

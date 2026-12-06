@@ -78,3 +78,35 @@ describe('layoutWarnings', () => {
     expect(layoutWarnings({ objects: [obj], figures: [{ y: -1.4, span: 0, x0: 1.4 }] }, 13)).toEqual([]);
   });
 });
+
+describe('layoutWarnings: what the Barker proposal got wrong', () => {
+  const cube = (name: string, loc: [number, number, number], scale: [number, number, number]) => ({ name, becomes: '', shape: 'cube' as const, loc, scale });
+  const ghoul = (x0: number) => ({ x0, y: -0.5 + (x0 === 1.4 ? -0.9 : 0), span: 0, face: [0, -1] as [number, number], bodyHeight: 1.9, hat: true, rise: [6.5, 8.5] as [number, number], nod: [9, 11, 25] as [number, number, number] });
+  const push = (z0: number) => ({ start: [0, -9, 1.5] as [number, number, number], end: [0, -5, 1.5] as [number, number, number], target: [0, 10, z0] as [number, number, number], ease: true });
+  it('says the ghoul at x 3.4 leaves the picture during the push-in', () => {
+    const w = layoutWarnings({ camera: push(2.2), objects: [cube('the pillar', [-2.2, 0, 1.2], [0.25, 0.25, 1.2])], figures: [ghoul(3.4)] }, 13);
+    expect(w.join('\n')).toContain('Figure 1 is out of the picture');
+  });
+  it('is quiet when the ghoul stays near the middle', () => {
+    const w = layoutWarnings({ camera: push(2.2), objects: [cube('the pillar', [-2.2, 0, 1.2], [0.25, 0.25, 1.2])], figures: [ghoul(1.4)] }, 13);
+    expect(w.filter((x) => x.includes('picture'))).toEqual([]);
+  });
+  it('flags a sign with nothing under it, but not a pumpkin on a pillar', () => {
+    const pillar = cube('the pillar', [0, 0, 1.2], [0.25, 0.25, 1.2]);
+    const pumpkin = { name: 'the pumpkin', becomes: '', shape: 'sphere' as const, loc: [0, 0, 2.65] as [number, number, number], scale: [0.38, 0.38, 0.32] as [number, number, number] };
+    const sign = cube('the exit sign', [4.5, 4, 2], [0.4, 0.05, 0.2]);
+    const w = layoutWarnings({ objects: [pillar, pumpkin, sign], figures: [] }, 13).join('\n');
+    expect(w).toContain('the exit sign floats 1.8 m above the ground');
+    expect(w).not.toContain('pumpkin');
+  });
+});
+
+describe('layoutWarnings: the hand-written Barker entry that rendered well', () => {
+  it('raises nothing about the picture', () => {
+    const w = layoutWarnings(
+      { camera: { start: [0, -11, 1.6], end: [0, -7.5, 1.6], target: [0, 0, 1.8] }, objects: [], figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], bodyHeight: 1.5, hat: true, rise: [6, 8], nod: [9.5, 11.5, 25] }] },
+      13,
+    );
+    expect(w.filter((x) => x.includes('picture'))).toEqual([]);
+  });
+});

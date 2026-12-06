@@ -66,6 +66,11 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
       if (Math.hypot(spots[a].at[0] - spots[b].at[0], spots[a].at[1] - spots[b].at[1]) < 1.5) out.push(`Figures ${spots[a].i + 1} and ${spots[b].i + 1} end up less than 1.5 m apart, close enough for Flow to merge them.`);
     }
   }
+  const SATURATED = ['red', 'blue', 'green', 'orange', 'yellow', 'purple'];
+  layout.figures.forEach((f, i) => {
+    if (f.color && layout.figures.findIndex((g) => g.color === f.color) !== i) out.push(`Figures ${layout.figures.findIndex((g) => g.color === f.color) + 1} and ${i + 1} are both ${f.color}. Give each figure its own colour so Flow keeps them apart.`);
+    if (f.color && SATURATED.includes(f.color)) out.push(`Figure ${i + 1} is a strong ${f.color}. A muted colour (slate, ochre, olive) is safer: a red stand-in once turned into red clothes (test 6).`);
+  });
   layout.figures.forEach((f, i) => {
     if (f.rise) out.push(`Figure ${i + 1} rises out of the ground. In tests 11 to 15 every rise disturbed the whole image where the figure came into view; figures that walked in from the edge of the frame (tests 16 to 19) did not. Walking in is the safer choice.`);
   });

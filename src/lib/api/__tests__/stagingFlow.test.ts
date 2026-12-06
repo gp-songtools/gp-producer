@@ -166,3 +166,33 @@ describe('layoutWarnings: figures that walk in along a path', () => {
     expect(next.layout!.figures[0].path).toEqual([[4.6, -1.8], [1.7, -1.8]]);
   });
 });
+
+describe('figure colours in a proposal', () => {
+  const two = [
+    { who: 'the ghoul', becomes: 'a ghoul', motion: 'walks in', y: -1.8, span: 0, path: [[4.6, -1.8], [1.7, -1.8]], t: [2.5, 5], color: 'slate' },
+    { who: 'the woman', becomes: 'a woman', motion: 'walks in', y: -1.8, span: 0, path: [[-4.6, -1.8], [-1.7, -1.8]], t: [0.8, 3.3], color: 'ochre' },
+  ];
+  it('offers only the muted colours in the tool and tells Claude to use them in order', async () => {
+    const f = mockFetch([toolStream({ ...good, figures: two })]);
+    const r = await suggestStaging(opts(f));
+    const props = f.calls[0].body.tools[0].input_schema.properties.figures.items.properties;
+    expect(props.color.enum).toEqual(['slate', 'ochre', 'olive', 'beige']);
+    expect(f.calls[0].body.system).toContain('slate, ochre, olive and beige');
+    expect(r.suggestion.figures.map((x) => x.color)).toEqual(['slate', 'ochre']);
+  });
+  it('keeps the colours when the set is applied, and the SHOTS block writes the muted numbers', async () => {
+    const f = mockFetch([toolStream({ ...good, figures: two })]);
+    const { suggestion } = await suggestStaging(opts(f));
+    const st = applySuggestion(emptyStaging(), suggestion);
+    expect(st.layout!.figures.map((x) => x.color)).toEqual(['slate', 'ochre']);
+    const block = shotsBlock([{ ...mk(2, 12, 20), staging: { ...st, enabled: true } }])!;
+    expect(block).toContain('color=(0.076, 0.13, 0.195)');
+    expect(block).toContain('color=(0.381, 0.27, 0.156)');
+  });
+  it('warns about two figures with the same colour and about a strong colour', () => {
+    const lay = (a: string, b: string) => ({ objects: [], figures: [{ y: -1.8, span: 0, color: a as never }, { x0: 3, y: -1.8, span: 0, color: b as never }] });
+    expect(layoutWarnings(lay('slate', 'slate'), 8).join('\n')).toContain('Figures 1 and 2 are both slate');
+    expect(layoutWarnings(lay('slate', 'red'), 8).join('\n')).toContain('Figure 2 is a strong red');
+    expect(layoutWarnings(lay('slate', 'ochre'), 8).filter((x) => /colour|slate|ochre/.test(x))).toEqual([]);
+  });
+});

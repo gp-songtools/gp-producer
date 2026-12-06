@@ -138,6 +138,23 @@ export interface LayoutFigure {
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */
   nod?: [number, number, number];
+  /** Timed things it does, in any order (see FigureAct). Untested in Flow except the head turn of test 22, which Flow added on its own. */
+  acts?: FigureAct[];
+}
+
+/**
+ * One timed action of a stand-in figure. `look` turns only the head and `turn` the whole body towards a direction (x, y), and both hold
+ * the new direction; `lean` tips the body forward by `degrees` (negative: back) and holds; `nod` and `shake` move the head and come back.
+ * Times are seconds into the clip.
+ */
+export interface FigureAct {
+  kind: 'look' | 'turn' | 'lean' | 'nod' | 'shake';
+  start: number;
+  end: number;
+  /** For look and turn: the direction as x and y (the camera is at negative y, so (0, -1) faces it). */
+  toward?: [number, number];
+  /** For lean, nod and shake: degrees. */
+  degrees?: number;
 }
 
 /** A straight camera move: from, to, looking at (and optionally to) a point. */

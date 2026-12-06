@@ -40,6 +40,8 @@ export interface RenderFigure {
   color?: [number, number, number];
   rise?: [number, number];
   nod?: [number, number, number];
+  /** Each as [kind, start s, end s, (dx, dy) or degrees]. */
+  acts?: [string, number, number, [number, number] | number][];
 }
 
 export interface RenderShot {
@@ -112,6 +114,12 @@ function layoutFigure(f: LayoutFigure, i: number): RenderFigure {
   if (f.color) out.color = FIGURE_COLORS[f.color];
   if (f.rise) out.rise = [round(f.rise[0], 1), round(f.rise[1], 1)];
   if (f.nod) out.nod = [round(f.nod[0], 1), round(f.nod[1], 1), round(f.nod[2], 1)];
+  const acts = (f.acts ?? [])
+    .map((a): [string, number, number, [number, number] | number] | null =>
+      a.kind === 'look' || a.kind === 'turn' ? (a.toward ? [a.kind, round(a.start, 1), round(a.end, 1), [round(a.toward[0]), round(a.toward[1])]] : null) : a.degrees !== undefined ? [a.kind, round(a.start, 1), round(a.end, 1), round(a.degrees, 1)] : null,
+    )
+    .filter((a): a is [string, number, number, [number, number] | number] => !!a);
+  if (acts.length) out.acts = acts;
   return out;
 }
 
@@ -167,6 +175,7 @@ function figureLine(f: RenderFigure): string {
   else if (f.shade !== undefined) parts.push(`shade=${py(f.shade)}`);
   if (f.rise) parts.push(`rise=${tup(f.rise)}`);
   if (f.nod) parts.push(`nod=${tup(f.nod)}`);
+  if (f.acts) parts.push(`acts=[${f.acts.map((a) => `('${a[0]}', ${py(a[1])}, ${py(a[2])}, ${typeof a[3] === 'number' ? py(a[3]) : tup(a[3])})`).join(', ')}]`);
   return `dict(${parts.filter(Boolean).join(', ')})`;
 }
 

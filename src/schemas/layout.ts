@@ -37,6 +37,10 @@ export const layoutFigureSchema = z.object({
   color: z.enum(['red', 'blue', 'green', 'orange', 'yellow', 'purple', 'slate', 'ochre', 'olive', 'beige']).optional(),
   rise: pair.optional(),
   nod: vec3.optional(),
+  acts: z
+    .array(z.object({ kind: z.enum(['look', 'turn', 'lean', 'nod', 'shake']), start: n.min(0).max(60), end: n.min(0).max(60), toward: pair.optional(), degrees: n.min(-60).max(60).optional() }))
+    .max(8)
+    .optional(),
 });
 
 export const layoutCameraSchema = z.object({ start: pos, end: pos, target: pos, target_end: pos.optional(), ease: z.boolean().optional() });

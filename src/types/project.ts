@@ -45,6 +45,8 @@ export interface Project {
   referenceFooter?: string;
   /** The finish every reference-video prompt rebuilds the grey video in, e.g. "stylised dark fantasy, painterly live action". Said once in each prompt's first paragraph. Optional. */
   targetStyle?: string;
+  /** How reference prompts point at the images attached in Flow: 'order' (the default; no @, "the second attached image") or 'chips' (@Name bound on its first mention). */
+  imageNaming?: 'order' | 'chips';
   treatment: Treatment | null;
 }
 

@@ -1,6 +1,6 @@
 import type { RenderResult, Scene, Staging } from '../types/blueprint';
 import { pathLength } from './figurePath';
-import { referencePromptFor } from './referencePrompt';
+import { DEFAULT_NAMING, referencePromptFor, type ImageNaming } from './referencePrompt';
 
 export const VERDICTS: { id: RenderResult['verdict']; label: string }[] = [
   { id: 'worked', label: 'Worked' },
@@ -36,8 +36,8 @@ export function setupSummary(scene: Pick<Scene, 'base_sec'>, st: Staging): strin
 }
 
 /** A new log entry from the scene as it is now. */
-export function newResult(scene: Scene, st: Staging, footer: string, verdict: RenderResult['verdict'], note: string, renderer: RenderResult['renderer'], now = new Date(), targetStyle = ''): RenderResult {
-  return { id: `${now.getTime()}-${(st.results?.length ?? 0) + 1}`, at: now.toISOString(), verdict, note: note.trim(), ...(renderer ? { renderer } : {}), setup: setupSummary(scene, st), prompt: referencePromptFor(scene, st, footer, targetStyle) };
+export function newResult(scene: Scene, st: Staging, footer: string, verdict: RenderResult['verdict'], note: string, renderer: RenderResult['renderer'], now = new Date(), targetStyle = '', naming: ImageNaming = DEFAULT_NAMING): RenderResult {
+  return { id: `${now.getTime()}-${(st.results?.length ?? 0) + 1}`, at: now.toISOString(), verdict, note: note.trim(), ...(renderer ? { renderer } : {}), setup: setupSummary(scene, st), prompt: referencePromptFor(scene, st, footer, targetStyle, naming) };
 }
 
 const MAX_LESSONS = 12;

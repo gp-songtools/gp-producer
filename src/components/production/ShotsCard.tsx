@@ -1,3 +1,4 @@
+import { DEFAULT_NAMING, type ImageNaming } from '../../lib/referencePrompt';
 import { useState } from 'react';
 import { useProjectStore } from '../../store/projectStore';
 import { useNavigate } from 'react-router-dom';
@@ -17,7 +18,8 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
   const patch = useProjectStore((s) => s.patch);
   const style = useProjectStore((s) => s.project?.targetStyle ?? '');
-  const shots = shotsFor(scenes, footer, style);
+  const naming: ImageNaming = useProjectStore((s) => s.project?.imageNaming) ?? DEFAULT_NAMING;
+  const shots = shotsFor(scenes, footer, style, naming);
   if (!shots.length) return null;
   const ready = shots.filter((s) => !s.missing.length).length;
   const block = shotsBlock(scenes) ?? '';
@@ -71,6 +73,21 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
         />
         <span className="mt-0.5 block text-neutral-500">Written once for the whole project. Each prompt's first paragraph then says the grey video is only a guide to the blocking, shapes and camera, to be rebuilt in this style. It also goes to Claude when it suggests a set, so each scene's look stays inside it. Say what the finish is (live action, 3D animation, cel animation, painterly), not lighting or lens words.</span>
       </label>
+      <fieldset className="mt-3 text-xs text-neutral-300">
+        <legend className="font-medium text-neutral-200">How the prompts point at your images</legend>
+        <label className="mt-1 flex items-start gap-2">
+          <input type="radio" name="image-naming" checked={naming === 'order'} onChange={() => patch({ imageNaming: 'order' })} className="mt-0.5" />
+          <span>
+            <span className="text-neutral-100">By attach order, no @</span>: "the second attached image is Dev". You attach the images in the order the scene panel lists, and paste the prompt as it is.
+          </span>
+        </label>
+        <label className="mt-1 flex items-start gap-2">
+          <input type="radio" name="image-naming" checked={naming === 'chips'} onChange={() => patch({ imageNaming: 'chips' })} className="mt-0.5" />
+          <span>
+            <span className="text-neutral-100">By @Name chips</span>: the first mention of each image is written @Name and the rest use the plain name. A pasted @Name is only text in Flow, so you turn each first mention into a chip by retyping the @ and choosing the image.
+          </span>
+        </label>
+      </fieldset>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void download()} disabled={ready === 0} className={btn}>Download shot prompts (.zip)</button>
         <span className="text-xs text-neutral-400">The prompt files for your reference-video extension, one per ready scene.</span>

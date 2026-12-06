@@ -88,6 +88,7 @@ const projectSchema = z.object({
   sceneLength: z.enum(['quick', 'balanced', 'long', 'auto']).optional(),
   referenceFooter: z.string().max(2000).optional(),
   targetStyle: z.string().max(1000).optional(),
+  imageNaming: z.enum(['order', 'chips']).optional(),
 });
 
 const runSchema = z.object({

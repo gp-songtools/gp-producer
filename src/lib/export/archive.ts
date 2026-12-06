@@ -57,6 +57,7 @@ export async function buildProjectArchive(i: ArchiveInput): Promise<ProjectArchi
       ...(i.project.sceneLength ? { sceneLength: i.project.sceneLength } : {}),
       ...(i.project.referenceFooter ? { referenceFooter: i.project.referenceFooter } : {}),
       ...(i.project.targetStyle ? { targetStyle: i.project.targetStyle } : {}),
+      ...(i.project.imageNaming ? { imageNaming: i.project.imageNaming } : {}),
     },
     anchors: [...i.anchors].sort((a, b) => a.order - b.order).map((a, order) => ({ ...stripAnchor(a), order, ...(a.useSheet ? { useSheet: true } : {}) })),
     scenes: scenes.map(({ projectId: _p, ...s }: Scene & { projectId?: string }) => (void _p, s)),

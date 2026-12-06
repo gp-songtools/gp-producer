@@ -4,7 +4,7 @@ import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
 import { downloadBlob } from '../../lib/download';
 import { shotFile } from '../../lib/export/shots';
 import { renderShotFor, shotsBlock } from '../../lib/export/shotsBlock';
-import { emptyStaging, figureWho, referencePromptFor, stagingMissing, stagingNotes, withSet } from '../../lib/referencePrompt';
+import { DEFAULT_NAMING, emptyStaging, figureWho, imageRefs, referencePromptFor, stagingMissing, stagingNotes, withSet, type ImageNaming } from '../../lib/referencePrompt';
 import { STANDARD_SET } from '../../lib/renderSet';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
@@ -78,7 +78,9 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
   const style = useProjectStore((s) => s.project?.targetStyle ?? '');
-  const prompt = referencePromptFor(scene, draft, footer, style);
+  const naming: ImageNaming = useProjectStore((s) => s.project?.imageNaming) ?? DEFAULT_NAMING;
+  const refs = imageRefs(draft);
+  const prompt = referencePromptFor(scene, draft, footer, style, naming);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
   const setCamera = (patch: Partial<StagingCameraRender>) => change({ ...draft, render: { ...noCamera, ...draft.render, ...patch } });
@@ -277,6 +279,12 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           <StepHeading n={3} where="In Google Flow" title="generate the scene" id={`blender-step3-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
             <li>In Flow, add <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> as a <strong className="font-medium text-neutral-100">reference video</strong> (Omni models). Add a character's anchor image too if you want their look: crop one view (the front view) from the character sheet, because a sheet with several views can make Flow draw several copies of the character.</li>
+            {refs.length > 0 && (
+              <li>
+                {naming === 'order' ? 'Attach the images in this order (the prompt refers to them as the first, second and so on; the grey video can go anywhere): ' : 'Attach the images, then in the prompt box turn the first mention of each name into a chip (retype the @ and pick the image): '}
+                {naming === 'order' ? refs.map((r, i) => `${i + 1}. ${r.name} (${r.label})`).join('; ') : refs.map((r) => `@${r.name} (${r.label})`).join('; ')}.
+              </li>
+            )}
             <li>Click <strong className="font-medium text-neutral-100">Copy prompt</strong> below and paste it into Flow's prompt box.</li>
             <li>Press Generate yourself, then check the clip and tick the checklist.</li>
           </ol>
@@ -286,7 +294,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           </p>
 
           <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />
-          <ResultLog scene={scene} draft={draft} footer={footer} style={style} onChange={change} />
+          <ResultLog scene={scene} draft={draft} footer={footer} style={style} naming={naming} onChange={change} />
         </div>
       )}
     </section>

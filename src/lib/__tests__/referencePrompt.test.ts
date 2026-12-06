@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Staging } from '../../types/blueprint';
 import { STANDARD_SET } from '../renderSet';
-import { emptyStaging, lensCues, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
+import { emptyStaging, imageRefs, lensCues, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
 
 const scene = { scene: 3, section: 'Verse 1', base_sec: 10, start_sec: 20, end_sec: 30 };
 const full: Staging = {
@@ -163,7 +163,8 @@ describe('the character called by its Flow name', () => {
   const st = (asset?: string): Staging => ({ ...emptyStaging(), enabled: true, characters: [{ who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul in a purple coat', motion: 'stays in one spot', asset }] });
   it('uses @Name, with or without the @ typed', () => {
     for (const a of ['Ghoul', '@Ghoul', ' @@Ghoul ']) {
-      expect(referencePromptFor(sc, st(a))).toContain('The tall figure by the right pillar is @Ghoul, a top-hatted ghoul in a purple coat, who stays in one spot.');
+      expect(referencePromptFor(sc, st(a), '', '', 'chips')).toContain('The attached character image is: @Ghoul is a top-hatted ghoul in a purple coat.');
+      expect(referencePromptFor(sc, st(a), '', '', 'chips')).toContain('The tall figure by the right pillar is Ghoul, a top-hatted ghoul in a purple coat, who stays in one spot.');
     }
   });
   it('is unchanged when no name is set', () => {
@@ -174,8 +175,8 @@ describe('the character called by its Flow name', () => {
 describe('a coloured stand-in with its Flow name', () => {
   it('is swapped out for @Name, keeping position and movement, with a colour-cast guard', () => {
     const st: Staging = { ...emptyStaging(), enabled: true, characters: [{ who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul in a purple coat', motion: 'stays in one spot', asset: 'Ghoul' }], layout: { objects: [], figures: [{ y: -1.8, span: 0, color: 'slate' }] } };
-    const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, st);
-    expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with @Ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video. The character stays in one spot.');
+    const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, st, '', '', 'chips');
+    expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with Ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video. The character stays in one spot.');
     expect(p).toContain('There is no slate colour cast anywhere in the scene.');
   });
 });
@@ -191,13 +192,13 @@ describe('two coloured stand-ins with their Flow names', () => {
     ],
     layout: { objects: [], figures: [{ y: -1.8, span: 0, color: 'slate' }, { y: -1.8, span: 0, color: 'ochre' }] },
   };
-  const p = referencePromptFor(sc, st);
+  const p = referencePromptFor(sc, st, '', '', 'chips');
   it('says what each attached character image is, by its name', () => {
     expect(p.split('\n\n')[0]).toContain('The attached character images are: @ghoul is a top-hatted ghoul in a purple coat; @Woman is a woman in a red parka.');
   });
   it('replaces each placeholder and writes one colour-cast line naming both colours', () => {
-    expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with @ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video.');
-    expect(p).toContain('Replace the solid ochre placeholder figure, the figure by the left pillar, with @Woman, a woman in a red parka, keeping its exact position and movement from the video.');
+    expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video.');
+    expect(p).toContain('Replace the solid ochre placeholder figure, the figure by the left pillar, with Woman, a woman in a red parka, keeping its exact position and movement from the video.');
     expect(p).toContain('There is no slate or ochre colour cast anywhere in the scene.');
     expect(p.match(/colour cast/g)).toHaveLength(1);
   });
@@ -219,18 +220,18 @@ describe('a scene image and prop images named in Flow', () => {
     layout: { objects: [{ name: 'the TV', becomes: 'an old CRT television showing the politician', shape: 'cube', loc: [0, 0, 1], scale: [1, 0.1, 1] }, { name: 'the lantern', becomes: 'a brass lantern', shape: 'sphere', loc: [1, 0, 1], scale: [0.2, 0.2, 0.2], asset: 'Lantern' }], figures: [{ y: 2.9, span: 0 }] },
   };
   it('says what the scene image is for, in the first paragraph, only when a name is typed', () => {
-    const p = referencePromptFor(sc, { ...base, sceneAsset: 'Room' });
+    const p = referencePromptFor(sc, { ...base, sceneAsset: 'Room' }, '', '', 'chips');
     expect(p.split('\n\n')[0]).toContain('The attached scene @Room shows the look of the place and anything on a screen in it');
-    expect(referencePromptFor(sc, base)).not.toContain('The attached scene');
+    expect(referencePromptFor(sc, base, '', '', 'chips')).not.toContain('The attached scene');
   });
   it('calls a prop by its name and leaves the rest in plain words', () => {
-    const p = referencePromptFor(sc, base);
+    const p = referencePromptFor(sc, base, '', '', 'chips');
     expect(p).toContain('the TV is an old CRT television showing the politician');
     expect(p).toContain('the lantern is @Lantern, a brass lantern');
     expect(p).not.toContain('the TV is @');
   });
   it('writes @Name once however it was typed', () => {
-    expect(referencePromptFor(sc, { ...base, sceneAsset: ' @@Room ' })).toContain('The attached scene @Room shows');
+    expect(referencePromptFor(sc, { ...base, sceneAsset: ' @@Room ' }, '', '', 'chips')).toContain('The attached scene @Room shows');
   });
   it('notes more than 6 named images in one scene', () => {
     const many: Staging = { ...base, sceneAsset: 'Room', characters: ['A', 'B', 'C', 'D', 'E'].map((n) => ({ who: `the ${n}`, becomes: n, motion: '', asset: n })) };
@@ -267,5 +268,40 @@ describe('project target style', () => {
     expect(referencePromptFor(sc, st, '')).not.toContain('rebuild everything');
   });
 });
+describe('pointing at the attached images', () => {
+  const sc = { scene: 8, base_sec: 9, section: 'x', start_sec: 0, end_sec: 9 };
+  const st: Staging = {
+    ...emptyStaging(),
+    enabled: true,
+    camera: 'a slow push-in',
+    sceneAsset: 'Room',
+    characters: [{ who: 'the man at the desk', becomes: 'Dev, a tired man in a green hoodie', motion: 'sits still', asset: 'Dev' }],
+    layout: { objects: [{ name: 'the lantern', becomes: 'a brass lantern', shape: 'sphere', loc: [1, 0, 1], scale: [0.2, 0.2, 0.2], asset: 'Lantern' }], figures: [{ y: 2.9, span: 0, color: 'slate' }] },
+  };
+  it('lists the images to attach: the scene image, then the characters, then the props', () => {
+    expect(imageRefs(st).map((r) => `${r.kind}:${r.name}`)).toEqual(['scene:Room', 'character:Dev', 'prop:Lantern']);
+    expect(imageRefs({ ...st, sceneAsset: '', characters: [] }).map((r) => r.name)).toEqual(['Lantern']);
+  });
+  it('by default says "the second attached image is Dev" with no @ anywhere', () => {
+    const p = referencePromptFor(sc, st);
+    expect(p).not.toContain('@');
+    const first = p.split('\n\n')[0];
+    expect(first).toContain('The first attached image is the scene, Room: it shows the look of the place and anything on a screen in it. Keep its lighting, colours and the person or picture on any screen exactly as in that image.');
+    expect(first).toContain('The second attached image is Dev, a tired man in a green hoodie.');
+    expect(first).not.toContain('Dev, Dev');
+    expect(first).toContain('The third attached image is Lantern, a brass lantern.');
+    expect(p).toContain('with Dev, a tired man in a green hoodie, keeping its exact position');
+    expect(p).not.toContain('Dev, Dev');
+  });
+  it('with chips writes @Name only on the first mention and the plain name after', () => {
+    const p = referencePromptFor(sc, st, '', '', 'chips');
+    expect(p.match(/@Room/g)).toHaveLength(1);
+    expect(p.match(/@Dev/g)).toHaveLength(1);
+    expect(p.match(/@Lantern/g)).toHaveLength(1);
+    expect(p.indexOf('@Dev')).toBeLessThan(p.indexOf('placeholder figure'));
+    expect(p.indexOf('@Lantern')).toBeGreaterThan(p.indexOf('All 1 object'));
+  });
+});
+
 
 

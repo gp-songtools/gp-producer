@@ -25,7 +25,7 @@ async function seed() {
   const p = await db.createProject('My Song');
   await db.putProject({
     ...p, runtimeSec: 50, lrcRaw: '[00:03.00] hello\n[00:14.00] (oh)', audioBrief: '# SINGING STOP TAGS\n[00:40.00] [ECHO]\n', treatment,
-    stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', targetStyle: 'stylised dark-fantasy live action',
+    stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', targetStyle: 'stylised dark-fantasy live action', imageNaming: 'chips',
     vision: { narrativeArc: 'arc', visualTone: '', mood: '', palette: '', aesthetic: '' },
   });
   const scenes = goodLedger();
@@ -54,7 +54,7 @@ describe('project archive: export then import', () => {
     expect((await db.getScenes(id)).every((s) => s.projectId === id)).toBe(true);
 
     const got = (await db.getProject(copy.id))!;
-    expect(got).toMatchObject({ runtimeSec: 50, treatment, stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', targetStyle: 'stylised dark-fantasy live action', audioBrief: before!.audioBrief });
+    expect(got).toMatchObject({ runtimeSec: 50, treatment, stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', targetStyle: 'stylised dark-fantasy live action', imageNaming: 'chips', audioBrief: before!.audioBrief });
     expect(got.lrcLines).toEqual([{ t: 3, text: 'hello' }, { t: 14, text: '(oh)' }]);
     expect(got.vision.narrativeArc).toBe('arc');
   });

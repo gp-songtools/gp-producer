@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 import type { Scene } from '../../types/blueprint';
 import { slugName } from '../download';
 import { buildFileTag } from '../ledger/fileTag';
-import { referencePromptFor, stagingMissing } from '../referencePrompt';
+import { DEFAULT_NAMING, referencePromptFor, stagingMissing, type ImageNaming } from '../referencePrompt';
 
 export interface Shot {
   /** The shot number is the scene number, so `shot3` is always scene 3 and renumbering never happens. */
@@ -19,7 +19,7 @@ export interface Shot {
 }
 
 /** Every scene that uses a Blender reference video, in scene order. */
-export function shotsFor(scenes: Scene[], footer = '', targetStyle = ''): Shot[] {
+export function shotsFor(scenes: Scene[], footer = '', targetStyle = '', naming: ImageNaming = DEFAULT_NAMING): Shot[] {
   return scenes
     .filter((s) => s.staging?.enabled)
     .sort((a, b) => a.scene - b.scene)
@@ -28,7 +28,7 @@ export function shotsFor(scenes: Scene[], footer = '', targetStyle = ''): Shot[]
       scene: s.scene,
       tag: buildFileTag(s).replace(/\.mp4$/, ''),
       seconds: s.base_sec,
-      prompt: referencePromptFor(s, s.staging!, footer, targetStyle),
+      prompt: referencePromptFor(s, s.staging!, footer, targetStyle, naming),
       missing: stagingMissing(s.staging!),
       lipSync: !!s.lip_sync,
     }));

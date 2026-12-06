@@ -140,6 +140,7 @@ Tips passed on by the tester from Gemini. None of these is a finding of this pro
 | Tip | Where it stands |
 |---|---|
 | Separate overlapping proxies by value or colour | Done for greys: `shade`, and the automatic spread (lib/greySpread.ts). A grey on the ghoul stopped the flip behind the gate in test 14; a shade on the cart is untested in Flow. Distinct *colours*: a `color` on the figure is built and untested (see test 15). |
+| Name a coloured proxy as a placeholder to replace, never "the red character", and use a muted colour if a saturated one tints the scene | The app's prompt now says "Replace the solid red placeholder figure, ..., with @Name, keeping its exact position and movement from the video" and adds "There is no red colour cast anywhere in the scene"; `slate` and `beige` are the muted options. Untested. |
 | Keep clips to 5 to 8 seconds | Google's recommendation for Flow, not a limit: 4, 10, 13 and 15 s references were all accepted by Omni. Veo is 8 s but refuses a reference video. Shorter clips may well be steadier; not compared. |
 | Single-axis, smooth camera moves | Already how every test was built (a locked camera, a push-in, an arc). |
 | Match focal length and aspect ratio to Flow | Read as: the Blender lens should agree with the lens the prompt names. The clay camera is 35 mm; the panel notes a prompt that names a different mm. Renders are 16:9. |

@@ -209,9 +209,11 @@ describe('a figure with a colour', () => {
     expect(b).not.toContain('shade=');
     expect(shotsBlock([scene(st(), 2)])).toContain('shade=0.2');
   });
-  it('names the stand-in by its colour in the prompt', () => {
+  it('swaps the coloured stand-in out in the prompt instead of calling it a red character', () => {
     const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, st('red'));
-    expect(p).toContain('The red figure, the tall figure by the right pillar, is a top-hatted ghoul');
+    expect(p).toContain('Replace the solid red placeholder figure, the tall figure by the right pillar, with a top-hatted ghoul, keeping its exact position and movement from the video.');
+    expect(p).toContain('There is no red colour cast anywhere in the scene.');
+    expect(p).not.toContain('The red figure');
   });
   it('notes a lens length in the text that differs from the camera', () => {
     const n = stagingNotes({ ...st(), look: '50mm lens, dark' }).join('\n');

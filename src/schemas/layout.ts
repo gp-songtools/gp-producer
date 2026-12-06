@@ -30,7 +30,7 @@ export const layoutFigureSchema = z.object({
   bodyHeight: n.min(0.5).max(3).optional(),
   hat: z.boolean().optional(),
   shade: n.min(0.05).max(0.95).optional(),
-  color: z.enum(['red', 'blue', 'green', 'orange', 'yellow', 'purple']).optional(),
+  color: z.enum(['red', 'blue', 'green', 'orange', 'yellow', 'purple', 'slate', 'beige']).optional(),
   rise: pair.optional(),
   nod: vec3.optional(),
 });

@@ -71,12 +71,16 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
     const motion = c.motion || (standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
     // A stand-in with its own colour is named by it, so the prompt says which shape in the video is the character.
     const colour = st.layout?.figures[i]?.color;
-    const who = colour && !c.who.toLowerCase().includes(colour) ? `the ${colour} figure, ${c.who},` : c.who;
     // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
     const asset = c.asset ? `@${c.asset.trim().replace(/^@+/, '').replace(/\s+/g, '')}` : '';
-    if (asset) parts.push(`${upper(who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
-    else if (c.becomes) parts.push(`${upper(who)} is ${c.becomes} who ${stop(motion)}`);
-    else parts.push(`${upper(who)} ${stop(motion)}`);
+    if (colour) {
+      // A coloured stand-in is swapped out, never described as a "red character": the colour must not become a look (advice to check; untested).
+      const into = asset ? `${asset}${c.becomes ? `, ${c.becomes}` : ''}` : c.becomes || 'the character';
+      parts.push(`Replace the solid ${colour} placeholder figure, ${c.who}, with ${into}, keeping its exact position and movement from the video. The character ${stop(motion)}`);
+      parts.push(`There is no ${colour} colour cast anywhere in the scene.`);
+    } else if (asset) parts.push(`${upper(c.who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
+    else if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
+    else parts.push(`${upper(c.who)} ${stop(motion)}`);
   });
 
   // Tests 7 to 9 all said this, and the crossing held. Written only when two figures really walk in opposite directions.

@@ -144,6 +144,8 @@ export interface StagingLayout {
   objects: LayoutObject[];
   /** One per entry of `characters`, same order. */
   figures: LayoutFigure[];
+  /** Spread greys automatically: things that overlap on the picture get different greys (lib/greySpread.ts). A shade set by hand always wins. */
+  autoShade?: boolean;
 }
 
 /** The camera in the render. Text, blank means the default. */

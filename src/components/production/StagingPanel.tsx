@@ -9,6 +9,7 @@ import { STANDARD_SET } from '../../lib/renderSet';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
 import CopyButton from '../ui/CopyButton';
+import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
 import SuggestSetPanel from './SuggestSetPanel';
@@ -71,6 +72,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
 
   const missing = stagingMissing(draft);
   const lay = draft.layout;
+  const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
   const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
   const prompt = referencePromptFor(scene, draft);
   // What the render will use, so a blank number box can show it as its placeholder.
@@ -145,7 +147,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                 <label key={i} className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-300">
                   <span className="w-56 shrink-0 text-neutral-100">Object {i + 1}: {o.name} <span className="text-neutral-500">({o.shape} at {o.loc.join(', ')})</span></span>
                   <input type="text" aria-label={`Object ${i + 1}: what ${o.name} becomes`} value={o.becomes} onChange={(e) => change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, becomes: e.target.value } : x)) } })} onBlur={commit} className={`${field} min-w-0 flex-1 basis-56`} />
-                  <input type="text" inputMode="decimal" aria-label={`Object ${i + 1}: shade`} defaultValue={o.shade ?? ''} placeholder="shade" title="Its own grey: 0 black, 1 white. Blank is 0.5." onBlur={(e) => {
+                  <input type="text" inputMode="decimal" aria-label={`Object ${i + 1}: shade`} defaultValue={o.shade ?? ''} placeholder={autoGrey?.objects[i] !== undefined ? String(autoGrey.objects[i]) : 'shade'} title="Its own grey: 0 black, 1 white. Blank is 0.5, or the grey chosen automatically." onBlur={(e) => {
                     const t = e.target.value.trim().replace(',', '.');
                     const v = t === '' ? undefined : Math.min(0.95, Math.max(0.05, Number(t)));
                     change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, shade: v !== undefined && Number.isFinite(v) ? v : undefined } : x)) } }, true);
@@ -153,6 +155,12 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                   <button type="button" aria-label={`Remove object ${i + 1}`} onClick={() => change({ ...draft, layout: { ...lay, objects: lay.objects.filter((_, j) => j !== i) } }, true)} className={small}>Remove</button>
                 </label>
               ))}
+              <label className="flex items-start gap-2 text-xs text-neutral-300">
+                <input type="checkbox" checked={!!lay.autoShade} onChange={(e) => change({ ...draft, layout: { ...lay, autoShade: e.target.checked } }, true)} className="mt-0.5" />
+                <span>
+                  Spread the greys automatically. Things that overlap on the picture get different greys (between 0.3 and 0.8, clear of the dark sky) so Flow can tell them apart. A shade you type in a box always wins; the number shown faintly in a box is the automatic one.
+                </span>
+              </label>
               <button type="button" onClick={() => change((({ layout: _l, ...rest }) => rest)(draft), true)} className={small}>Use the grey rooftop set instead</button>
             </fieldset>
           ) : (
@@ -187,7 +195,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                       const t = e.target.value.trim().replace(',', '.');
                       const v = t === '' ? undefined : Math.min(0.95, Math.max(0.05, Number(t)));
                       change({ ...draft, layout: { ...lay, figures: lay.figures.map((x, j) => (j === i ? { ...x, shade: v !== undefined && Number.isFinite(v) ? v : undefined } : x)) } }, true);
-                    }} placeholder="0.5" className={`${field} w-14`} />
+                    }} placeholder={autoGrey?.figures[i] !== undefined ? String(autoGrey.figures[i]) : '0.5'} className={`${field} w-14`} />
                   </label>
                 </p>
               ) : (

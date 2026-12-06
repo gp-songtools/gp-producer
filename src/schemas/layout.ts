@@ -42,4 +42,5 @@ export const layoutSchema = z.object({
   sky: n.min(0).max(1).optional(),
   objects: z.array(layoutObjectSchema).max(LAYOUT_LIMITS.objects),
   figures: z.array(layoutFigureSchema).max(LAYOUT_LIMITS.figures),
+  autoShade: z.boolean().optional(),
 });

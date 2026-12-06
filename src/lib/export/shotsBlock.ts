@@ -1,3 +1,4 @@
+import { spreadGreys } from '../greySpread';
 import type { LayoutCamera, LayoutFigure, LayoutObject, Scene, Staging, StagingCharacter, Vec3 } from '../../types/blueprint';
 
 /** What the render uses when a number is left blank. They are the settings that held up in the manual tests (docs/RENDER_PACK.md). */
@@ -103,6 +104,9 @@ export function renderShotFor(scene: Pick<Scene, 'scene' | 'base_sec'>, st: Stag
   const lay = st.layout;
   if (lay) {
     const named = st.characters.filter((c) => c.who.trim());
+    // Greys the app chose so that overlapping things are told apart; a shade set by hand is already in the layout and wins.
+    const auto = lay.autoShade ? spreadGreys(lay, scene.base_sec) : null;
+    const objects = lay.objects.map((o, i) => (o.shade === undefined && auto?.objects[i] !== undefined ? { ...o, shade: auto.objects[i] } : o));
     return {
       n: scene.scene,
       seconds: scene.base_sec,
@@ -110,10 +114,10 @@ export function renderShotFor(scene: Pick<Scene, 'scene' | 'base_sec'>, st: Stag
       radius: RENDER_DEFAULTS.distance,
       height: RENDER_DEFAULTS.height,
       lens: lay.lens ?? RENDER_DEFAULTS.lens,
-      figures: named.map((c, i) => (lay.figures[i] ? layoutFigure(lay.figures[i], i) : figureFor(c, i, scene.base_sec))),
+      figures: named.map((c, i) => (lay.figures[i] ? layoutFigure(auto?.figures[i] !== undefined && lay.figures[i].shade === undefined ? { ...lay.figures[i], shade: auto.figures[i] } : lay.figures[i], i) : figureFor(c, i, scene.base_sec))),
       camera: lay.camera,
       sky: lay.sky,
-      objects: lay.objects,
+      objects,
     };
   }
   return {

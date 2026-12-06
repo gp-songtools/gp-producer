@@ -19,6 +19,7 @@ export function buildStagingSystemPrompt(): string {
 - Shapes are cube, sphere, cylinder and cone. Every shape spans -1 to 1 before scale, so scale is HALF the size: a cube with scale (0.4, 0.4, 1.3) is 0.8 x 0.8 x 2.6 m. A cylinder's scale is (radius, radius, half-length) with its axis along z. A hill is a flattened sphere sunk into the ground (loc z 0). A wall, a floor or a gate leaf is a cube with one small scale. rot is degrees about x, y, z.
 - The ground is a flat grey plane at z 0. Everything sits on it, so an object's loc z is its half-height.
 - Use only what shows. Nothing may float: a sign or lamp needs a post (another object under it), or sits on the ground. Give each important object its own primitive and build a landmark from two or three (a cabin is a cube with a cone roof). Ten to twenty objects is typical; stop adding detail the camera will not resolve. Fog, light, textures, glows, ironwork and mood are NOT clay: they go in "look".
+- A low object lying on the ground (a cart, a rock, a track) is lit the same grey as the ground, so its top face vanishes into it and Flow may drop it (a cart vanished in a test). Give such an object shade 0.3.
 - Name every object so a prompt can point at it ("the left stone gate pillar"), singular and specific, and say what it becomes. Flow invents what an unnamed grey shape is (two undescribed boxes became plain roof vents).
 
 # The camera
@@ -30,6 +31,7 @@ export function buildStagingSystemPrompt(): string {
 - A figure is a grey body with a head and a nose that marks the front. Give one per person or creature the scene needs, and no extras.
 - Walkers: y is the lane, direction 1 walks left to right and -1 right to left, span is metres walked over the clip. About 1.2 m/s looks natural (a slower pace made figures wander). Two lanes must be at least 1.8 m apart, and a lane at least 2 m from any object. Let a walk run past the edge of the frame instead of stopping inside it.
 - Standing figures: span 0, x0 and y for the place, face as the (x, y) direction it looks (the camera is at negative y, so face (0, -1) looks at the camera).
+- A figure standing in front of a big flat object (a gate leaf, a wall) is grey on grey in the render and Flow can merge the two or put the figure behind it (it did in a test). Give such a figure shade 0.2 so it is clearly darker than the objects.
 - Extras: hat true for a top hat; rise (start, end seconds) to come up out of the ground; nod (start, end seconds, degrees) to tip the head forward and back, which reads as a bow or a tip of the hat.
 - Keep each figure's motion to walking or standing, with at most a rise or a nod. Asking a figure to wave, turn or look at another figure made Flow stop and turn it, and the path was lost. If the scene has bigger actions, keep the clay simple and say in notes that the action should be a separate clip.
 - bodyHeight is metres (people about 1.4 to 1.7 for a slim body).

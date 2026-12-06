@@ -134,3 +134,69 @@ describe('a scene with its own layout', () => {
     expect(p).not.toContain('cross');
   });
 });
+
+describe('a figure with its own shade', () => {
+  it('writes shade=, and leaves it out when not set', () => {
+    const lay = (shade?: number): Staging => on({ characters: [{ who: 'the ghoul', becomes: '', motion: '' }], layout: { objects: [], figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], shade }] } });
+    expect(shotsBlock([scene(lay(0.2), 2)])).toContain('face=(0, -1), span=0, shade=0.2');
+    expect(shotsBlock([scene(lay(), 2)])).not.toContain('shade');
+  });
+});
+
+describe('an object with its own shade', () => {
+  it('writes shade= on that object only', () => {
+    const st: Staging = on({ layout: { objects: [{ name: 'the cart', becomes: '', shape: 'cube', loc: [0, -2.5, 0.4], scale: [0.6, 0.9, 0.35], shade: 0.3 }, { name: 'the pillar', becomes: '', shape: 'cube', loc: [2, 0, 1], scale: [0.3, 0.3, 1] }], figures: [] } });
+    const b = shotsBlock([scene(st, 2)])!;
+    expect(b).toContain('scale=(0.6, 0.9, 0.35), shade=0.3),  # the cart');
+    expect(b).toContain('scale=(0.3, 0.3, 1)),  # the pillar');
+  });
+});
+
+describe('spreading greys automatically', () => {
+  const o = (name: string, loc: [number, number, number], scale: [number, number, number], shape: 'cube' | 'sphere' | 'cone' = 'cube', shade?: number) => ({ name, becomes: '', shape, loc, scale, shade });
+  const barker = (autoShade: boolean, extra: Partial<Staging['layout'] & object> = {}): Staging =>
+    on({
+      characters: [{ who: 'the ghoul', becomes: '', motion: '' }],
+      layout: {
+        autoShade,
+        camera: { start: [0, -9, 1.5], end: [0, -7, 1.5], target: [0, 10, 2.2], ease: true },
+        objects: [
+          o('left pillar', [-2.2, 0, 1.2], [0.25, 0.25, 1.2]),
+          o('right gate leaf', [1.1, 0, 1], [0.9, 0.05, 1]),
+          o('cart', [0, -2.5, 0.4], [0.6, 0.9, 0.35]),
+          o('far hill', [0, 22, 0], [12, 8, 3], 'sphere'),
+          o('far tree', [11, 20, 4], [1.4, 1.4, 4], 'cone'),
+        ],
+        figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], bodyHeight: 1.5, hat: true }],
+        ...extra,
+      },
+    });
+  const shades = (st: Staging) => renderShotFor({ scene: 2, base_sec: 13 }, st);
+  it('does nothing unless it is switched on', () => {
+    const s = shades(barker(false));
+    expect(s.objects!.every((x) => x.shade === undefined)).toBe(true);
+    expect(s.figures[0].shade).toBeUndefined();
+  });
+  it('gives the cart a grey that stands clear of the ground, and the ghoul one that stands clear of the gate leaf', () => {
+    const s = shades(barker(true));
+    const cart = s.objects!.find((x) => x.name === 'cart')!;
+    expect(cart.shade).toBeDefined();
+    expect(Math.abs(cart.shade! - 0.5)).toBeGreaterThanOrEqual(0.199);
+    const leaf = s.objects!.find((x) => x.name === 'right gate leaf')!;
+    const ghoul = s.figures[0];
+    expect(Math.abs((ghoul.shade ?? 0.5) - (leaf.shade ?? 0.5))).toBeGreaterThanOrEqual(0.199);
+  });
+  it('keeps every grey between 0.3 and 0.8, and keeps a shade set by hand', () => {
+    const st = barker(true);
+    st.layout!.objects[2].shade = 0.12;
+    const s = shades(st);
+    expect(s.objects![2].shade).toBe(0.12);
+    for (const x of [...s.objects!, ...s.figures]) if (x.shade !== undefined && x.shade !== 0.12) expect(x.shade).toBeGreaterThanOrEqual(0.3), expect(x.shade).toBeLessThanOrEqual(0.8);
+  });
+  it('writes the chosen shades into the block, and the block is valid Python', () => {
+    const b = shotsBlock([scene(barker(true), 2)])!;
+    expect(b).toMatch(/shade=0\.\d/);
+    const out = spawnSync('python3', ['-I', '-c', `${b}\nassert len(SHOTS[0]['objects']) == 5`], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+  });
+});

@@ -9,6 +9,7 @@ export function applySuggestion(st: Staging, s: StagingSuggestion): Staging {
     sky: s.sky,
     objects: s.objects.map((o) => ({ ...o })),
     figures: s.figures.map(({ who: _who, becomes: _b, motion: _m, ...geometry }) => geometry),
+    autoShade: true,
   };
   return {
     ...st,
@@ -72,10 +73,10 @@ const unit = (a: Vec3): Vec3 => {
 };
 const mix = (a: Vec3, b: Vec3, e: number): Vec3 => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
 
-/** Whether a point is inside the picture at time t of the camera move, with a small margin. */
-function inFrame(layout: StagingLayout, seconds: number, t: number, p: Vec3): boolean {
-  const c = layout.camera;
-  if (!c) return true; // an orbit around the set keeps everything near the middle
+/** A function that turns a point in the set into a place on the picture at time t of the camera move (or null behind the camera). x and y run from -1 to 1 across the picture. */
+export function projector(layout: StagingLayout, seconds: number, t: number): (p: Vec3) => { x: number; y: number; depth: number } | null {
+  // An orbit around the set has no path to follow: use a typical high camera looking at the middle.
+  const c = layout.camera ?? { start: [0, -16, 8] as Vec3, end: [0, -16, 8] as Vec3, target: [0, 0, 1] as Vec3 };
   const u = Math.min(1, Math.max(0, t / seconds));
   const e = c.ease ? smooth(u) : u;
   const pos = mix(c.start, c.end, e);
@@ -83,12 +84,20 @@ function inFrame(layout: StagingLayout, seconds: number, t: number, p: Vec3): bo
   const f = unit(sub(target, pos));
   const right = unit(cross(f, [0, 0, 1]));
   const up = cross(right, f);
-  const v = sub(p, pos);
-  const depth = dot(v, f);
-  if (depth < 0.5) return false;
   const lens = layout.lens ?? 35;
-  const margin = 0.95;
-  return Math.abs(dot(v, right) / depth) <= (SENSOR_W / 2 / lens) * margin && Math.abs(dot(v, up) / depth) <= (SENSOR_H / 2 / lens) * margin;
+  return (p) => {
+    const v = sub(p, pos);
+    const depth = dot(v, f);
+    if (depth < 0.5) return null;
+    return { x: dot(v, right) / depth / (SENSOR_W / 2 / lens), y: dot(v, up) / depth / (SENSOR_H / 2 / lens), depth };
+  };
+}
+
+/** Whether a point is inside the picture at time t of the camera move, with a small margin. */
+function inFrame(layout: StagingLayout, seconds: number, t: number, p: Vec3): boolean {
+  if (!layout.camera) return true; // an orbit around the set keeps everything near the middle
+  const q = projector(layout, seconds, t)(p);
+  return !!q && Math.abs(q.x) <= 0.95 && Math.abs(q.y) <= 0.95;
 }
 
 /** A standing figure must be seen when it acts: at the end of its rise and for the whole nod. Checked at its feet-up middle and its head. */

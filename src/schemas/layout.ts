@@ -18,6 +18,7 @@ export const layoutObjectSchema = z.object({
   loc: pos,
   scale: z.tuple([size, size, size]),
   rot: vec3.optional(),
+  shade: n.min(0.05).max(0.95).optional(),
 });
 
 export const layoutFigureSchema = z.object({
@@ -28,6 +29,7 @@ export const layoutFigureSchema = z.object({
   face: pair.optional(),
   bodyHeight: n.min(0.5).max(3).optional(),
   hat: z.boolean().optional(),
+  shade: n.min(0.05).max(0.95).optional(),
   rise: pair.optional(),
   nod: vec3.optional(),
 });
@@ -40,4 +42,5 @@ export const layoutSchema = z.object({
   sky: n.min(0).max(1).optional(),
   objects: z.array(layoutObjectSchema).max(LAYOUT_LIMITS.objects),
   figures: z.array(layoutFigureSchema).max(LAYOUT_LIMITS.figures),
+  autoShade: z.boolean().optional(),
 });

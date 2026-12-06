@@ -100,6 +100,8 @@ export interface LayoutObject {
   scale: Vec3;
   /** Degrees about x, y, z. */
   rot?: Vec3;
+  /** Its own grey, 0 (black) to 1 (white); the default is 0.5. For a low object whose top is the same grey as the ground. */
+  shade?: number;
 }
 
 /** Where and how one stand-in figure acts, for the figure at the same position in `Staging.characters`. */
@@ -115,6 +117,8 @@ export interface LayoutFigure {
   face?: [number, number];
   bodyHeight?: number;
   hat?: boolean;
+  /** Its own grey, 0 (black) to 1 (white); the objects are 0.5. Helps Flow tell it apart from an object it overlaps on screen. */
+  shade?: number;
   /** Seconds it takes to come up out of the ground: start and end. */
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */
@@ -140,6 +144,8 @@ export interface StagingLayout {
   objects: LayoutObject[];
   /** One per entry of `characters`, same order. */
   figures: LayoutFigure[];
+  /** Spread greys automatically: things that overlap on the picture get different greys (lib/greySpread.ts). A shade set by hand always wins. */
+  autoShade?: boolean;
 }
 
 /** The camera in the render. Text, blank means the default. */

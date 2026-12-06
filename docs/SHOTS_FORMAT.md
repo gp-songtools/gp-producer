@@ -23,7 +23,7 @@ dict(
 
 ## Objects
 
-`shape` is `cube`, `sphere`, `cylinder` or `cone`. Every shape spans -1 to 1 before `scale`, so `scale` is **half** the size: a cube with `scale=(0.4, 0.4, 1.3)` is 0.8 x 0.8 x 2.6 m, and a cylinder's scale is (radius, radius, half-length). `rot=(rx, ry, rz)` turns it about each axis. Large flat things are cubes with one small scale (a wall, a floor slab, a gate leaf). A hill is a flattened sphere sunk in the ground (`z=0`).
+`shape` is `cube`, `sphere`, `cylinder` or `cone`. Every shape spans -1 to 1 before `scale`, so `scale` is **half** the size: a cube with `scale=(0.4, 0.4, 1.3)` is 0.8 x 0.8 x 2.6 m, and a cylinder's scale is (radius, radius, half-length). `rot=(rx, ry, rz)` turns it about each axis. `shade=0.3` gives an object its own grey (0 black to 1 white; the default is 0.5), for a low object that is the same grey as the ground (in test 14 a cart whose top face matched the ground vanished at about 10 s; whether the shade prevents that is untested). Large flat things are cubes with one small scale (a wall, a floor slab, a gate leaf). A hill is a flattened sphere sunk in the ground (`z=0`).
 
 ## Figures
 
@@ -32,11 +32,15 @@ Grey stand-ins: a body cylinder, a head and a cone "nose" that marks the front. 
 - **Walking in a lane:** `y`, `direction` (1 left to right, -1 right to left), `span` (metres walked over the clip), optional `x0` (middle). About 1.2 m/s looks natural.
 - **Walking a path:** `path=[(x, y), (x, y), ...]` at an even pace, over `t=(start s, end s)` (default: the whole clip).
 - **Standing:** `span=0` with `x0` and `y`. `face=(dx, dy)` sets which way it looks; it also overrides the facing of a walker.
-- **Extras:** `hat=True` (top hat), `rise=(start s, end s)` to come up out of the ground (it is hidden below the ground plane until then), `nod=(start s, end s, degrees)` to tip the head forward and back.
+- **Extras:** `hat=True` (top hat), `rise=(start s, end s)` to come up out of the ground (it is hidden below the ground plane until then), `nod=(start s, end s, degrees)` to tip the head forward and back, `shade=0.2` for the figure's own grey (0 black to 1 white; the objects are 0.5) so it does not merge with an object it overlaps on screen. `shade` is an experiment: in test 12 the ghoul stood in front of a flat gate leaf in the same grey and Flow flipped him behind it.
+
+## Greys
+
+The clay is one grey (0.5) unless a shade is given. In the app, a scene's layout can switch on **Spread the greys automatically** (`lib/greySpread.ts`): objects and figures that overlap on the picture at a similar distance from the camera, checked at five moments of the clip, get greys between 0.3 and 0.8 that stand apart from their neighbours, and low objects lying on the ground get a grey that differs from the ground. A distant hill behind a gate is not compared with the gate. A `shade` set by hand always wins. The notebook only reads `shade`; the choosing happens in the app, so the block already carries the numbers. Untested in Flow: so far only a figure (test 14) and a cart (preview) have been given a shade by hand.
 
 ## Limits that came from testing
 
 - The sky is plain dark grey (`sky=0.2` by default; a shot can set another level from 0 to 1). Without a sky a low camera sees a black void above the horizon, and a sky as light as the objects makes them blend into it (seen in the first Barker preview). Keep it well away from the objects' grey.
 - Clay carries position and motion, not looks. Fog, light, ironwork, textures and glows come from the anchor image and the prompt.
 - Keep figure lanes about 2 m from objects, and keep figures from overlapping on screen (docs/RENDER_PACK.md, tests 6 to 10).
-- Keep a figure's motion to walking. Waving or looking at another figure made Flow stop and turn it (test 10). A rise and a nod have not been tried.
+- Keep a figure's motion to walking. Waving or looking at another figure made Flow stop and turn it (test 10). A rise worked in tests 11 to 14, with a small shift of the picture as the figure appears. A nod (head tip only, no hand) was read by Flow as taking the hat off and putting it on again; say in the prompt that the hat stays on and he touches the brim.

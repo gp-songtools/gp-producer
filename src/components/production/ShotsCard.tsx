@@ -45,12 +45,18 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void download()} disabled={ready === 0} className={btn}>Download shot prompts (.zip)</button>
-        <CopyButton text={block} label="Copy SHOTS block" ariaLabel="Copy SHOTS block for all scenes" />
-        <button type="button" onClick={() => downloadBlob(new Blob([notebookTemplate], { type: 'application/x-ipynb+json' }), 'render-shots.ipynb', projectId)} className={btn}>Download render notebook</button>
+        <span className="text-xs text-neutral-400">The prompt files for your reference-video extension, one per ready scene.</span>
       </div>
-      <p className="mt-2 text-xs text-neutral-400">
-        <strong className="font-medium text-neutral-200">All at once:</strong> download the notebook and open it in Colab, paste the SHOTS block over the list in its render cell, and run it. It renders every <code className="text-neutral-200">shotN.mp4</code> above. The prompt files go with the videos into your reference-video extension.
-      </p>
+      <details className="mt-3 rounded border border-neutral-800 p-2">
+        <summary className="cursor-pointer text-xs font-medium text-neutral-200">Optional: render all {shots.length} scene{shots.length === 1 ? '' : 's'} in one go</summary>
+        <p className="mt-2 text-xs text-neutral-400">
+          Skip this if you are doing one scene at a time: each scene's own panel has the same steps for just that scene. To do every scene together: download the notebook and open it in Colab, paste the SHOTS block for all scenes over the list in its render cell, and run it. It renders every <code className="text-neutral-200">shotN.mp4</code> listed above. The prompt files go with the videos into your reference-video extension.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <CopyButton text={block} label={`Copy SHOTS block (all ${shots.length})`} ariaLabel={`Copy SHOTS block for all ${shots.length} scenes`} />
+          <button type="button" onClick={() => downloadBlob(new Blob([notebookTemplate], { type: 'application/x-ipynb+json' }), 'render-shots.ipynb', projectId)} className={btn}>Download render notebook</button>
+        </div>
+      </details>
       {note && <p role="status" className="mt-2 break-words text-xs text-neutral-300">{note}</p>}
     </section>
   );

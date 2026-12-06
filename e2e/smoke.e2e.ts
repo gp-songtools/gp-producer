@@ -180,7 +180,9 @@ test.describe('the full path', () => {
     expect(notebook.suggestedFilename()).toBe('render-shots.ipynb');
     // The card at the top is for doing every scene at once, and jumps back to the scene's panel.
     const shotsCard = page.getByTestId('shots-card');
-    await expect(shotsCard.getByRole('button', { name: 'Copy SHOTS block for all scenes' })).toBeVisible();
+    await expect(shotsCard.getByRole('button', { name: /Copy SHOTS block for all \d+ scenes?/ }), 'the all-scenes buttons are tucked away until asked for').toBeHidden();
+    await shotsCard.getByText(/render all \d+ scenes? in one go/).click();
+    await expect(shotsCard.getByRole('button', { name: /Copy SHOTS block for all \d+ scenes?/ })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     await shotsCard.getByRole('button', { name: 'Go to scene 2' }).click();
     await expect(staging).toBeInViewport();

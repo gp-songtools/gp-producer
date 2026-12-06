@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
 import { downloadBlob } from '../../lib/download';
 import { buildShotsZip, shotFile, shotsFor } from '../../lib/export/shots';
+import { shotsBlock } from '../../lib/export/shotsBlock';
+import CopyButton from '../ui/CopyButton';
 import type { Scene } from '../../types/blueprint';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
@@ -11,6 +14,7 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
   const shots = shotsFor(scenes);
   if (!shots.length) return null;
   const ready = shots.filter((s) => !s.missing.length).length;
+  const block = shotsBlock(scenes) ?? '';
 
   const download = async () => {
     const zip = await buildShotsZip(shots, projectName);
@@ -36,7 +40,12 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void download()} disabled={ready === 0} className={btn}>Download shot prompts (.zip)</button>
+        <CopyButton text={block} label="Copy SHOTS block" ariaLabel="Copy SHOTS block for the render notebook" />
+        <button type="button" onClick={() => downloadBlob(new Blob([notebookTemplate], { type: 'application/x-ipynb+json' }), 'render-shots.ipynb', projectId)} className={btn}>Download render notebook</button>
       </div>
+      <p className="mt-2 text-xs text-neutral-400">
+        To render the clay videos in Google Colab: open the notebook there, paste the <strong className="font-medium text-neutral-200">SHOTS block</strong> over the list in its render cell, and run it. It makes every <code className="text-neutral-200">shotN.mp4</code> above in one go. The camera and walking numbers come from each scene's render numbers.
+      </p>
       {note && <p role="status" className="mt-2 break-words text-xs text-neutral-300">{note}</p>}
     </section>
   );

@@ -69,6 +69,30 @@ export interface StagingCharacter {
   becomes: string;
   /** How it moves, e.g. "walks left to right in a perfectly straight line, facing the way he walks". */
   motion: string;
+  /** Numbers for the Blender render of this stand-in. Text, so half-typed values survive; anything blank takes a default. */
+  render?: StagingFigureRender;
+}
+
+/** Where a stand-in figure walks in the render. All blank means the defaults (see lib/export/shotsBlock.ts). */
+export interface StagingFigureRender {
+  /** Lane: metres from the middle of the set towards the camera side, e.g. "-3.6". Keep lanes about 1.8 m apart. */
+  lane: string;
+  /** Which way it walks across the frame. */
+  direction: 'right' | 'left' | '';
+  /** Metres walked over the whole clip, e.g. "18". About 1.2 m/s looks natural. */
+  walk: string;
+  /** Height of the body in metres, e.g. "1.4". */
+  bodyHeight: string;
+}
+
+/** The camera in the render. Text, blank means the default. */
+export interface StagingCameraRender {
+  /** Degrees the camera travels around the set: 0 is locked off, 90 a quarter arc, 360 a full orbit. */
+  arc: string;
+  /** Distance from the middle of the set in metres. */
+  distance: string;
+  /** Constant height in metres. */
+  height: string;
 }
 
 /**
@@ -86,6 +110,8 @@ export interface Staging {
   characters: StagingCharacter[];
   /** The finished look: setting, materials, light. */
   look: string;
+  /** Numbers for the Blender render (camera arc, distance, height). Optional. */
+  render?: StagingCameraRender;
 }
 
 /** Scene as held by the app: blueprint fields plus client-side flags. */

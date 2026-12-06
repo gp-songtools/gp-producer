@@ -1,6 +1,6 @@
 # Render pack: a Blender baseline for a Flow scene
 
-Status: **first step built.** The Production tab has a per-scene **Blender reference video** panel (camera, objects and what each becomes, stand-in figures, look) that writes the reference-video prompt, and a **Blender reference shots** card that exports `shotN.txt` prompt files (shot number = scene number). While a scene uses a reference video, that prompt replaces its text prompt for sending. Not built: generating the Blender script for a scene (the render is still made by hand in Blender or Colab), checking framing, and attaching the video in Flow from the app. This document records what was learned in manual tests. Each statement is marked *tested* (seen working in a test render) or *untested*.
+Status: **first step built.** The Production tab has a per-scene **Blender reference video** panel (camera, objects and what each becomes, stand-in figures, look) that writes the reference-video prompt, and a **Blender reference shots** card that exports `shotN.txt` prompt files (shot number = scene number). While a scene uses a reference video, that prompt replaces its text prompt for sending. The same card copies a **SHOTS block** (camera and walking numbers per scene) for a Colab notebook template, `docs/templates/render-shots.ipynb`, which renders every shot in one run as `shotN.mp4`. Not built: running the render from the app, checking framing automatically, and attaching the video in Flow from the app. This document records what was learned in manual tests. Each statement is marked *tested* (seen working in a test render) or *untested*.
 
 ## The idea
 
@@ -121,4 +121,4 @@ Notes for sharing:
 
 ## Where the app would fit
 
-Per scene, the blueprint would add optional staging fields (camera, cast, props, interactions). The app would then produce the Blender script, the Flow prompt and the file name. Running the render in Colab and attaching the video in Flow stay outside the app.
+Per scene, the blueprint carries optional staging fields (camera, cast, props, and render numbers for the camera and each figure). The app produces the Flow prompt, the file name and a `SHOTS` block for the notebook template in `docs/templates/render-shots.ipynb`. Running the render in Colab and attaching the video in Flow stay outside the app. Defaults for the render numbers are the settings that held up in tests 7 to 9.

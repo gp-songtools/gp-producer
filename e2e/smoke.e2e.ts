@@ -165,6 +165,15 @@ test.describe('the full path', () => {
     await expect(staging.getByText(/Restyle this reference video\. Keep the camera movement.*the big box is a steel crate.*exactly \d+ seconds\. Name the video: 02_Verse1_12-28/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send to Flow: base prompt' }), 'the text prompt is not sent for a reference-video scene').toHaveCount(0);
     await expect(page.getByTestId('shots-card')).toContainText('shot2.mp4');
+    // Numbers for the render: a figure's lane and walk length reach the SHOTS block and the notebook is offered as a template.
+    await staging.getByRole('button', { name: 'Add figure' }).click();
+    await staging.getByLabel('Figure 1: how to tell it apart').fill('the tall figure');
+    await staging.getByLabel('Figure 1: lane in metres').fill('-4');
+    await staging.getByLabel('Figure 1: walk length in metres').fill('9');
+    await staging.getByLabel('Figure 1: lane in metres').blur();
+    await expect(page.getByRole('button', { name: 'Copy SHOTS block for the render notebook' })).toBeVisible();
+    const [notebook] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download render notebook' }).click()]);
+    expect(notebook.suggestedFilename()).toBe('render-shots.ipynb');
     const [shotsZip] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download shot prompts (.zip)' }).click()]);
     expect(shotsZip.suggestedFilename()).toMatch(/-shots\.zip$/);
     await expectAccessible(page, 'Production with a reference video');

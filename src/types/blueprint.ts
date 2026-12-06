@@ -119,6 +119,8 @@ export interface LayoutFigure {
   hat?: boolean;
   /** Its own grey, 0 (black) to 1 (white); the objects are 0.5. Helps Flow tell it apart from an object it overlaps on screen. */
   shade?: number;
+  /** A flat colour for the stand-in, so it cannot be confused with the grey set (an experiment; see lib/figureColors.ts). Wins over `shade`. */
+  color?: 'red' | 'blue' | 'green' | 'orange' | 'yellow' | 'purple';
   /** Seconds it takes to come up out of the ground: start and end. */
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */

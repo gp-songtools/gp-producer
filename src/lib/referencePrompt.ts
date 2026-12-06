@@ -69,8 +69,11 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
   charactersOf(st).forEach((c, i) => {
     const standing = figures[i] !== undefined && figures[i].span === 0;
     const motion = c.motion || (standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
-    if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
-    else parts.push(`${upper(c.who)} ${stop(motion)}`);
+    // A stand-in with its own colour is named by it, so the prompt says which shape in the video is the character.
+    const colour = st.layout?.figures[i]?.color;
+    const who = colour && !c.who.toLowerCase().includes(colour) ? `the ${colour} figure, ${c.who},` : c.who;
+    if (c.becomes) parts.push(`${upper(who)} is ${c.becomes} who ${stop(motion)}`);
+    else parts.push(`${upper(who)} ${stop(motion)}`);
   });
 
   // Tests 7 to 9 all said this, and the crossing held. Written only when two figures really walk in opposite directions.
@@ -116,6 +119,11 @@ export function stagingNotes(st: Staging): string[] {
   const bare = objectsOf(st).filter((o) => !o.becomes);
   if (bare.length) {
     out.push(`Not described yet: ${bare.map((o) => o.name).join('; ')}. Flow decides what an undescribed object becomes (in test 10 two boxes became plain roof vents), so say what each one is.`);
+  }
+  const mm = `${st.camera} ${st.angle} ${st.look}`.match(/\b(\d{2,3})\s?mm\b/i);
+  const lens = st.layout?.lens ?? 35;
+  if (mm && Number(mm[1]) !== lens) {
+    out.push(`The text says a ${mm[1]}mm lens but the grey render's camera is ${lens}mm. Keep the two the same, or Flow gets two different framings to follow.`);
   }
   const cues = lensCues(st);
   if (cues.length > 2) {

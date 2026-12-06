@@ -238,3 +238,19 @@ describe('a scene image and prop images named in Flow', () => {
     expect(stagingNotes(base).join('\n')).not.toContain('at most 6');
   });
 });
+
+describe('camera end point (test 22)', () => {
+  const scene = { base_sec: 9, start_sec: 52, end_sec: 61, section: 'Chorus 1B', scene: 8 } as never;
+  const mk = (camera?: { start: [number, number, number]; end: [number, number, number]; target: [number, number, number]; ease?: boolean }) =>
+    ({ ...emptyStaging(), enabled: true, camera: 'a hip-height push in toward the TV', look: 'x', layout: { objects: [], figures: [], camera } }) as Staging;
+  it('names the size of a straight move, its ease and where it must stop', () => {
+    const p = referencePromptFor(scene, mk({ start: [0.2, -3, 1], end: [0.1, -1, 1], target: [0, 1, 1], ease: true }));
+    expect(p).toContain('one move of only about 2 metres, easing in at the start and easing to a stop at the end');
+    expect(p).toContain('never gets closer than at the end of the reference video');
+    expect(p).toContain('does not keep moving after the reference ends');
+  });
+  it('says nothing extra for an orbit or a locked camera', () => {
+    expect(referencePromptFor(scene, mk())).not.toContain('never gets closer');
+  });
+});
+

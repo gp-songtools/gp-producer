@@ -1,4 +1,4 @@
-import type { Scene, Staging } from '../types/blueprint';
+import type { LayoutCamera, Scene, Staging } from '../types/blueprint';
 import { renderShotFor } from './export/shotsBlock';
 import { STANDARD_SET } from './renderSet';
 import { buildFileTag } from './ledger/fileTag';
@@ -50,6 +50,17 @@ export function stagingMissing(st: Staging): string[] {
 const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}` : xs[0]);
 
 /**
+ * What to say about a straight camera move so Flow stops where the clay stops. A bare "pushes in toward X" let Flow keep
+ * going until X filled the frame (tests 20 and 21); naming the size of the move, its ease and its end point fixed it (test 22).
+ */
+export const cameraEnd = (c: LayoutCamera): string => {
+  const metres = Math.hypot(c.end[0] - c.start[0], c.end[1] - c.start[1], c.end[2] - c.start[2]);
+  const size = metres < 0.2 ? 'a very small move' : `one move of only about ${metres < 10 ? Math.round(metres * 2) / 2 : Math.round(metres)} metres`;
+  const ease = c.ease ? ', easing in at the start and easing to a stop at the end' : '';
+  return `The camera makes ${size}${ease}. It never gets closer than at the end of the reference video, does not zoom in, and does not keep moving after the reference ends: the last frame shows what the reference's last frame shows.`;
+};
+
+/**
  * The prompt that goes with a Blender reference video: what to keep from the reference (camera, framing, height,
  * objects, characters' paths) and what to change (materials, light, setting), then the clip length and the file name.
  *
@@ -67,6 +78,8 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = ''):
   const intro: string[] = ['Restyle this reference video.'];
   const camera = one(st.camera);
   intro.push(camera ? `Keep the camera movement, speed and framing exactly as in the reference: ${stop(camera)}` : 'Keep the camera movement, speed and framing exactly as in the reference.');
+  const move = st.layout?.camera;
+  if (move) intro.push(cameraEnd(move));
   const angle = one(st.angle);
   if (angle) intro.push(`Hold the same camera height and angle as the reference throughout: ${stop(angle)}`);
 

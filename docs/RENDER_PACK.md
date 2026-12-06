@@ -149,6 +149,8 @@ Tips passed on by the tester from Gemini. None of these is a finding of this pro
 | Call the character with `@AssetName` | Flow supports it (tester). Not yet used in a test. |
 | Refine with one change at a time and "Keep everything else identical" | Not tried. Cost of an edit in Flow is unknown. |
 
-## Test 15 (planned)
+## Test 15
 
-Test 14 style run on the newer set, with the ghoul's greys failing again: he rose behind the gate, then a second ghoul appeared in front of it and tipped his hat while the first disappeared. Next: one distinct colour on the ghoul (`color`), nothing else changed, prompt naming the colour. If a coloured figure still doubles, the next control is a ghoul present from the first frame with no rise.
+The Barker gate again with the new set, and the ghoul called by his Flow name with an @ in the prompt (`@Ghoul`; the character image was attached as a named Ingredient). Whether the colour or the other clay changes were also used was not reported. The ghoul no longer appeared behind the gate. He briefly disappeared between about 8 and 10 s; the tester suspects the prompt's timing (the rise was said to end at 8.5 s and the hat tip to come at about 10 s, so nothing said he stays there in between). Cost not reported. Before this, with greys only, the ghoul rose behind the gate, a second ghoul appeared in front of it and tipped the hat while the first vanished.
+
+Next: say in the prompt that once he has risen he stays visible and in the same place until the end, and give the hat tip a window that matches the nod in the clay.

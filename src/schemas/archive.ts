@@ -43,6 +43,7 @@ const stagingSchema = z.object({
       becomes: z.string(),
       motion: z.string(),
       render: z.object({ lane: z.string(), direction: z.enum(['right', 'left', '']), walk: z.string(), bodyHeight: z.string() }).optional(),
+      asset: z.string().optional(),
     }),
   ),
   look: z.string(),

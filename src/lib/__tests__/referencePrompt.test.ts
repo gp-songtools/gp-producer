@@ -142,3 +142,16 @@ describe('stacked lens cues', () => {
     expect(lensCues({ camera: 'a slow push-in', angle: '', look: 'purples and blacks' })).toEqual([]);
   });
 });
+
+describe('the character called by its Flow name', () => {
+  const sc = { scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 };
+  const st = (asset?: string): Staging => ({ ...emptyStaging(), enabled: true, characters: [{ who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul in a purple coat', motion: 'stays in one spot', asset }] });
+  it('uses @Name, with or without the @ typed', () => {
+    for (const a of ['Ghoul', '@Ghoul', ' @@Ghoul ']) {
+      expect(referencePromptFor(sc, st(a))).toContain('The tall figure by the right pillar is @Ghoul, a top-hatted ghoul in a purple coat, who stays in one spot.');
+    }
+  });
+  it('is unchanged when no name is set', () => {
+    expect(referencePromptFor(sc, st())).toContain('The tall figure by the right pillar is a top-hatted ghoul in a purple coat who stays in one spot.');
+  });
+});

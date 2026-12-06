@@ -71,6 +71,8 @@ export interface StagingCharacter {
   motion: string;
   /** Numbers for the Blender render of this stand-in. Text, so half-typed values survive; anything blank takes a default. */
   render?: StagingFigureRender;
+  /** The name of this character's image in Flow (an Ingredient), e.g. "@Ghoul". When set, the prompt calls the character by it. */
+  asset?: string;
 }
 
 /** Where a stand-in figure walks in the render. All blank means the defaults (see lib/export/shotsBlock.ts). */

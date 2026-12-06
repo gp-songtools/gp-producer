@@ -30,7 +30,7 @@ const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 /** Every object of the set the render uses, with what each becomes (blank when not said yet): the scene's own layout, or else the grey set. */
 export const objectsOf = (st: Staging) =>
   st.layout ? st.layout.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes) })) : STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? '') }));
-const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion) })).filter((c) => c.who);
+const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion), asset: one(c.asset ?? '') })).filter((c) => c.who);
 
 /** What the prompt still needs before it is worth sending: the camera move and the look are the two parts every shot needs. */
 export function stagingMissing(st: Staging): string[] {
@@ -72,7 +72,10 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
     // A stand-in with its own colour is named by it, so the prompt says which shape in the video is the character.
     const colour = st.layout?.figures[i]?.color;
     const who = colour && !c.who.toLowerCase().includes(colour) ? `the ${colour} figure, ${c.who},` : c.who;
-    if (c.becomes) parts.push(`${upper(who)} is ${c.becomes} who ${stop(motion)}`);
+    // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
+    const asset = c.asset ? `@${c.asset.trim().replace(/^@+/, '').replace(/\s+/g, '')}` : '';
+    if (asset) parts.push(`${upper(who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
+    else if (c.becomes) parts.push(`${upper(who)} is ${c.becomes} who ${stop(motion)}`);
     else parts.push(`${upper(who)} ${stop(motion)}`);
   });
 

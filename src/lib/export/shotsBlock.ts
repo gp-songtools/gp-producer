@@ -1,4 +1,4 @@
-import type { Scene, Staging, StagingCharacter } from '../../types/blueprint';
+import type { LayoutCamera, LayoutFigure, LayoutObject, Scene, Staging, StagingCharacter, Vec3 } from '../../types/blueprint';
 
 /** What the render uses when a number is left blank. They are the settings that held up in the manual tests (docs/RENDER_PACK.md). */
 export const RENDER_DEFAULTS = {
@@ -24,6 +24,12 @@ export interface RenderFigure {
   /** 1 walks left to right across the frame, -1 right to left. */
   direction: 1 | -1;
   span: number;
+  /** The rest only come from a scene's own layout. */
+  x0?: number;
+  face?: [number, number];
+  hat?: boolean;
+  rise?: [number, number];
+  nod?: [number, number, number];
 }
 
 export interface RenderShot {
@@ -34,6 +40,10 @@ export interface RenderShot {
   height: number;
   lens: number;
   figures: RenderFigure[];
+  /** Only from a scene's own layout: a camera path instead of an orbit, the sky level and the set's objects. */
+  camera?: LayoutCamera;
+  sky?: number;
+  objects?: LayoutObject[];
 }
 
 const RANGE = {
@@ -72,9 +82,38 @@ function figureFor(c: StagingCharacter, i: number, seconds: number): RenderFigur
   };
 }
 
+/** A figure from the scene's own layout. Its body is built from the height the way the lane figures are. */
+function layoutFigure(f: LayoutFigure, i: number): RenderFigure {
+  const bodyH = f.bodyHeight ?? (i % 2 === 0 ? RENDER_DEFAULTS.bodyHeightTall : RENDER_DEFAULTS.bodyHeightShort);
+  const lean = RENDER_DEFAULTS.bodyHeightTall - bodyH;
+  const out: RenderFigure = { y: round(f.y), body_r: round(0.3 + lean * 0.2), body_h: round(bodyH), head_r: round(0.22 - lean * 0.05), direction: f.direction ?? 1, span: round(f.span, 1) };
+  if (f.x0 !== undefined) out.x0 = round(f.x0);
+  if (f.face) out.face = [round(f.face[0]), round(f.face[1])];
+  if (f.hat) out.hat = true;
+  if (f.rise) out.rise = [round(f.rise[0], 1), round(f.rise[1], 1)];
+  if (f.nod) out.nod = [round(f.nod[0], 1), round(f.nod[1], 1), round(f.nod[2], 1)];
+  return out;
+}
+
 /** The numbers the Colab notebook needs for one scene: camera, and where each stand-in walks. */
 export function renderShotFor(scene: Pick<Scene, 'scene' | 'base_sec'>, st: Staging): RenderShot {
   const r = st.render;
+  const lay = st.layout;
+  if (lay) {
+    const named = st.characters.filter((c) => c.who.trim());
+    return {
+      n: scene.scene,
+      seconds: scene.base_sec,
+      orbit_deg: 0,
+      radius: RENDER_DEFAULTS.distance,
+      height: RENDER_DEFAULTS.height,
+      lens: lay.lens ?? RENDER_DEFAULTS.lens,
+      figures: named.map((c, i) => (lay.figures[i] ? layoutFigure(lay.figures[i], i) : figureFor(c, i, scene.base_sec))),
+      camera: lay.camera,
+      sky: lay.sky,
+      objects: lay.objects,
+    };
+  }
   return {
     n: scene.scene,
     seconds: scene.base_sec,
@@ -89,21 +128,50 @@ export function renderShotFor(scene: Pick<Scene, 'scene' | 'base_sec'>, st: Stag
 /** Python prints whole numbers without a point, which is still a valid number there. */
 const py = (v: number) => String(v);
 
+/** A section name safe to put in a Python comment: one line of plain characters. */
+const comment = (s: string) => s.replace(/\s+/g, ' ').replace(/[^\x20-\x7E]/g, '').trim();
+
+const tup = (v: readonly number[]) => `(${v.map(py).join(', ')})`;
+
 function figureLine(f: RenderFigure): string {
-  return `dict(y=${py(f.y)}, body_r=${py(f.body_r)}, body_h=${py(f.body_h)}, head_r=${py(f.head_r)}, direction=${f.direction}, span=${py(f.span)})`;
+  const parts = [f.x0 !== undefined ? `x0=${py(f.x0)}` : '', `y=${py(f.y)}`, `body_r=${py(f.body_r)}`, `body_h=${py(f.body_h)}`, `head_r=${py(f.head_r)}`];
+  // A standing figure has no direction; it looks where `face` says.
+  if (!f.face) parts.push(`direction=${f.direction}`);
+  else parts.push(`face=${tup(f.face)}`);
+  parts.push(`span=${py(f.span)}`);
+  if (f.hat) parts.push('hat=True');
+  if (f.rise) parts.push(`rise=${tup(f.rise)}`);
+  if (f.nod) parts.push(`nod=${tup(f.nod)}`);
+  return `dict(${parts.filter(Boolean).join(', ')})`;
+}
+
+const cameraLine = (c: LayoutCamera) =>
+  `camera=dict(start=${tup(c.start)}, end=${tup(c.end)}, target=${tup(c.target)}${c.target_end ? `, target_end=${tup(c.target_end)}` : ''}${c.ease ? ', ease=True' : ''}),`;
+
+function objectLine(o: LayoutObject): string {
+  const name = comment(o.name);
+  return `dict(shape='${o.shape}', loc=${tup(o.loc as Vec3)}, scale=${tup(o.scale)}${o.rot ? `, rot=${tup(o.rot)}` : ''}),${name ? `  # ${name}` : ''}`;
 }
 
 function shotLines(s: RenderShot, label: string): string[] {
-  const head = `    dict(n=${s.n}, seconds=${s.seconds}, orbit_deg=${py(s.orbit_deg)}, radius=${py(s.radius)}, height=${py(s.height)}, lens=${s.lens},`;
+  const pad = '         ';
+  const out = [`    # scene ${s.n}${label ? `: ${label}` : ''}`];
+  if (s.camera) out.push(`    dict(n=${s.n}, seconds=${s.seconds}, lens=${s.lens},${s.sky !== undefined ? ` sky=${py(s.sky)},` : ''}`, `${pad}${cameraLine(s.camera)}`);
+  else out.push(`    dict(n=${s.n}, seconds=${s.seconds}, orbit_deg=${py(s.orbit_deg)}, radius=${py(s.radius)}, height=${py(s.height)}, lens=${s.lens},${s.sky !== undefined ? ` sky=${py(s.sky)},` : ''}`);
+  if (s.objects) {
+    if (!s.objects.length) out.push(`${pad}objects=[],`);
+    else {
+      out.push(`${pad}objects=[`);
+      s.objects.forEach((o) => out.push(`${pad}    ${objectLine(o)}`));
+      out.push(`${pad}],`);
+    }
+  }
   const figs = s.figures.map(figureLine);
-  const out = [`    # scene ${s.n}${label ? `: ${label}` : ''}`, head];
-  if (!figs.length) out.push('         figures=[]),');
-  else figs.forEach((f, i) => out.push(`${i === 0 ? '         figures=[' : '                  '}${f}${i === figs.length - 1 ? ']),' : ','}`));
+  if (!figs.length) out.push(`${pad}figures=[]),`);
+  else figs.forEach((f, i) => out.push(`${i === 0 ? `${pad}figures=[` : `${pad}         `}${f}${i === figs.length - 1 ? ']),' : ','}`));
   return out;
 }
 
-/** A section name safe to put in a Python comment: one line of plain characters. */
-const comment = (s: string) => s.replace(/\s+/g, ' ').replace(/[^\x20-\x7E]/g, '').trim();
 
 /**
  * The `SHOTS = [...]` block for the render notebook: one entry per scene that starts from a Blender reference video, in

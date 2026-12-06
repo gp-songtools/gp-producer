@@ -27,8 +27,9 @@ const bare = (s: string) => s.replace(/[.!?]+$/, '');
 const stop = (s: string) => `${bare(s)}.`;
 const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** Always every object of the grey set, with what each becomes (blank when not said yet). */
-const objectsOf = (st: Staging) => STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? '') }));
+/** Every object of the set the render uses, with what each becomes (blank when not said yet): the scene's own layout, or else the grey set. */
+export const objectsOf = (st: Staging) =>
+  st.layout ? st.layout.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes) })) : STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? '') }));
 const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion) })).filter((c) => c.who);
 
 /** What the prompt still needs before it is worth sending: the camera move and the look are the two parts every shot needs. */
@@ -63,9 +64,11 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
 
   // What a figure does when nothing else is said: walks across the frame the way its render numbers say, as straight as the tests that held.
   const figures = renderShotFor(scene, st).figures;
-  const directions = figures.map((f) => f.direction);
+  // A figure with no walk length stands where it is: it adds nothing to the crossing and its default motion is to stay put.
+  const directions = figures.filter((f) => f.span > 0).map((f) => f.direction);
   charactersOf(st).forEach((c, i) => {
-    const motion = c.motion || `walks ${directions[i] === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`;
+    const standing = figures[i] !== undefined && figures[i].span === 0;
+    const motion = c.motion || (standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
     if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
     else parts.push(`${upper(c.who)} ${stop(motion)}`);
   });

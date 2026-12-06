@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { anchorSchema, sceneSchema, treatmentSchema } from './blueprint';
+import { layoutSchema } from './layout';
 
 export const ARCHIVE_FORMAT = 'gp-producer-project';
 export const ARCHIVE_VERSION = 1;
@@ -46,6 +47,7 @@ const stagingSchema = z.object({
   ),
   look: z.string(),
   render: z.object({ arc: z.string(), distance: z.string(), height: z.string() }).optional(),
+  layout: layoutSchema.optional(),
 });
 
 const storedSceneSchema = sceneSchema.extend({

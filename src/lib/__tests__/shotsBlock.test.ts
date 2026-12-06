@@ -1,9 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { goodLedger } from '../ledger/__tests__/helpers';
 import { renderShotFor, shotsBlock } from '../export/shotsBlock';
-import { emptyStaging } from '../referencePrompt';
+import { emptyStaging, referencePromptFor } from '../referencePrompt';
 import { STANDARD_SET } from '../renderSet';
 import type { Scene, Staging } from '../../types/blueprint';
 
@@ -94,5 +95,42 @@ describe('the grey set', () => {
     const nums = (t: string) => t.split(',').map((x) => Number(x.trim()));
     const found = [...block.matchAll(/\("(cube|sphere)",\s*\(([^)]*)\),\s*\(([^)]*)\)\)/g)].map((m) => ({ shape: m[1], loc: nums(m[2]), scale: nums(m[3]) }));
     expect(found).toEqual(STANDARD_SET.map((o) => ({ shape: o.shape, loc: [...o.loc], scale: [...o.scale] })));
+  });
+});
+
+describe('a scene with its own layout', () => {
+  const gate: Staging = on({
+    camera: 'slow push-in',
+    characters: [{ who: 'the ghoul beside the gate', becomes: 'a top-hatted ghoul', motion: '' }],
+    layout: {
+      lens: 35,
+      camera: { start: [0, -11, 1.6], end: [0, -7.5, 1.6], target: [0, 0, 1.8] },
+      objects: [
+        { name: 'the stone gate pillars', becomes: 'stone pillars', shape: 'cube', loc: [-2.6, 0, 1.3], scale: [0.4, 0.4, 1.3] },
+        { name: 'the gate leaf', becomes: 'iron gate', shape: 'cube', loc: [2.01, 0.52, 1.1], scale: [0.55, 0.05, 1.1], rot: [0, 0, 70] },
+      ],
+      figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], bodyHeight: 1.5, hat: true, rise: [6, 8], nod: [9.5, 11.5, 25] }],
+    },
+  });
+  it('writes the camera path, objects and the figure behaviours instead of an orbit and lanes', () => {
+    const b = shotsBlock([scene(gate, 2)])!;
+    expect(b).toContain('camera=dict(start=(0, -11, 1.6), end=(0, -7.5, 1.6), target=(0, 0, 1.8)),');
+    expect(b).toContain("dict(shape='cube', loc=(-2.6, 0, 1.3), scale=(0.4, 0.4, 1.3)),  # the stone gate pillars");
+    expect(b).toContain('rot=(0, 0, 70)');
+    expect(b).toContain('face=(0, -1), span=0, hat=True, rise=(6, 8), nod=(9.5, 11.5, 25)');
+    expect(b).not.toContain('orbit_deg');
+    expect(b).not.toContain('direction=');
+  });
+  it('is valid Python of the shape the notebook reads', () => {
+    const b = shotsBlock([scene(gate, 2)])!;
+    const out = spawnSync('python3', ['-I', '-c', `import sys\n${b}\nassert SHOTS[0]['camera']['end'][1] == -7.5\nassert len(SHOTS[0]['objects']) == 2\nassert SHOTS[0]['figures'][0]['hat'] is True`], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    expect(out.status).toBe(0);
+  });
+  it('keeps the scene\'s objects in the prompt instead of the rooftop set', () => {
+    const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, gate);
+    expect(p).toContain('All 2 objects in the reference must remain in place: the stone gate pillars is stone pillars, and the gate leaf is iron gate.');
+    expect(p).toContain('stands in the same spot');
+    expect(p).not.toContain('cross');
   });
 });

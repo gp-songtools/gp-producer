@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, BlueprintError, isAbort } from '../lib/api/errors';
+import { lessonsFor } from '../lib/resultsLog';
 import { suggestStaging, type StagingResult } from '../lib/api/stagingFlow';
 import { useProjectStore } from '../store/projectStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -34,6 +35,7 @@ export function useStagingSuggestion(scene: Scene) {
             anchors: scene.anchor_ids.map((id) => anchors.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a).map((a) => ({ id: a.id, name: a.name, prompt: a.prompt })),
             scene,
             request,
+            lessons: lessonsFor(useProjectStore.getState().scenes, scene.scene),
             fix,
           },
         });

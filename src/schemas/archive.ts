@@ -50,6 +50,10 @@ const stagingSchema = z.object({
   sceneAsset: z.string().optional(),
   render: z.object({ arc: z.string(), distance: z.string(), height: z.string() }).optional(),
   layout: layoutSchema.optional(),
+  results: z
+    .array(z.object({ id: z.string(), at: z.string(), verdict: z.enum(['worked', 'partly', 'failed']), note: z.string(), renderer: z.enum(['cycles', 'workbench']).optional(), setup: z.string(), prompt: z.string() }))
+    .max(40)
+    .optional(),
 });
 
 const storedSceneSchema = sceneSchema.extend({

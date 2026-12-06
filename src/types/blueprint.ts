@@ -211,6 +211,24 @@ export interface Staging {
   render?: StagingCameraRender;
   /** The scene's own set. Optional; absent means the standard grey set. */
   layout?: StagingLayout;
+  /** What came out of Flow, as the user judged it, newest last. Fed back to Claude when it suggests a set (lib/resultsLog.ts). */
+  results?: RenderResult[];
+}
+
+/** One generation in Flow from this scene's reference video, and how it went. Written by the user; the setup and prompt are copied at the moment it is saved. */
+export interface RenderResult {
+  id: string;
+  /** ISO time it was saved. */
+  at: string;
+  verdict: 'worked' | 'partly' | 'failed';
+  /** What the user saw: what held, what drifted, what it cost. */
+  note: string;
+  /** Which renderer made the grey video. */
+  renderer?: 'cycles' | 'workbench';
+  /** A short plain description of the setup at that time (clip length, camera, objects, figures). */
+  setup: string;
+  /** The reference-video prompt that was used. */
+  prompt: string;
 }
 
 /** Scene as held by the app: blueprint fields plus client-side flags. */

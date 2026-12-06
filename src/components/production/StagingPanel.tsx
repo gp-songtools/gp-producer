@@ -13,6 +13,7 @@ import { FIGURE_COLOR_NAMES } from '../../lib/figureColors';
 import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
+import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
 
 const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
@@ -99,7 +100,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
       {draft.enabled && (
         <div className="mt-3 space-y-4">
           <p className="rounded bg-neutral-800/50 p-2 text-xs text-neutral-300">
-            Three steps, in this order. <strong className="font-semibold text-neutral-100">1</strong> describe the scene here, <strong className="font-semibold text-neutral-100">2</strong> render it in Google Colab, <strong className="font-semibold text-neutral-100">3</strong> generate it in Google Flow. This scene's files are <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> (the render) and <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code> (the prompt).
+            Four steps, in this order. <strong className="font-semibold text-neutral-100">1</strong> describe the scene here, <strong className="font-semibold text-neutral-100">2</strong> render it in Google Colab, <strong className="font-semibold text-neutral-100">3</strong> generate it in Google Flow, <strong className="font-semibold text-neutral-100">4</strong> record how it went. This scene's files are <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> (the render) and <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code> (the prompt).
           </p>
           <StepHeading n={1} where="In this app" title="describe the scene" id={`blender-step1-${scene.scene}`} />
           {scene.lip_sync && (
@@ -282,6 +283,9 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           <p className="text-xs text-neutral-400">
             This prompt replaces the text prompt for this scene. Flow generates from the reference video, so the app no longer sends the text prompt on its own for this scene (that would pay for the scene twice).
           </p>
+
+          <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />
+          <ResultLog scene={scene} draft={draft} footer={footer} onChange={change} />
         </div>
       )}
     </section>

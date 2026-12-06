@@ -298,6 +298,9 @@ The **Blender reference shots** card at the top of the Production tab lists ever
 
 Things this has not settled: how long a reference video Flow accepts (4, 10 and 15 seconds worked; longer wasn't tried), what a reference-video generation costs in credits (a 10-second clip cost 30 and a 15-second clip with an image reference cost 60; the estimates in this app are for text prompts), and how well more than two characters hold together (two figures crossing worked once their lanes were 1.8 m apart; at 1 m Flow lost one of them). A grey stand-in has no face, so this suits wide and moving shots better than close-ups of the singer; the app says so on a singing scene. See `docs/RENDER_PACK.md` in the repository for what was tried.
 
+
+**Step 4: record how it went.** After you have seen the clip, open the scene's **Step 4: record how it went**, choose **Worked**, **Partly** or **Failed**, say which renderer made the grey video (Cycles or Workbench) and write what you saw: what held, what drifted, flicker, colour tint, cost. **Save this result** keeps your note together with the setup and the prompt as they were at that moment, so you can compare tries on the same scene. The notes go to Claude the next time you ask it to suggest a set, for this scene or any other scene of the project (the most recent 12), as evidence: it repeats what worked, avoids what failed, and says so when a scene needs something none of your results cover. A note can be deleted at any time. Results are saved in the project and in its backup file.
+
 ### When a clip disappoints: revise the scene
 
 Click **Revise scene with Claude**. A panel opens.

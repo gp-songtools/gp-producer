@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Staging } from '../../types/blueprint';
 import { STANDARD_SET } from '../renderSet';
-import { emptyStaging, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
+import { emptyStaging, lensCues, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
 
 const scene = { scene: 3, section: 'Verse 1', base_sec: 10, start_sec: 20, end_sec: 30 };
 const full: Staging = {
@@ -127,5 +127,40 @@ describe('stagingNotes', () => {
   });
   it('is quiet for plain walking', () => {
     expect(stagingNotes(emptyStaging()).some((n) => n.startsWith('Figure'))).toBe(false);
+  });
+});
+
+describe('stacked lens cues', () => {
+  const base = { ...emptyStaging(), enabled: true, objects: STANDARD_SET.map((o) => ({ name: o.name, becomes: 'x' })) };
+  it('notes more than two camera or lens effects', () => {
+    const n = stagingNotes({ ...base, look: 'dark and whimsical, 35mm anamorphic feel with gentle halation and oval bokeh' }).join('\n');
+    expect(n).toContain('4 camera or lens effects');
+    expect(n).toContain('an anamorphic look');
+  });
+  it('says nothing for one or two', () => {
+    expect(stagingNotes({ ...base, look: 'dark and whimsical, 35mm lens with soft bokeh' }).filter((x) => x.includes('lens effects'))).toEqual([]);
+    expect(lensCues({ camera: 'a slow push-in', angle: '', look: 'purples and blacks' })).toEqual([]);
+  });
+});
+
+describe('the character called by its Flow name', () => {
+  const sc = { scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 };
+  const st = (asset?: string): Staging => ({ ...emptyStaging(), enabled: true, characters: [{ who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul in a purple coat', motion: 'stays in one spot', asset }] });
+  it('uses @Name, with or without the @ typed', () => {
+    for (const a of ['Ghoul', '@Ghoul', ' @@Ghoul ']) {
+      expect(referencePromptFor(sc, st(a))).toContain('The tall figure by the right pillar is @Ghoul, a top-hatted ghoul in a purple coat, who stays in one spot.');
+    }
+  });
+  it('is unchanged when no name is set', () => {
+    expect(referencePromptFor(sc, st())).toContain('The tall figure by the right pillar is a top-hatted ghoul in a purple coat who stays in one spot.');
+  });
+});
+
+describe('a coloured stand-in with its Flow name', () => {
+  it('is swapped out for @Name, keeping position and movement, with a colour-cast guard', () => {
+    const st: Staging = { ...emptyStaging(), enabled: true, characters: [{ who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul in a purple coat', motion: 'stays in one spot', asset: 'Ghoul' }], layout: { objects: [], figures: [{ y: -1.8, span: 0, color: 'slate' }] } };
+    const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, st);
+    expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with @Ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video. The character stays in one spot.');
+    expect(p).toContain('There is no slate colour cast anywhere in the scene.');
   });
 });

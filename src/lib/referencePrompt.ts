@@ -30,7 +30,7 @@ const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 /** Every object of the set the render uses, with what each becomes (blank when not said yet): the scene's own layout, or else the grey set. */
 export const objectsOf = (st: Staging) =>
   st.layout ? st.layout.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes) })) : STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? '') }));
-const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion) })).filter((c) => c.who);
+const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion), asset: one(c.asset ?? '') })).filter((c) => c.who);
 
 /** What the prompt still needs before it is worth sending: the camera move and the look are the two parts every shot needs. */
 export function stagingMissing(st: Staging): string[] {
@@ -69,7 +69,17 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
   charactersOf(st).forEach((c, i) => {
     const standing = figures[i] !== undefined && figures[i].span === 0;
     const motion = c.motion || (standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
-    if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
+    // A stand-in with its own colour is named by it, so the prompt says which shape in the video is the character.
+    const colour = st.layout?.figures[i]?.color;
+    // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
+    const asset = c.asset ? `@${c.asset.trim().replace(/^@+/, '').replace(/\s+/g, '')}` : '';
+    if (colour) {
+      // A coloured stand-in is swapped out, never described as a "red character": the colour must not become a look (advice to check; untested).
+      const into = asset ? `${asset}${c.becomes ? `, ${c.becomes}` : ''}` : c.becomes || 'the character';
+      parts.push(`Replace the solid ${colour} placeholder figure, ${c.who}, with ${into}, keeping its exact position and movement from the video. The character ${stop(motion)}`);
+      parts.push(`There is no ${colour} colour cast anywhere in the scene.`);
+    } else if (asset) parts.push(`${upper(c.who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
+    else if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
     else parts.push(`${upper(c.who)} ${stop(motion)}`);
   });
 
@@ -88,6 +98,24 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
 /** Words that ask a figure to do more than walk. In test 10 "waving at the man" made Flow stop the man and turn the pair towards each other. */
 const INTERACTION = /\b(wav(?:e|es|ed|ing)|talk\w*|speak\w*|greet\w*|hug\w*|embrac\w*|shak(?:e|es|ing) hands|look(?:s|ing)? (?:at|toward|towards)|stop(?:s|ped|ping)?|paus\w*|turn(?:s|ed|ing)? (?:to|toward|towards|around|back)|approach\w*|meet(?:s|ing)?|point(?:s|ing)?|gestur\w*|scan(?:s|ning)?|glanc\w*|gaz\w*|chas\w*|run(?:s|ning)?|danc\w*|jump\w*)\b/i;
 
+/** Words that name a camera or lens effect. Stacked in one prompt they are said to make Flow split the difference between them (advice from another assistant; the house on the hill changing focus in test 14 is the only hint from our own runs). */
+const LENS_CUES: [string, RegExp][] = [
+  ['an anamorphic look', /\banamorphic\b/i],
+  ['bokeh', /\bbokeh\b/i],
+  ['halation', /\bhalation\b/i],
+  ['a lens length', /\b\d{2,3}\s?mm\b/i],
+  ['a shallow depth of field', /\b(shallow depth of field|depth of field|rack focus|soft focus)\b/i],
+  ['a lens flare', /\blens flare\b/i],
+  ['a handheld feel', /\bhandheld\b/i],
+  ['a zoom', /\bzoom(?:s|ing)?\b/i],
+];
+
+/** The camera and lens effects named in the camera and look text. */
+export const lensCues = (st: Pick<Staging, 'camera' | 'angle' | 'look'>): string[] => {
+  const text = `${st.camera} ${st.angle} ${st.look}`;
+  return LENS_CUES.filter(([, re]) => re.test(text)).map(([name]) => name);
+};
+
 /**
  * Things worth fixing before spending credits. Not blocking: the prompt is still written.
  * - the grey set has more objects than are described (the ones left out got dropped or turned into something else in tests);
@@ -98,6 +126,15 @@ export function stagingNotes(st: Staging): string[] {
   const bare = objectsOf(st).filter((o) => !o.becomes);
   if (bare.length) {
     out.push(`Not described yet: ${bare.map((o) => o.name).join('; ')}. Flow decides what an undescribed object becomes (in test 10 two boxes became plain roof vents), so say what each one is.`);
+  }
+  const mm = `${st.camera} ${st.angle} ${st.look}`.match(/\b(\d{2,3})\s?mm\b/i);
+  const lens = st.layout?.lens ?? 35;
+  if (mm && Number(mm[1]) !== lens) {
+    out.push(`The text says a ${mm[1]}mm lens but the grey render's camera is ${lens}mm. Keep the two the same, or Flow gets two different framings to follow.`);
+  }
+  const cues = lensCues(st);
+  if (cues.length > 2) {
+    out.push(`The prompt asks for ${cues.length} camera or lens effects (${cues.join(', ')}). More than two may make Flow split the difference between them and soften or warp the shapes; keep one or two.`);
   }
   charactersOf(st).forEach((c, i) => {
     const hit = `${c.who} ${c.motion}`.match(INTERACTION);

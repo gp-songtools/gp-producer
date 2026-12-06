@@ -109,6 +109,7 @@ The length line matters: Flow otherwise generates the shortest clip.
 
 - 4 s, 10 s and 15 s references were accepted. Whether anything longer is accepted is unknown (third-party API docs suggest a frame limit of about 360 on one Omni model, which is 15 s at 24 fps).
 - The credit cost of generating from a reference video was 30 credits for a 10 s clip (test 6), 60 for 15 s with an anchor image (test 9) and 48 for 13 s with an anchor image and a character image (test 11). Each was seen once.
+- Other Flow models, as reported by the tester (not tried with a reference video): Veo 3.1 Lite 10 credits per generation, Veo 3.1 Fast 20, Veo 3.1 Quality 100. These are per generation, not per second, and Veo 3.1 renders 8 s clips only (the tester's report), so a 13 s scene like the Barker gate cannot use it. Tried with a reference video: Veo 3.1 Lite refused it with "Video-to-video restyling is not supported by your default model Veo 3.1 - Lite—video editing is only available on Omni models." The reference-video method needs an Omni model. The app's estimate (lib/flowCredits.ts) is for Omni 1.2 Flash, which is the model every test here used (13 s = 48 credits, as measured).
 - A lower-resolution reference (960 x 540, 16 samples) worked (tests 6 and 7). Whether Flow keeps that resolution is unknown.
 - The Flow to Agent bridge sends text only, so attaching the reference video is a manual step in Flow.
 - Stills cannot show smoothness or gait. The motion observations came from the tester.
@@ -131,3 +132,30 @@ Notes for sharing:
 ## Where the app would fit
 
 Per scene, the blueprint carries optional staging fields (camera, cast, props, and render numbers for the camera and each figure). The app produces the Flow prompt, the file name and a `SHOTS` block for the notebook template in `docs/templates/render-shots.ipynb`. Running the render in Colab and attaching the video in Flow stay outside the app. Defaults for the render numbers are the settings that held up in tests 7 to 9.
+
+## Advice from another assistant, checked against these tests
+
+Tips passed on by the tester from Gemini. None of these is a finding of this project; this is where each stands.
+
+| Tip | Where it stands |
+|---|---|
+| Separate overlapping proxies by value or colour | Done for greys: `shade`, and the automatic spread (lib/greySpread.ts). A grey on the ghoul stopped the flip behind the gate in test 14; a shade on the cart is untested in Flow. Distinct *colours*: a `color` on the figure is built and untested (see test 15). |
+| Name a coloured proxy as a placeholder to replace, never "the red character", and use a muted colour if a saturated one tints the scene | The app's prompt now says "Replace the solid red placeholder figure, ..., with @Name, keeping its exact position and movement from the video" and adds "There is no red colour cast anywhere in the scene"; `slate` and `beige` are the muted options. Untested. |
+| Keep clips to 5 to 8 seconds | Google's recommendation for Flow, not a limit: 4, 10, 13 and 15 s references were all accepted by Omni. Veo is 8 s but refuses a reference video. Shorter clips may well be steadier; not compared. |
+| Single-axis, smooth camera moves | Already how every test was built (a locked camera, a push-in, an arc). |
+| Match focal length and aspect ratio to Flow | Read as: the Blender lens should agree with the lens the prompt names. The clay camera is 35 mm; the panel notes a prompt that names a different mm. Renders are 16:9. |
+| A clean still alongside the video | Done: the middle frame is saved as `shotN_anchor.png` for this. |
+| Say what each proxy becomes; do not contradict the video | Done; the prompt names every object and the camera move. Contradictions with the clay (fences and open gates that the clay lacked) were the likely cause of problems in test 13. |
+| One or two camera or lens cues at most | Not tested. The panel now notes a prompt with more than two (anamorphic, bokeh, halation, a lens length, ...). The house on the hill changing focus in test 14 is the only hint. |
+| Call the character with `@AssetName` | Flow supports it (tester). Not yet used in a test. |
+| Refine with one change at a time and "Keep everything else identical" | Not tried. Cost of an edit in Flow is unknown. |
+
+## Test 15
+
+The Barker gate again with the new set, and the ghoul called by his Flow name with an @ in the prompt (`@Ghoul`; the character image was attached as a named Ingredient). Whether the colour or the other clay changes were also used was not reported. The ghoul no longer appeared behind the gate. He briefly disappeared between about 8 and 10 s; the tester suspects the prompt's timing (the rise was said to end at 8.5 s and the hat tip to come at about 10 s, so nothing said he stays there in between). Cost not reported. Before this, with greys only, the ghoul rose behind the gate, a second ghoul appeared in front of it and tipped the hat while the first vanished.
+
+After the prompt was changed (he stays visible and in the same spot once risen; the hat-tip window matches the nod), he no longer vanished, but the picture flickered and the whole scene was redrawn at about 8.10 s. Across tests 11 to 15 every run has a disturbance of the whole picture where the ghoul comes into view (a shift at about 7 s, a double exposure, a vanish at 7.12, a redraw at 8.10), while stand-ins that walked in from the edge of the frame in tests 7 to 9 caused none.
+
+Next (control): the ghoul standing from the first frame, with no rise, to see whether the rise is what disturbs the picture. If it is, the alternative is a ghoul who walks in from the frame edge.
+
+Earlier next step, now done: say in the prompt that once he has risen he stays visible and in the same place until the end, and give the hat tip a window that matches the nod in the clay.

@@ -9,6 +9,7 @@ import { STANDARD_SET } from '../../lib/renderSet';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
 import CopyButton from '../ui/CopyButton';
+import { FIGURE_COLOR_NAMES } from '../../lib/figureColors';
 import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
@@ -182,6 +183,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               <div className="flex flex-wrap items-center gap-1.5">
                 <input type="text" aria-label={`Figure ${i + 1}: how to tell it apart`} value={c.who} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, who: e.target.value } : x)) })} onBlur={commit} placeholder={figureWho(i)} className={`${field} min-w-0 flex-1 basis-40`} />
                 <input type="text" aria-label={`Figure ${i + 1}: what it becomes`} value={c.becomes} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, becomes: e.target.value } : x)) })} onBlur={commit} placeholder="a man in a long dark trench coat" className={`${field} min-w-0 flex-1 basis-40`} />
+                <input type="text" aria-label={`Figure ${i + 1}: its name in Flow`} value={c.asset ?? ''} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, asset: e.target.value } : x)) })} onBlur={commit} placeholder="@Ghoul (its name in Flow)" title="The name of the character's image in Flow. The prompt then calls the character by it." className={`${field} min-w-0 flex-1 basis-32`} />
                 <input type="text" aria-label={`Figure ${i + 1}: how it moves`} value={c.motion} onChange={(e) => change({ ...draft, characters: draft.characters.map((x, j) => (j === i ? { ...x, motion: e.target.value } : x)) })} onBlur={commit} placeholder={`walks ${effective.figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line (filled in for you if left blank)`} className={`${field} min-w-0 flex-[2] basis-56`} />
                 <button type="button" aria-label={`Remove figure ${i + 1}`} onClick={() => change({ ...draft, characters: draft.characters.filter((_, j) => j !== i), ...(lay ? { layout: { ...lay, figures: lay.figures.filter((_, j) => j !== i) } } : {}) }, true)} className={small}>Remove</button>
               </div>
@@ -189,6 +191,13 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                 <p className="text-xs text-neutral-400">
                   From the set: {lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
                   {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}.
+                  <label className="ml-2 inline-flex items-center gap-1">
+                    Colour
+                    <select aria-label={`Figure ${i + 1}: colour`} value={lay.figures[i].color ?? ''} onChange={(e) => change({ ...draft, layout: { ...lay, figures: lay.figures.map((x, j) => (j === i ? { ...x, color: (e.target.value || undefined) as typeof x.color } : x)) } }, true)} className={`${field} w-24`}>
+                      <option value="">grey</option>
+                      {FIGURE_COLOR_NAMES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </label>
                   <label className="ml-2 inline-flex items-center gap-1">
                     Shade (0 black, 1 white)
                     <input type="text" inputMode="decimal" aria-label={`Figure ${i + 1}: shade`} defaultValue={lay.figures[i].shade ?? ''} onBlur={(e) => {

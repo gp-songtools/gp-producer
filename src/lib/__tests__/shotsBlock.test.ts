@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { goodLedger } from '../ledger/__tests__/helpers';
 import { renderShotFor, shotsBlock } from '../export/shotsBlock';
-import { emptyStaging, referencePromptFor } from '../referencePrompt';
+import { emptyStaging, referencePromptFor, stagingNotes } from '../referencePrompt';
 import { STANDARD_SET } from '../renderSet';
 import type { Scene, Staging } from '../../types/blueprint';
 
@@ -198,5 +198,26 @@ describe('spreading greys automatically', () => {
     expect(b).toMatch(/shade=0\.\d/);
     const out = spawnSync('python3', ['-I', '-c', `${b}\nassert len(SHOTS[0]['objects']) == 5`], { encoding: 'utf8' });
     expect(out.stderr).toBe('');
+  });
+});
+
+describe('a figure with a colour', () => {
+  const st = (color?: 'red' | 'blue'): Staging => on({ characters: [{ who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul', motion: '' }], layout: { objects: [], figures: [{ x0: 1.7, y: -1.8, span: 0, face: [0, -1], shade: 0.2, color }] } });
+  it('writes color= (which wins over shade) for the notebook', () => {
+    const b = shotsBlock([scene(st('red'), 2)])!;
+    expect(b).toContain('color=(0.8, 0.1, 0.1)');
+    expect(b).not.toContain('shade=');
+    expect(shotsBlock([scene(st(), 2)])).toContain('shade=0.2');
+  });
+  it('swaps the coloured stand-in out in the prompt instead of calling it a red character', () => {
+    const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, st('red'));
+    expect(p).toContain('Replace the solid red placeholder figure, the tall figure by the right pillar, with a top-hatted ghoul, keeping its exact position and movement from the video.');
+    expect(p).toContain('There is no red colour cast anywhere in the scene.');
+    expect(p).not.toContain('The red figure');
+  });
+  it('notes a lens length in the text that differs from the camera', () => {
+    const n = stagingNotes({ ...st(), look: '50mm lens, dark' }).join('\n');
+    expect(n).toContain('50mm lens but the grey render\'s camera is 35mm');
+    expect(stagingNotes({ ...st(), look: '35mm lens' }).join('\n')).not.toContain('grey render\'s camera');
   });
 });

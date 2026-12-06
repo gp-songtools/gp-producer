@@ -71,6 +71,8 @@ export interface StagingCharacter {
   motion: string;
   /** Numbers for the Blender render of this stand-in. Text, so half-typed values survive; anything blank takes a default. */
   render?: StagingFigureRender;
+  /** The name of this character's image in Flow (an Ingredient), e.g. "@Ghoul". When set, the prompt calls the character by it. */
+  asset?: string;
 }
 
 /** Where a stand-in figure walks in the render. All blank means the defaults (see lib/export/shotsBlock.ts). */
@@ -119,6 +121,8 @@ export interface LayoutFigure {
   hat?: boolean;
   /** Its own grey, 0 (black) to 1 (white); the objects are 0.5. Helps Flow tell it apart from an object it overlaps on screen. */
   shade?: number;
+  /** A flat colour for the stand-in, so it cannot be confused with the grey set (an experiment; see lib/figureColors.ts). Wins over `shade`. */
+  color?: 'red' | 'blue' | 'green' | 'orange' | 'yellow' | 'purple' | 'slate' | 'beige';
   /** Seconds it takes to come up out of the ground: start and end. */
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */

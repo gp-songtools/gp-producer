@@ -1,4 +1,5 @@
 import type { Scene, Staging } from '../types/blueprint';
+import { renderShotFor, STANDARD_OBJECT_COUNT } from './export/shotsBlock';
 import { buildFileTag } from './ledger/fileTag';
 
 type Promptable = Pick<Scene, 'base_sec' | 'start_sec' | 'end_sec' | 'section' | 'scene'>;
@@ -52,11 +53,38 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
     else parts.push(`${upper(stop(c.who))}`);
   }
 
+  // Tests 7 to 9 all said this, and the crossing held. Written only when two figures really walk in opposite directions.
+  const directions = renderShotFor(scene, st).figures.map((f) => f.direction);
+  if (directions.includes(1) && directions.includes(-1)) {
+    parts.push(`${directions.length === 2 ? 'The two figures cross' : 'The figures cross'} paths near the middle of the clip, pass each other without touching, and stay ${directions.length === 2 ? 'two separate people' : 'separate people'}.`);
+  }
+
   const look = one(st.look);
   if (look) parts.push(`Look: ${stop(look)}`);
   parts.push(`Clip length: exactly ${scene.base_sec} seconds.`);
   parts.push(`Name the video: ${buildFileTag(scene).replace(/\.mp4$/, '')}`);
   return parts.join(' ');
+}
+
+/** Words that ask a figure to do more than walk. In test 10 "waving at the man" made Flow stop the man and turn the pair towards each other. */
+const INTERACTION = /\b(wav(?:e|es|ed|ing)|talk\w*|speak\w*|greet\w*|hug\w*|embrac\w*|shak(?:e|es|ing) hands|look(?:s|ing)? (?:at|toward|towards)|stop(?:s|ped|ping)?|paus\w*|turn(?:s|ed|ing)? (?:to|toward|towards|around|back)|approach\w*|meet(?:s|ing)?|point(?:s|ing)?|gestur\w*|scan(?:s|ning)?|glanc\w*|gaz\w*|chas\w*|run(?:s|ning)?|danc\w*|jump\w*)\b/i;
+
+/**
+ * Things worth fixing before spending credits. Not blocking: the prompt is still written.
+ * - the grey set has more objects than are described (the ones left out got dropped or turned into something else in tests);
+ * - a figure is asked to do more than walk (Flow stopped and turned the figures towards each other).
+ */
+export function stagingNotes(st: Staging): string[] {
+  const out: string[] = [];
+  const listed = objectsOf(st).length;
+  if (listed < STANDARD_OBJECT_COUNT) {
+    out.push(`The grey set has ${STANDARD_OBJECT_COUNT} objects (a large box, a tall box, a low box and a sphere) and only ${listed} ${listed === 1 ? 'is' : 'are'} described. The others can be dropped or turn into something you did not choose: add a row for each.`);
+  }
+  charactersOf(st).forEach((c, i) => {
+    const hit = `${c.who} ${c.motion}`.match(INTERACTION);
+    if (hit) out.push(`Figure ${i + 1}: "${hit[0]}" can make Flow stop or turn the figure towards the other one, and the straight path is lost. Keep the motion to walking, and film any action as a separate clip.`);
+  });
+  return out;
 }
 
 /** The prompt, or null when this scene doesn't use a reference video. */

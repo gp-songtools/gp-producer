@@ -277,6 +277,8 @@ On a scene, tick **This scene starts from a Blender reference video** (under the
 
 The app writes one plain paragraph from these, with the exact clip length and the file name at the end, and shows it in Step 3 under **Reference-video prompt**. **Copy prompt** copies it.
 
+The panel shows amber notes under Step 1 when something is likely to go wrong: fewer objects described than the grey set has (it has four), or a figure asked to do more than walk, such as waving at the other figure. In testing, a prompt that had one figure wave at the other made Flow stop them and turn them towards each other. When two figures walk in opposite directions, the prompt also says they cross paths, pass without touching and stay separate people, as in the tests that worked.
+
 **Step 2: render it in Google Colab.** The first time, click **Download render notebook**, open it in Colab (File, Upload notebook) and run its first cell once. Every time: click **Copy SHOTS block**, paste it over the `SHOTS` list in the render cell, choose a GPU runtime and run the cell. It shows the scene's middle frame first; if heads are cut off or figures overlap, press Stop and change the numbers. Otherwise let it finish: `shotN.mp4` is saved in your Drive under `BlenderRenders/shots`. Download it.
 
 **Step 3: generate it in Google Flow.** Add `shotN.mp4` as a reference video (Omni models), and a character's anchor image too if you want their look. Click **Copy prompt**, paste it into Flow's prompt box, press Generate yourself, check the clip and tick the checklist.

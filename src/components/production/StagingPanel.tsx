@@ -4,7 +4,7 @@ import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
 import { downloadBlob } from '../../lib/download';
 import { shotFile } from '../../lib/export/shots';
 import { renderShotFor, shotsBlock } from '../../lib/export/shotsBlock';
-import { emptyStaging, referencePromptFor, stagingMissing } from '../../lib/referencePrompt';
+import { emptyStaging, referencePromptFor, stagingMissing, stagingNotes } from '../../lib/referencePrompt';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
 import CopyButton from '../ui/CopyButton';
@@ -68,6 +68,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   };
 
   const missing = stagingMissing(draft);
+  const notes = stagingNotes(draft);
   const prompt = referencePromptFor(scene, draft);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
@@ -185,6 +186,12 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               Still needed before this scene's prompt file is exported: {missing.join(' and ')}.
             </p>
           )}
+
+          {notes.map((n) => (
+            <p key={n} role="note" className="rounded border border-amber-700/60 bg-amber-950/20 p-2 text-xs text-amber-200">
+              {n}
+            </p>
+          ))}
 
           <StepHeading n={2} where="In Google Colab" title="render the grey video" id={`blender-step2-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">

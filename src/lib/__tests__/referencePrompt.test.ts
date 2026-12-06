@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Staging } from '../../types/blueprint';
-import { emptyStaging, referencePromptFor, referencePromptIfOn, stagingMissing } from '../referencePrompt';
+import { emptyStaging, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes } from '../referencePrompt';
 
 const scene = { scene: 3, section: 'Verse 1', base_sec: 10, start_sec: 20, end_sec: 30 };
 const full: Staging = {
@@ -72,5 +72,42 @@ describe('referencePromptIfOn', () => {
     expect(referencePromptIfOn({ ...scene })).toBeNull();
     expect(referencePromptIfOn({ ...scene, staging: { ...full, enabled: false } })).toBeNull();
     expect(referencePromptIfOn({ ...scene, staging: full })).toContain('Restyle this reference video.');
+  });
+});
+
+describe('the crossing sentence', () => {
+  const two = (a: 'right' | 'left' | '', b: 'right' | 'left' | ''): Staging => ({
+    ...full,
+    characters: [
+      { who: 'the tall figure', becomes: 'a man', motion: 'walks', render: { lane: '', direction: a, walk: '', bodyHeight: '' } },
+      { who: 'the short figure', becomes: 'a woman', motion: 'walks', render: { lane: '', direction: b, walk: '', bodyHeight: '' } },
+    ],
+  });
+  it('is written when two figures walk in opposite directions', () => {
+    expect(referencePromptFor(scene, two('', ''))).toContain('The two figures cross paths near the middle of the clip, pass each other without touching, and stay two separate people.');
+    expect(referencePromptFor(scene, two('right', 'left'))).toContain('pass each other without touching');
+  });
+  it('is left out when they walk the same way, or there is one figure', () => {
+    expect(referencePromptFor(scene, two('right', 'right'))).not.toContain('cross paths');
+    expect(referencePromptFor(scene, full)).not.toContain('cross paths');
+  });
+});
+
+describe('stagingNotes', () => {
+  it('warns when the grey set has more objects than are described', () => {
+    const [note] = stagingNotes(full);
+    expect(note).toContain('has 4 objects');
+    expect(note).toContain('only 3 are described');
+    expect(stagingNotes({ ...full, objects: [...full.objects, { name: 'the low box', becomes: 'a vent' }] })).toEqual([]);
+  });
+  it('warns when a figure is asked to do more than walk', () => {
+    const four = [...full.objects, { name: 'the low box', becomes: 'a vent' }];
+    const notes = stagingNotes({ ...full, objects: four, characters: [{ who: 'the short figure approaching from the right', becomes: 'a woman', motion: 'walks right to left, waving at the man' }] });
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain('Figure 1: "approaching"');
+    expect(stagingNotes({ ...full, objects: four, characters: [{ who: 'the man', becomes: 'x', motion: 'scanning the horizon as he walks' }] })[0]).toContain('"scanning"');
+  });
+  it('is quiet for plain walking', () => {
+    expect(stagingNotes({ ...full, objects: [...full.objects, { name: 'a', becomes: 'b' }] })).toEqual([]);
   });
 });

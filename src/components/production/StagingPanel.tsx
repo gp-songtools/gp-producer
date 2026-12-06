@@ -205,7 +205,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
 
           <StepHeading n={3} where="In Google Flow" title="generate the scene" id={`blender-step3-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
-            <li>In Flow, add <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> as a <strong className="font-medium text-neutral-100">reference video</strong> (Omni models). Add a character's anchor image too if you want their look.</li>
+            <li>In Flow, add <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> as a <strong className="font-medium text-neutral-100">reference video</strong> (Omni models). Add a character's anchor image too if you want their look: crop one view (the front view) from the character sheet, because a sheet with several views can make Flow draw several copies of the character.</li>
             <li>Click <strong className="font-medium text-neutral-100">Copy prompt</strong> below and paste it into Flow's prompt box.</li>
             <li>Press Generate yourself, then check the clip and tick the checklist.</li>
           </ol>

@@ -281,7 +281,7 @@ The panel shows amber notes under Step 1 when something is likely to go wrong: a
 
 **Step 2: render it in Google Colab.** The first time, click **Download render notebook**, open it in Colab (File, Upload notebook) and run its first cell once. Every time: click **Copy SHOTS block**, paste it over the `SHOTS` list in the render cell, choose a GPU runtime and run the cell. It shows the scene's middle frame first; if heads are cut off or figures overlap, press Stop and change the numbers. Otherwise let it finish: `shotN.mp4` is saved in your Drive under `BlenderRenders/shots`. Download it.
 
-**Step 3: generate it in Google Flow.** Add `shotN.mp4` as a reference video (Omni models), and a character's anchor image too if you want their look. Click **Copy prompt**, paste it into Flow's prompt box, press Generate yourself, check the clip and tick the checklist.
+**Step 3: generate it in Google Flow.** Add `shotN.mp4` as a reference video (Omni models), and a character's anchor image too if you want their look (crop one view, such as the front view, out of the character sheet: a sheet with several views of the character can make Flow draw several copies of them). Click **Copy prompt**, paste it into Flow's prompt box, press Generate yourself, check the clip and tick the checklist.
 
 **This prompt replaces the scene's text prompt.** Flow generates from the reference video, so while the box is ticked, *Send to Flow* is not offered for that scene and the send-all card skips it. Sending both would pay for the scene twice. Untick the box to go back to the text prompt. Your entries are kept.
 

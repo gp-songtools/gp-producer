@@ -132,3 +132,19 @@ Notes for sharing:
 ## Where the app would fit
 
 Per scene, the blueprint carries optional staging fields (camera, cast, props, and render numbers for the camera and each figure). The app produces the Flow prompt, the file name and a `SHOTS` block for the notebook template in `docs/templates/render-shots.ipynb`. Running the render in Colab and attaching the video in Flow stay outside the app. Defaults for the render numbers are the settings that held up in tests 7 to 9.
+
+## Advice from another assistant, checked against these tests
+
+Tips passed on by the tester from Gemini. None of these is a finding of this project; this is where each stands.
+
+| Tip | Where it stands |
+|---|---|
+| Separate overlapping proxies by value or colour | Done for greys: `shade`, and the automatic spread (lib/greySpread.ts). A grey on the ghoul stopped the flip behind the gate in test 14; a shade on the cart is untested in Flow. Distinct *colours* are untried. |
+| Keep clips to 5 to 8 seconds | Not true for Omni here: 4, 10, 13 and 15 s references were all accepted. Veo is 8 s but refuses a reference video. |
+| Single-axis, smooth camera moves | Already how every test was built (a locked camera, a push-in, an arc). |
+| Match focal length and aspect ratio to Flow | Flow has no lens setting for Omni to match; the renders are 16:9. |
+| A clean still alongside the video | Done: the middle frame is saved as `shotN_anchor.png` for this. |
+| Say what each proxy becomes; do not contradict the video | Done; the prompt names every object and the camera move. Contradictions with the clay (fences and open gates that the clay lacked) were the likely cause of problems in test 13. |
+| One or two camera or lens cues at most | Not tested. The panel now notes a prompt with more than two (anamorphic, bokeh, halation, a lens length, ...). The house on the hill changing focus in test 14 is the only hint. |
+| Call the character with `@AssetName` | Not tried. |
+| Refine with one change at a time and "Keep everything else identical" | Not tried. Cost of an edit in Flow is unknown. |

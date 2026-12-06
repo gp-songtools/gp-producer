@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Staging } from '../../types/blueprint';
 import { STANDARD_SET } from '../renderSet';
-import { emptyStaging, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
+import { emptyStaging, lensCues, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
 
 const scene = { scene: 3, section: 'Verse 1', base_sec: 10, start_sec: 20, end_sec: 30 };
 const full: Staging = {
@@ -127,5 +127,18 @@ describe('stagingNotes', () => {
   });
   it('is quiet for plain walking', () => {
     expect(stagingNotes(emptyStaging()).some((n) => n.startsWith('Figure'))).toBe(false);
+  });
+});
+
+describe('stacked lens cues', () => {
+  const base = { ...emptyStaging(), enabled: true, objects: STANDARD_SET.map((o) => ({ name: o.name, becomes: 'x' })) };
+  it('notes more than two camera or lens effects', () => {
+    const n = stagingNotes({ ...base, look: 'dark and whimsical, 35mm anamorphic feel with gentle halation and oval bokeh' }).join('\n');
+    expect(n).toContain('4 camera or lens effects');
+    expect(n).toContain('an anamorphic look');
+  });
+  it('says nothing for one or two', () => {
+    expect(stagingNotes({ ...base, look: 'dark and whimsical, 35mm lens with soft bokeh' }).filter((x) => x.includes('lens effects'))).toEqual([]);
+    expect(lensCues({ camera: 'a slow push-in', angle: '', look: 'purples and blacks' })).toEqual([]);
   });
 });

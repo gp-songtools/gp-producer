@@ -88,6 +88,24 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
 /** Words that ask a figure to do more than walk. In test 10 "waving at the man" made Flow stop the man and turn the pair towards each other. */
 const INTERACTION = /\b(wav(?:e|es|ed|ing)|talk\w*|speak\w*|greet\w*|hug\w*|embrac\w*|shak(?:e|es|ing) hands|look(?:s|ing)? (?:at|toward|towards)|stop(?:s|ped|ping)?|paus\w*|turn(?:s|ed|ing)? (?:to|toward|towards|around|back)|approach\w*|meet(?:s|ing)?|point(?:s|ing)?|gestur\w*|scan(?:s|ning)?|glanc\w*|gaz\w*|chas\w*|run(?:s|ning)?|danc\w*|jump\w*)\b/i;
 
+/** Words that name a camera or lens effect. Stacked in one prompt they are said to make Flow split the difference between them (advice from another assistant; the house on the hill changing focus in test 14 is the only hint from our own runs). */
+const LENS_CUES: [string, RegExp][] = [
+  ['an anamorphic look', /\banamorphic\b/i],
+  ['bokeh', /\bbokeh\b/i],
+  ['halation', /\bhalation\b/i],
+  ['a lens length', /\b\d{2,3}\s?mm\b/i],
+  ['a shallow depth of field', /\b(shallow depth of field|depth of field|rack focus|soft focus)\b/i],
+  ['a lens flare', /\blens flare\b/i],
+  ['a handheld feel', /\bhandheld\b/i],
+  ['a zoom', /\bzoom(?:s|ing)?\b/i],
+];
+
+/** The camera and lens effects named in the camera and look text. */
+export const lensCues = (st: Pick<Staging, 'camera' | 'angle' | 'look'>): string[] => {
+  const text = `${st.camera} ${st.angle} ${st.look}`;
+  return LENS_CUES.filter(([, re]) => re.test(text)).map(([name]) => name);
+};
+
 /**
  * Things worth fixing before spending credits. Not blocking: the prompt is still written.
  * - the grey set has more objects than are described (the ones left out got dropped or turned into something else in tests);
@@ -98,6 +116,10 @@ export function stagingNotes(st: Staging): string[] {
   const bare = objectsOf(st).filter((o) => !o.becomes);
   if (bare.length) {
     out.push(`Not described yet: ${bare.map((o) => o.name).join('; ')}. Flow decides what an undescribed object becomes (in test 10 two boxes became plain roof vents), so say what each one is.`);
+  }
+  const cues = lensCues(st);
+  if (cues.length > 2) {
+    out.push(`The prompt asks for ${cues.length} camera or lens effects (${cues.join(', ')}). More than two may make Flow split the difference between them and soften or warp the shapes; keep one or two.`);
   }
   charactersOf(st).forEach((c, i) => {
     const hit = `${c.who} ${c.motion}`.match(INTERACTION);

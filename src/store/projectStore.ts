@@ -4,7 +4,7 @@ import { parseLrc } from '../lib/lrc';
 import { applyRevision, undoLatestRevision } from '../lib/revision';
 import { useStorageStore } from './storageStore';
 import type { RevisionProposal } from '../schemas/revision';
-import type { BlueprintAnchor, ChecklistKey, Scene, SceneClip, Treatment } from '../types/blueprint';
+import type { BlueprintAnchor, ChecklistKey, Scene, SceneClip, Staging, Treatment } from '../types/blueprint';
 import type { Project, RunRecord, StoredAnchor, StoredScene } from '../types/project';
 
 const SAVE_DELAY_MS = 400;
@@ -32,6 +32,8 @@ interface ProjectState {
   setChecklist: (sceneNo: number, key: ChecklistKey, value: boolean) => Promise<void>;
   /** Sets a scene's clip facts (name, size, Drive id) and ticks the given checklist items, saving just that scene. */
   setClip: (sceneNo: number, clip: SceneClip, tick?: ChecklistKey[]) => Promise<void>;
+  /** Sets (or clears, with null) a scene's Blender reference-video staging and saves just that scene. */
+  setStaging: (sceneNo: number, staging: Staging | null) => Promise<void>;
   /** Clears every checklist item on a scene. */
   resetChecklist: (sceneNo: number) => Promise<void>;
   /** Applies an accepted revision (prompt fields only) and keeps the replaced prompts in `revisions[]`. Returns the updated scene. */
@@ -159,6 +161,17 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       const next = { ...cur, clip, ...(checklist ? { checklist } : {}) };
       set({ scenes: get().scenes.map((s) => (s.scene === sceneNo ? next : s)) });
       await db.putScene(p.id, next);
+    },
+
+    setStaging: async (sceneNo, staging) => {
+      const p = get().project;
+      const cur = get().scenes.find((s) => s.scene === sceneNo);
+      if (!p || !cur) return;
+      const { staging: _drop, ...rest } = cur;
+      void _drop;
+      const next = staging ? { ...rest, staging } : rest;
+      set({ scenes: get().scenes.map((s) => (s.scene === sceneNo ? next : s)) });
+      await save(() => db.putScene(p.id, next));
     },
 
     resetChecklist: async (sceneNo) => {

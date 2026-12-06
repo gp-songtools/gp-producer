@@ -1,0 +1,124 @@
+# Render pack: a Blender baseline for a Flow scene
+
+Status: **first step built.** The Production tab has a per-scene **Blender reference video** panel (camera, objects and what each becomes, stand-in figures, look) that writes the reference-video prompt, and a **Blender reference shots** card that exports `shotN.txt` prompt files (shot number = scene number). While a scene uses a reference video, that prompt replaces its text prompt for sending. The same card copies a **SHOTS block** (camera and walking numbers per scene) for a Colab notebook template, `docs/templates/render-shots.ipynb`, which renders every shot in one run as `shotN.mp4`. Not built: running the render from the app, checking framing automatically, and attaching the video in Flow from the app. This document records what was learned in manual tests. Each statement is marked *tested* (seen working in a test render) or *untested*.
+
+## The idea
+
+For a scene that needs exact camera movement, framing or character position, build a rough grey "clay" version in Blender, render it as a short video, and attach it to the Flow generation as a **reference video** (Google Flow, Omni models). Flow restyles the video and keeps the camera path, layout and timing. The Blender model carries geometry and motion. It does not carry appearance.
+
+Flow has no way to read a Blender file, a camera path or a depth map. The rendered video is the only thing it sees.
+
+## Test record
+
+All tests used a plain grey set (ground plane, tall box, wide box, low box, sphere) and Omni in Flow. Evidence was four still frames from each clip plus the tester's description of the motion.
+
+| Test | Reference | Result |
+|---|---|---|
+| 1 | 4 s, 90-degree camera arc, constant height | Layout, orbit, speed and length carried over. Camera height held for the first half, then eased toward eye level. |
+| 2 | 4 s, locked camera, a clay figure walks left to right | Path, scale and timing carried over. The camera stayed locked. The figure became a person in a coat. One low box was dropped from the result. |
+| 3 | 10 s, locked camera, figure walks left to right | A 10 s reference was accepted. Objects stayed in place. The figure sidestepped because the stand-in had no front. |
+| 4 | Same, with a nose cone as a front marker | The sidestep stopped. The figure swerved around the crates, probably because its lane passed about 0.9 m from the low box (an inference). |
+| 5 | Same reference, prompt adds "perfectly straight line, no swerving" | The walk went well: a straight left-to-right crossing, in front of the set and in front of the sphere. The camera stayed locked and the objects kept their places, but they stayed plain solid blocks, because the prompt said to keep them as in the reference without saying what they are. The figure's head was cropped in 3 of 4 frames (lane close to the camera). An extra low block appeared at the left. |
+| 6 | 10 s, locked camera, two stand-in figures crossing in lanes 1 m apart (960 x 540, 16 samples) | Clean until the figures met. Then the woman jumped to another place and two red-parka figures appeared. The sphere became two tanks, one of them extra. Cost: 30 credits. |
+| 7 | Same, lanes 1.8 m apart, near figure's walk shortened to 9 m | The figures crossed and kept their identities: the woman passed in front of the man, then each carried on in their own direction. The camera stayed locked, all four objects stayed in place (the sphere became a horizontal tank) and no extra object appeared. The man's legs were cropped at the bottom edge near the end (a guess: his lane runs toward the camera). |
+| 8 | 15 s, same layout, lanes 1.8 m apart, walks of 14 m and 11 m (about 0.9 and 0.7 m/s), plus one anchor image of the woman attached with the reference video | A 15 s reference was accepted. The woman matched the anchor image. The crossing stayed clean and no legs were cropped. The man wandered off his straight path toward the stairwell door before heading right again. The crates became two crates side by side and the air-conditioning unit was seen from another side. |
+| 9 | 15 s, camera moved back (radius 16, height 8), walks of 18 m and 14 m (1.2 and 0.9 m/s), lanes 1.8 m apart, anchor image of the woman attached | Both figures were fully in frame from entry to exit, with no cropping. Both walked straight at the natural pace and crossed cleanly, but each curved when it reached the edge of the building. The woman matched the anchor image. The camera stayed locked and all four objects stayed in place (the sphere became a horizontal tank, the low box became two stacked crates). Cost: 60 credits for 15 s, against 30 for 10 s in test 6; test 9 also had an anchor image, so the cause of the higher rate is unknown. |
+
+A small camera bob seen in Flow came from the Blender reference itself (a vertical sine term), so Flow follows what it is given.
+
+## Per location (build once, reuse)
+
+- A grey ground plane and 3 to 6 landmark objects with different shapes and heights. *Tested with 4.*
+- Real-world scale in meters.
+- No decor. Flow adds its own set dressing (rooftop edges, skyline, signs, pipes).
+- **Say what each object is in the prompt** (for example "the large central box is a rooftop air-conditioning unit with fan grilles"). If the prompt only says to keep the objects as in the reference, they stay plain blocks (test 5). If it does not mention them and just describes a setting, Flow decides what they become (tests 1 to 4), and may drop or add objects.
+- A sun light, so objects cast shadows. Shadows give Flow depth cues.
+
+## Per scene: camera
+
+- One move type: locked off, arc, push-in or crane.
+- A constant height and downward angle unless a crane move is intended. Any bob in the reference shows up in the result.
+- *Tested:* locked off (4 s and 10 s), a 90-degree arc (4 s), a 360-degree orbit (4 s).
+- Frames = seconds x 24.
+- Flow may lower the camera toward eye level late in a clip unless the prompt states the angle (see the template).
+
+## Per scene: characters
+
+- Keep a cast list: id, height, silhouette, front marker, start, end and path.
+- Stand-in: a cylinder body, a sphere head, and a **cone "nose" on the head to mark the front**. Without a front, the pose is ambiguous. *Tested.*
+- Walking pace of about 1.2 m/s. A slow shuffle (0.7 m/s) gave a worse gait. In test 8 the man's pace was about 0.9 m/s over 15 s and he wandered off his path. At 1.2 m/s (test 9) the same walk stayed straight, so the slow pace is the likely cause (an inference). A longer clip at a natural pace needs a longer walk, which needs a wider frame (a farther camera) so the figure does not end up under it.
+- A **clear lane**: leave about 2 m between a path and any object. A 0.9 m gap made Flow swerve the figure around the objects.
+- Enter and exit at the frame edges, so there is no pop-in. In test 9 both figures curved as they reached the roof edge Flow drew near the ends of their lanes, probably to avoid it (an inference). Make the walk end at or beyond the frame edge, so the figure leaves the picture before it gets there.
+- **Check the framing before the full render.** Render one frame at the start, middle and end of the path and make sure the whole figure fits. In test 5 the head was cropped because the lane is close to the camera. Options: a wider lens (for example 35 mm instead of the default 50 mm) or a lane farther from the camera that still keeps the clearance above. *Untested.*
+- With several characters, give each a different height and shape (they are all grey), and name each in the prompt by position, size and what they wear. *Tested with two.*
+- **Do not let stand-ins overlap on screen.** Two figures crossing in lanes 1 m apart merged and Flow lost track of one (test 6). With lanes 1.8 m apart they crossed cleanly (test 7). Check one middle frame of the render before generating. *Tested with two figures crossing once; not tested with overlap, more than two, or other lane gaps.*
+- A figure whose lane runs toward the camera ends up near the bottom of the frame and its legs may be cropped. Shorten the walk or check a late frame in the preview. *Seen once, cause not confirmed.*
+- Optional, *untested:* thin leg cylinders hung from hip pivots that swing in opposite phase, for a stronger gait cue.
+
+## Per scene: props
+
+- **Static props** go in the set and in the prompt's keep-list with positions. Flow dropped an object that the prompt did not name. *Tested.*
+- **Carried props:** a marker attached to the stand-in, moving with it, and named in the prompt. *Untested.*
+- **Moving props:** their own keyframed path. *Untested.*
+
+## Identity and look
+
+Clay stand-ins carry position and motion, not appearance. The app's anchor images could be attached as image references with the reference video to set how each character looks. A reference video combined with an anchor image of one character worked: the woman matched the image (test 8). *Tested with one image and one character; not tested with an image for each character.*
+
+## Render settings used
+
+- Cycles on the GPU, 1280 x 720, 32 samples, plain grey material, PNG frames, then ffmpeg (libx264, yuv420p, 24 fps) to MP4.
+- Blender 4.2 headless from the official Linux tarball, on a Colab L4. About 3.8 s per frame, so about 6 minutes for 96 frames and about 15 minutes for 240.
+- Each new Colab runtime downloads Blender again, which adds a few minutes. Keeping the unpacked folder on Drive would avoid that.
+- File name: `<scene file tag>_ref.mp4`.
+
+## Flow prompt template
+
+Attach the reference video, then:
+
+```
+Restyle this reference video. Keep the camera movement, speed and framing exactly as in the
+reference: [move description]. Keep the camera elevated, looking down at the same steady angle
+as the reference, [about N degrees], with no horizon visible. All [N] objects in the reference
+must remain: [each object, its position and what it is]. [Each character: who, where, direction of travel,
+facing, natural walking gait, walks in a perfectly straight line without swerving.]
+Look: [style, light, setting]. Clip length: exactly N seconds.
+Name the video: [file tag]
+```
+
+The length line matters: Flow otherwise generates the shortest clip.
+
+## Checks after generating
+
+1. Is the layout intact and every object present?
+2. Did the camera height or angle drift?
+3. Does each character's path, facing and speed match?
+4. Did anything swerve, merge or swap?
+5. Is the length right?
+
+## Known limits and open questions
+
+- 4 s, 10 s and 15 s references were accepted. Whether anything longer is accepted is unknown (third-party API docs suggest a frame limit of about 360 on one Omni model, which is 15 s at 24 fps).
+- The credit cost of generating from a reference video was 30 credits for a 10 s clip (one generation, seen once).
+- A lower-resolution reference (960 x 540, 16 samples) worked (tests 6 and 7). Whether Flow keeps that resolution is unknown.
+- The Flow to Agent bridge sends text only, so attaching the reference video is a manual step in Flow.
+- Stills cannot show smoothness or gait. The motion observations came from the tester.
+- How many characters Flow tracks reliably from a reference is unknown.
+
+## Sharing it with other users (idea)
+
+For a templated version other people could run, the Colab side would be a notebook with two cells:
+
+1. **One-time setup cell.** Mounts the user's own Drive and saves the official Blender 4.2 Linux archive (about 340 MB) from blender.org into `MyDrive/BlenderRenders/tools/`. It needs no GPU, so it can run on a CPU runtime while the user waits for a GPU.
+2. **Render cell.** Copies that archive from Drive to the runtime, unpacks it (about a minute, much faster than downloading again), builds the scene from the render pack, renders, encodes the MP4 and saves it to the user's Drive.
+
+Notes for sharing:
+- Each user keeps their own copy in their own Drive and runs on their own Colab account, quota and GPU availability. Nothing is shared or stored by the app.
+- Download Blender from blender.org for each user, rather than hosting a copy.
+- Running Blender straight from Drive is slow (thousands of small files), so keep it as one archive and unpack it locally.
+- A keep-alive script is not part of this idea: Colab's terms treat idle-timeout workarounds as a violation (check the current FAQ). A render is a running cell, so the session stays alive without one.
+- If a user has no GPU, running Blender locally with a real-time engine (EEVEE or Workbench) is an alternative that needs no cloud runtime. *Untested.*
+
+## Where the app would fit
+
+Per scene, the blueprint carries optional staging fields (camera, cast, props, and render numbers for the camera and each figure). The app produces the Flow prompt, the file name and a `SHOTS` block for the notebook template in `docs/templates/render-shots.ipynb`. Running the render in Colab and attaching the video in Flow stay outside the app. Defaults for the render numbers are the settings that held up in tests 7 to 9.

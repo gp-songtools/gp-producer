@@ -18,6 +18,8 @@ The short version:
 4. **Production:** one scene at a time, copy each prompt into Google Flow, download and name each clip, tick the checklist.
 5. **Post:** lip-sync files and exports.
 
+**Optional: Blender reference videos.** For a scene whose camera move or character path must be exact, the Production tab can describe a rough Blender render to use as a reference video in Flow (camera, objects and what each becomes, stand-in figures, look) and writes the reference-video prompt for it. While a scene uses one, that prompt replaces the text prompt (the send buttons skip the scene). A **Blender reference shots** card exports a folder of `shotN.txt` prompt files to pair with `shotN.mp4` renders. The same card copies a `SHOTS` block for a Google Colab notebook template (`docs/templates/render-shots.ipynb`, also downloadable from the card) that renders every shot in one run. The app doesn't run the render. See `docs/RENDER_PACK.md`.
+
 A **Song spec** panel above the tabs shows the song spec (`.songspec.md`, shared by the GP Song Tools) and lets you open, download or copy it. The **Production** tab can save the scene list to it as its Video sequence (**Save video sequence to song spec**). The Song Spec library is vendored in `src/vendor/songspec.js`; do not edit it, copy it from `gp-songtools/toolsmenu/songspec/`.
 
 You need:

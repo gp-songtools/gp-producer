@@ -31,7 +31,25 @@ const revisionSchema = z.object({
   notes: z.string(),
 });
 
+const stagingSchema = z.object({
+  enabled: z.boolean(),
+  camera: z.string(),
+  angle: z.string(),
+  objects: z.array(z.object({ name: z.string(), becomes: z.string() })),
+  characters: z.array(
+    z.object({
+      who: z.string(),
+      becomes: z.string(),
+      motion: z.string(),
+      render: z.object({ lane: z.string(), direction: z.enum(['right', 'left', '']), walk: z.string(), bodyHeight: z.string() }).optional(),
+    }),
+  ),
+  look: z.string(),
+  render: z.object({ arc: z.string(), distance: z.string(), height: z.string() }).optional(),
+});
+
 const storedSceneSchema = sceneSchema.extend({
+  staging: stagingSchema.optional(),
   needs_review: z.boolean().optional(),
   checklist: z.record(z.string(), z.boolean()).optional(),
   clip: z.object({ name: z.string(), size: z.number(), driveFileId: z.string().optional(), driveName: z.string().optional(), savedAt: z.string().optional() }).optional(),

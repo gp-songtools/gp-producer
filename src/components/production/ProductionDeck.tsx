@@ -16,6 +16,7 @@ import AnchorDownloads from './AnchorDownloads';
 import FlowSendButton from './FlowSendButton';
 import PromptPanel from './PromptPanel';
 import ReviseDrawer from './ReviseDrawer';
+import StagingPanel from './StagingPanel';
 
 const badge = 'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide';
 
@@ -69,6 +70,8 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
 
       <AnchorDownloads anchorIds={s.anchor_ids} anchors={anchors} />
 
+      <StagingPanel key={s.scene} scene={s} />
+
       <section aria-label="Lyrics" className="rounded border border-neutral-800 bg-neutral-950/60 p-2 text-sm">
         {lyrics.length ? (
           <ul className="space-y-0.5">
@@ -86,7 +89,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
 
       <CompletionChecklist scene={s} />
 
-      <PromptPanel id="base-prompt" title="Google Flow base prompt" note={`${s.base_sec}s clip, starts at ${fmt(s.start_sec)} · about ${creditsFor(s.base_sec)} Flow credits`} text={s.base_prompt} extra={<FlowSendButton scene={s} title="base prompt" />} />
+      <PromptPanel id="base-prompt" title="Google Flow base prompt" note={s.staging?.enabled ? 'not sent from here: this scene uses a Blender reference video' : `${s.base_sec}s clip, starts at ${fmt(s.start_sec)} · about ${creditsFor(s.base_sec)} Flow credits`} text={s.base_prompt} extra={s.staging?.enabled ? undefined : <FlowSendButton scene={s} title="base prompt" />} />
 
       {s.extension_sec && target ? (
         <>

@@ -155,7 +155,7 @@ test.describe('the full path', () => {
     await expectAccessible(page, 'Production');
 
     // ---- Optional: a Blender reference video for this scene (the render itself is made outside the app) ----
-    const staging = page.getByRole('region', { name: 'Blender reference video' });
+    const staging = page.getByRole('region', { name: 'Blender reference video', exact: true });
     await staging.getByLabel(/starts from a Blender reference video/).check();
     await staging.getByLabel('Camera move to keep').fill('a locked-off camera');
     await staging.getByLabel('The finished look').fill('a rainy rooftop at night');
@@ -171,9 +171,21 @@ test.describe('the full path', () => {
     await staging.getByLabel('Figure 1: lane in metres').fill('-4');
     await staging.getByLabel('Figure 1: walk length in metres').fill('9');
     await staging.getByLabel('Figure 1: lane in metres').blur();
-    await expect(page.getByRole('button', { name: 'Copy SHOTS block for the render notebook' })).toBeVisible();
-    const [notebook] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download render notebook' }).click()]);
+    // The scene's own panel walks through the three places in order, with the buttons for each step beside it.
+    await expect(staging.getByRole('heading', { name: /Step 1: describe the scene/ })).toBeVisible();
+    await expect(staging.getByRole('heading', { name: /Step 2: render the grey video/ })).toBeVisible();
+    await expect(staging.getByRole('heading', { name: /Step 3: generate the scene/ })).toBeVisible();
+    await expect(staging.getByRole('button', { name: 'Copy SHOTS block for scene 2' })).toBeVisible();
+    const [notebook] = await Promise.all([page.waitForEvent('download'), staging.getByRole('button', { name: 'Download render notebook, scene 2' }).click()]);
     expect(notebook.suggestedFilename()).toBe('render-shots.ipynb');
+    // The card at the top is for doing every scene at once, and jumps back to the scene's panel.
+    const shotsCard = page.getByTestId('shots-card');
+    await expect(shotsCard.getByRole('button', { name: /Copy SHOTS block for all \d+ scenes?/ }), 'the all-scenes buttons are tucked away until asked for').toBeHidden();
+    await shotsCard.getByText(/render all \d+ scenes? in one go/).click();
+    await expect(shotsCard.getByRole('button', { name: /Copy SHOTS block for all \d+ scenes?/ })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shotsCard.getByRole('button', { name: 'Go to scene 2' }).click();
+    await expect(staging).toBeInViewport();
     const [shotsZip] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download shot prompts (.zip)' }).click()]);
     expect(shotsZip.suggestedFilename()).toMatch(/-shots\.zip$/);
     await expectAccessible(page, 'Production with a reference video');

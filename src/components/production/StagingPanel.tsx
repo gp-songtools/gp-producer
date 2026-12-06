@@ -145,6 +145,11 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                 <label key={i} className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-300">
                   <span className="w-56 shrink-0 text-neutral-100">Object {i + 1}: {o.name} <span className="text-neutral-500">({o.shape} at {o.loc.join(', ')})</span></span>
                   <input type="text" aria-label={`Object ${i + 1}: what ${o.name} becomes`} value={o.becomes} onChange={(e) => change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, becomes: e.target.value } : x)) } })} onBlur={commit} className={`${field} min-w-0 flex-1 basis-56`} />
+                  <input type="text" inputMode="decimal" aria-label={`Object ${i + 1}: shade`} defaultValue={o.shade ?? ''} placeholder="shade" title="Its own grey: 0 black, 1 white. Blank is 0.5." onBlur={(e) => {
+                    const t = e.target.value.trim().replace(',', '.');
+                    const v = t === '' ? undefined : Math.min(0.95, Math.max(0.05, Number(t)));
+                    change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, shade: v !== undefined && Number.isFinite(v) ? v : undefined } : x)) } }, true);
+                  }} className={`${field} w-16`} />
                   <button type="button" aria-label={`Remove object ${i + 1}`} onClick={() => change({ ...draft, layout: { ...lay, objects: lay.objects.filter((_, j) => j !== i) } }, true)} className={small}>Remove</button>
                 </label>
               ))}

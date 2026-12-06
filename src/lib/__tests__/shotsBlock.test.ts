@@ -142,3 +142,12 @@ describe('a figure with its own shade', () => {
     expect(shotsBlock([scene(lay(), 2)])).not.toContain('shade');
   });
 });
+
+describe('an object with its own shade', () => {
+  it('writes shade= on that object only', () => {
+    const st: Staging = on({ layout: { objects: [{ name: 'the cart', becomes: '', shape: 'cube', loc: [0, -2.5, 0.4], scale: [0.6, 0.9, 0.35], shade: 0.3 }, { name: 'the pillar', becomes: '', shape: 'cube', loc: [2, 0, 1], scale: [0.3, 0.3, 1] }], figures: [] } });
+    const b = shotsBlock([scene(st, 2)])!;
+    expect(b).toContain('scale=(0.6, 0.9, 0.35), shade=0.3),  # the cart');
+    expect(b).toContain('scale=(0.3, 0.3, 1)),  # the pillar');
+  });
+});

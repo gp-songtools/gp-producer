@@ -23,7 +23,7 @@ dict(
 
 ## Objects
 
-`shape` is `cube`, `sphere`, `cylinder` or `cone`. Every shape spans -1 to 1 before `scale`, so `scale` is **half** the size: a cube with `scale=(0.4, 0.4, 1.3)` is 0.8 x 0.8 x 2.6 m, and a cylinder's scale is (radius, radius, half-length). `rot=(rx, ry, rz)` turns it about each axis. Large flat things are cubes with one small scale (a wall, a floor slab, a gate leaf). A hill is a flattened sphere sunk in the ground (`z=0`).
+`shape` is `cube`, `sphere`, `cylinder` or `cone`. Every shape spans -1 to 1 before `scale`, so `scale` is **half** the size: a cube with `scale=(0.4, 0.4, 1.3)` is 0.8 x 0.8 x 2.6 m, and a cylinder's scale is (radius, radius, half-length). `rot=(rx, ry, rz)` turns it about each axis. `shade=0.3` gives an object its own grey (0 black to 1 white; the default is 0.5), for a low object that is the same grey as the ground (in test 14 a cart whose top face matched the ground vanished at about 10 s; whether the shade prevents that is untested). Large flat things are cubes with one small scale (a wall, a floor slab, a gate leaf). A hill is a flattened sphere sunk in the ground (`z=0`).
 
 ## Figures
 

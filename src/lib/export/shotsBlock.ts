@@ -153,7 +153,7 @@ const cameraLine = (c: LayoutCamera) =>
 
 function objectLine(o: LayoutObject): string {
   const name = comment(o.name);
-  return `dict(shape='${o.shape}', loc=${tup(o.loc as Vec3)}, scale=${tup(o.scale)}${o.rot ? `, rot=${tup(o.rot)}` : ''}),${name ? `  # ${name}` : ''}`;
+  return `dict(shape='${o.shape}', loc=${tup(o.loc as Vec3)}, scale=${tup(o.scale)}${o.rot ? `, rot=${tup(o.rot)}` : ''}${o.shade !== undefined ? `, shade=${py(o.shade)}` : ''}),${name ? `  # ${name}` : ''}`;
 }
 
 function shotLines(s: RenderShot, label: string): string[] {

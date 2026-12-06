@@ -57,6 +57,7 @@ export const STAGING_TOOL = {
             loc: vec(3),
             scale: vec(3),
             rot: vec(3),
+            shade: { type: 'number', description: 'Its own grey, 0.05 to 0.95 (default 0.5). Use about 0.3 for a low object lying on the ground (a cart, rocks, a track) so its top is not the ground\'s grey.' },
           },
         },
       },

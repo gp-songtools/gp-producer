@@ -100,6 +100,8 @@ export interface LayoutObject {
   scale: Vec3;
   /** Degrees about x, y, z. */
   rot?: Vec3;
+  /** Its own grey, 0 (black) to 1 (white); the default is 0.5. For a low object whose top is the same grey as the ground. */
+  shade?: number;
 }
 
 /** Where and how one stand-in figure acts, for the figure at the same position in `Staging.characters`. */

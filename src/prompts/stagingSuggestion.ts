@@ -19,6 +19,7 @@ export function buildStagingSystemPrompt(): string {
 - Shapes are cube, sphere, cylinder and cone. Every shape spans -1 to 1 before scale, so scale is HALF the size: a cube with scale (0.4, 0.4, 1.3) is 0.8 x 0.8 x 2.6 m. A cylinder's scale is (radius, radius, half-length) with its axis along z. A hill is a flattened sphere sunk into the ground (loc z 0). A wall, a floor or a gate leaf is a cube with one small scale. rot is degrees about x, y, z.
 - The ground is a flat grey plane at z 0. Everything sits on it, so an object's loc z is its half-height.
 - Use only what shows. Nothing may float: a sign or lamp needs a post (another object under it), or sits on the ground. Give each important object its own primitive and build a landmark from two or three (a cabin is a cube with a cone roof). Ten to twenty objects is typical; stop adding detail the camera will not resolve. Fog, light, textures, glows, ironwork and mood are NOT clay: they go in "look".
+- A low object lying on the ground (a cart, a rock, a track) is lit the same grey as the ground, so its top face vanishes into it and Flow may drop it (a cart vanished in a test). Give such an object shade 0.3.
 - Name every object so a prompt can point at it ("the left stone gate pillar"), singular and specific, and say what it becomes. Flow invents what an unnamed grey shape is (two undescribed boxes became plain roof vents).
 
 # The camera

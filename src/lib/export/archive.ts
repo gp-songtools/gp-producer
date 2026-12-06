@@ -56,6 +56,7 @@ export async function buildProjectArchive(i: ArchiveInput): Promise<ProjectArchi
       ...(i.project.tagSpelling ? { tagSpelling: i.project.tagSpelling } : {}),
       ...(i.project.sceneLength ? { sceneLength: i.project.sceneLength } : {}),
       ...(i.project.referenceFooter ? { referenceFooter: i.project.referenceFooter } : {}),
+      ...(i.project.targetStyle ? { targetStyle: i.project.targetStyle } : {}),
     },
     anchors: [...i.anchors].sort((a, b) => a.order - b.order).map((a, order) => ({ ...stripAnchor(a), order, ...(a.useSheet ? { useSheet: true } : {}) })),
     scenes: scenes.map(({ projectId: _p, ...s }: Scene & { projectId?: string }) => (void _p, s)),

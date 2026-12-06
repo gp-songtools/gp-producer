@@ -35,6 +35,8 @@ export function useStagingSuggestion(scene: Scene) {
             anchors: scene.anchor_ids.map((id) => anchors.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a).map((a) => ({ id: a.id, name: a.name, prompt: a.prompt })),
             scene,
             request,
+            style: project.targetStyle,
+            footer: project.referenceFooter,
             lessons: lessonsFor(useProjectStore.getState().scenes, scene.scene),
             fix,
           },

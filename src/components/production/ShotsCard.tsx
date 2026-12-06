@@ -16,7 +16,8 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
   const navigate = useNavigate();
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
   const patch = useProjectStore((s) => s.patch);
-  const shots = shotsFor(scenes, footer);
+  const style = useProjectStore((s) => s.project?.targetStyle ?? '');
+  const shots = shotsFor(scenes, footer, style);
   if (!shots.length) return null;
   const ready = shots.filter((s) => !s.missing.length).length;
   const block = shotsBlock(scenes) ?? '';
@@ -57,6 +58,18 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
           className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500"
         />
         <span className="mt-0.5 block text-neutral-500">Written once for the whole project and added to the end of every scene's prompt, so the look stays the same from scene to scene. Describe the finish in positive words and leave out lens words (35mm, bokeh): they count against the two camera and lens effects a prompt should have.</span>
+      </label>
+      <label className="mt-3 block text-xs text-neutral-300">
+        Target style for every reference prompt (optional)
+        <textarea
+          rows={2}
+          aria-label="Target style for every reference prompt"
+          value={style}
+          onChange={(e) => patch({ targetStyle: e.target.value })}
+          placeholder="stylised dark-fantasy live action, painterly and cinematic, not a cartoon and not photoreal documentary"
+          className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500"
+        />
+        <span className="mt-0.5 block text-neutral-500">Written once for the whole project. Each prompt's first paragraph then says the grey video is only a guide to the blocking, shapes and camera, to be rebuilt in this style. It also goes to Claude when it suggests a set, so each scene's look stays inside it. Say what the finish is (live action, 3D animation, cel animation, painterly), not lighting or lens words.</span>
       </label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void download()} disabled={ready === 0} className={btn}>Download shot prompts (.zip)</button>

@@ -72,10 +72,12 @@ export const cameraEnd = (c: LayoutCamera): string => {
  *
  * Built from what was learned in manual tests (docs/RENDER_PACK.md): Flow keeps the camera path and layout of a
  * reference video but may drift in height, drop an object, or invent what an object is unless the prompt says.
- * `footer` is the project's own look text, written at the end of every prompt exactly as typed.
+ * `footer` is the project's own look text, written at the end of every prompt exactly as typed. `targetStyle` is the project's finish, said once in the first paragraph.
  */
-export function referencePromptFor(scene: Promptable, st: Staging, footer = ''): string {
+export function referencePromptFor(scene: Promptable, st: Staging, footer = '', targetStyle = ''): string {
   const intro: string[] = ['Restyle this reference video.'];
+  const style = one(targetStyle);
+  if (style) intro.push(`It is only a guide to the blocking, the shapes and the camera: rebuild everything in this style: ${stop(style)}`);
   const camera = one(st.camera);
   intro.push(camera ? `Keep the camera movement, speed and framing exactly as in the reference: ${stop(camera)}` : 'Keep the camera movement, speed and framing exactly as in the reference.');
   const move = st.layout?.camera;
@@ -192,4 +194,4 @@ export function stagingNotes(st: Staging): string[] {
 }
 
 /** The prompt, or null when this scene doesn't use a reference video. */
-export const referencePromptIfOn = (scene: Promptable & Pick<Scene, 'staging'>, footer = ''): string | null => (scene.staging?.enabled ? referencePromptFor(scene, scene.staging, footer) : null);
+export const referencePromptIfOn = (scene: Promptable & Pick<Scene, 'staging'>, footer = '', targetStyle = ''): string | null => (scene.staging?.enabled ? referencePromptFor(scene, scene.staging, footer, targetStyle) : null);

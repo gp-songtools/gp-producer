@@ -77,7 +77,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
   const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
-  const prompt = referencePromptFor(scene, draft, footer);
+  const style = useProjectStore((s) => s.project?.targetStyle ?? '');
+  const prompt = referencePromptFor(scene, draft, footer, style);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
   const setCamera = (patch: Partial<StagingCameraRender>) => change({ ...draft, render: { ...noCamera, ...draft.render, ...patch } });
@@ -285,7 +286,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           </p>
 
           <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />
-          <ResultLog scene={scene} draft={draft} footer={footer} onChange={change} />
+          <ResultLog scene={scene} draft={draft} footer={footer} style={style} onChange={change} />
         </div>
       )}
     </section>

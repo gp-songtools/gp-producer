@@ -36,8 +36,8 @@ export function setupSummary(scene: Pick<Scene, 'base_sec'>, st: Staging): strin
 }
 
 /** A new log entry from the scene as it is now. */
-export function newResult(scene: Scene, st: Staging, footer: string, verdict: RenderResult['verdict'], note: string, renderer: RenderResult['renderer'], now = new Date()): RenderResult {
-  return { id: `${now.getTime()}-${(st.results?.length ?? 0) + 1}`, at: now.toISOString(), verdict, note: note.trim(), ...(renderer ? { renderer } : {}), setup: setupSummary(scene, st), prompt: referencePromptFor(scene, st, footer) };
+export function newResult(scene: Scene, st: Staging, footer: string, verdict: RenderResult['verdict'], note: string, renderer: RenderResult['renderer'], now = new Date(), targetStyle = ''): RenderResult {
+  return { id: `${now.getTime()}-${(st.results?.length ?? 0) + 1}`, at: now.toISOString(), verdict, note: note.trim(), ...(renderer ? { renderer } : {}), setup: setupSummary(scene, st), prompt: referencePromptFor(scene, st, footer, targetStyle) };
 }
 
 const MAX_LESSONS = 12;

@@ -10,7 +10,7 @@ const tone: Record<RenderResult['verdict'], string> = { worked: 'text-emerald-30
  * Step 4 of the reference-video panel: what Flow did with this scene's grey video. Each entry keeps the setup and the prompt as they were,
  * and the notes go to Claude the next time it suggests a set, in this scene or any other of the project.
  */
-export default function ResultLog({ scene, draft, footer, onChange }: { scene: Scene; draft: Staging; footer: string; onChange: (next: Staging, saveNow?: boolean) => void }) {
+export default function ResultLog({ scene, draft, footer, style, onChange }: { scene: Scene; draft: Staging; footer: string; style: string; onChange: (next: Staging, saveNow?: boolean) => void }) {
   const [verdict, setVerdict] = useState<RenderResult['verdict'] | ''>('');
   const [renderer, setRenderer] = useState<'' | 'cycles' | 'workbench'>('');
   const [note, setNote] = useState('');
@@ -18,7 +18,7 @@ export default function ResultLog({ scene, draft, footer, onChange }: { scene: S
 
   const save = () => {
     if (!verdict) return;
-    onChange({ ...draft, results: [...results, newResult(scene, draft, footer, verdict, note, renderer || undefined)].slice(-40) }, true);
+    onChange({ ...draft, results: [...results, newResult(scene, draft, footer, verdict, note, renderer || undefined, new Date(), style)].slice(-40) }, true);
     setVerdict('');
     setNote('');
   };

@@ -253,4 +253,19 @@ describe('camera end point (test 22)', () => {
     expect(referencePromptFor(scene, mk())).not.toContain('never gets closer');
   });
 });
+describe('project target style', () => {
+  const sc = { base_sec: 9, start_sec: 52, end_sec: 61, section: 'Chorus 1B', scene: 8 } as never;
+  const st = { ...emptyStaging(), enabled: true, camera: 'a locked-off camera', look: 'a warm room' };
+  it('is said once in the first paragraph, after the opening line', () => {
+    const p = referencePromptFor(sc, st, '', 'stylised dark-fantasy live action');
+    const first = p.split('\n\n')[0];
+    expect(first.startsWith('Restyle this reference video. It is only a guide to the blocking, the shapes and the camera: rebuild everything in this style: stylised dark-fantasy live action.')).toBe(true);
+    expect(p.match(/rebuild everything in this style/g)).toHaveLength(1);
+  });
+  it('changes nothing when it is empty', () => {
+    expect(referencePromptFor(sc, st, '')).toBe(referencePromptFor(sc, st, '', '  '));
+    expect(referencePromptFor(sc, st, '')).not.toContain('rebuild everything');
+  });
+});
+
 

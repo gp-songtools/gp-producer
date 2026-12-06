@@ -43,6 +43,8 @@ export interface Project {
   sceneLength?: 'quick' | 'balanced' | 'long' | 'auto';
   /** Look text added to the end of every Blender reference prompt, the same on every scene (style, light, atmosphere). No lens words: they count against the two camera/lens cues. */
   referenceFooter?: string;
+  /** The finish every reference-video prompt rebuilds the grey video in, e.g. "stylised dark fantasy, painterly live action". Said once in each prompt's first paragraph. Optional. */
+  targetStyle?: string;
   treatment: Treatment | null;
 }
 

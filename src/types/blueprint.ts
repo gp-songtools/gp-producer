@@ -85,6 +85,63 @@ export interface StagingFigureRender {
   bodyHeight: string;
 }
 
+export type Vec3 = [number, number, number];
+
+/** One object of a scene's own set: where it stands, how big, and what it becomes. Same meaning as an `objects=` entry in docs/SHOTS_FORMAT.md. */
+export interface LayoutObject {
+  /** How the reference video shows it and how the prompt names it, e.g. "the two stone gate pillars". */
+  name: string;
+  /** What it becomes, e.g. "weathered stone pillars topped with jack-o'-lanterns". Blank until said. */
+  becomes: string;
+  shape: 'cube' | 'sphere' | 'cylinder' | 'cone';
+  /** Middle of the object, metres: x, y, z (z up). */
+  loc: Vec3;
+  /** Half-sizes, metres. */
+  scale: Vec3;
+  /** Degrees about x, y, z. */
+  rot?: Vec3;
+}
+
+/** Where and how one stand-in figure acts, for the figure at the same position in `Staging.characters`. */
+export interface LayoutFigure {
+  /** Middle of its walk (x) and its lane (y), metres. */
+  x0?: number;
+  y: number;
+  /** 1 walks left to right, -1 right to left. Ignored when it stands. */
+  direction?: 1 | -1;
+  /** Metres walked over the clip. 0 means it stands still. */
+  span: number;
+  /** Which way a standing figure looks, as x and y. */
+  face?: [number, number];
+  bodyHeight?: number;
+  hat?: boolean;
+  /** Seconds it takes to come up out of the ground: start and end. */
+  rise?: [number, number];
+  /** Seconds it tips its head forward and back, and how far in degrees. */
+  nod?: [number, number, number];
+}
+
+/** A straight camera move: from, to, looking at (and optionally to) a point. */
+export interface LayoutCamera {
+  start: Vec3;
+  end: Vec3;
+  target: Vec3;
+  target_end?: Vec3;
+  ease?: boolean;
+}
+
+/** The scene's own set, camera path and figure behaviours. Without one the app uses the grey rooftop set (lib/renderSet.ts). */
+export interface StagingLayout {
+  /** Left out means an orbit from the camera numbers. */
+  camera?: LayoutCamera;
+  lens?: number;
+  /** 0 (black) to 1 (white). Left out means dark grey. */
+  sky?: number;
+  objects: LayoutObject[];
+  /** One per entry of `characters`, same order. */
+  figures: LayoutFigure[];
+}
+
 /** The camera in the render. Text, blank means the default. */
 export interface StagingCameraRender {
   /** Degrees the camera travels around the set: 0 is locked off, 90 a quarter arc, 360 a full orbit. */
@@ -112,6 +169,8 @@ export interface Staging {
   look: string;
   /** Numbers for the Blender render (camera arc, distance, height). Optional. */
   render?: StagingCameraRender;
+  /** The scene's own set. Optional; absent means the standard grey set. */
+  layout?: StagingLayout;
 }
 
 /** Scene as held by the app: blueprint fields plus client-side flags. */

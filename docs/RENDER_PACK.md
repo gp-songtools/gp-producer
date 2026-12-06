@@ -32,7 +32,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 - A grey ground plane and 3 to 6 landmark objects with different shapes and heights. *Tested with 4.*
 - Real-world scale in meters.
 - No decor. Flow adds its own set dressing (rooftop edges, skyline, signs, pipes).
-- **Describe every object the grey set has** (four in the notebook template), not just some. In test 10 the two unnamed boxes became plain roof vents.
+- **Describe every object the grey set has** (four in the notebook template), not just some. In test 10 the two unnamed boxes became plain roof vents. The app lists the four objects itself (`src/lib/renderSet.ts`, kept identical to the notebook's list by a test), so the count is never guessed. Their names ("in front of it", "behind it") describe the start of a clip and are only right at the start when the camera moves.
 - **Say what each object is in the prompt** (for example "the large central box is a rooftop air-conditioning unit with fan grilles"). If the prompt only says to keep the objects as in the reference, they stay plain blocks (test 5). If it does not mention them and just describes a setting, Flow decides what they become (tests 1 to 4), and may drop or add objects.
 - A sun light, so objects cast shadows. Shadows give Flow depth cues.
 

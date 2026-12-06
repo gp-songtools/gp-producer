@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { goodLedger } from '../ledger/__tests__/helpers';
 import { renderShotFor, shotsBlock } from '../export/shotsBlock';
 import { emptyStaging } from '../referencePrompt';
+import { STANDARD_SET } from '../renderSet';
 import type { Scene, Staging } from '../../types/blueprint';
 
 const fig = (who: string, render?: Staging['characters'][number]['render']) => ({ who, becomes: '', motion: '', render });
@@ -49,7 +50,7 @@ describe('shotsBlock', () => {
     expect(shotsBlock([scene({ ...emptyStaging(), enabled: false })])).toBeNull();
   });
   it('writes a Python list with one entry per scene, in scene order, numbered by scene', () => {
-    const scenes = goodLedger().map((s) => (s.scene === 4 ? { ...s, staging: on({ camera: 'x' }) } : s.scene === 2 ? { ...s, staging: on({ characters: [fig('a')], render: { arc: '90', distance: '', height: '' } }) } : s));
+    const scenes = goodLedger().map((s) => (s.scene === 4 ? { ...s, staging: on({ camera: 'x', characters: [] }) } : s.scene === 2 ? { ...s, staging: on({ characters: [fig('a')], render: { arc: '90', distance: '', height: '' } }) } : s));
     const text = shotsBlock(scenes)!;
     expect(text.startsWith('SHOTS = [\n')).toBe(true);
     expect(text.endsWith('\n]')).toBe(true);
@@ -82,5 +83,16 @@ describe('the notebook template', () => {
   });
   it('names its output shotN.mp4, like the prompt files', () => {
     expect(code.join('\n')).toContain("f'shot{n}.mp4'");
+  });
+});
+
+describe('the grey set', () => {
+  it('is the same set the notebook builds when a shot gives no objects', () => {
+    const nb = JSON.parse(readFileSync(join(__dirname, '../../../docs/templates/render-shots.ipynb'), 'utf8')) as { cells: { cell_type: string; source: string[] }[] };
+    const code = nb.cells.filter((c) => c.cell_type === 'code').map((c) => c.source.join('')).join('\n');
+    const block = code.slice(code.indexOf('STANDARD_OBJECTS = ['), code.indexOf(']\nSHOTS'));
+    const nums = (t: string) => t.split(',').map((x) => Number(x.trim()));
+    const found = [...block.matchAll(/\("(cube|sphere)",\s*\(([^)]*)\),\s*\(([^)]*)\)\)/g)].map((m) => ({ shape: m[1], loc: nums(m[2]), scale: nums(m[3]) }));
+    expect(found).toEqual(STANDARD_SET.map((o) => ({ shape: o.shape, loc: [...o.loc], scale: [...o.scale] })));
   });
 });

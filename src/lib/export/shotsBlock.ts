@@ -16,9 +16,6 @@ export const RENDER_DEFAULTS = {
   bodyHeightShort: 1.0,
 } as const;
 
-/** The grey set the notebook builds when a shot gives no objects of its own: a large box, a tall box, a low box and a sphere. */
-export const STANDARD_OBJECT_COUNT = 4;
-
 export interface RenderFigure {
   y: number;
   body_r: number;

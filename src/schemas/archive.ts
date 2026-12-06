@@ -47,6 +47,7 @@ const stagingSchema = z.object({
     }),
   ),
   look: z.string(),
+  sceneAsset: z.string().optional(),
   render: z.object({ arc: z.string(), distance: z.string(), height: z.string() }).optional(),
   layout: layoutSchema.optional(),
 });

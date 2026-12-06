@@ -154,6 +154,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                     const v = t === '' ? undefined : Math.min(0.95, Math.max(0.05, Number(t)));
                     change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, shade: v !== undefined && Number.isFinite(v) ? v : undefined } : x)) } }, true);
                   }} className={`${field} w-16`} />
+                  <input type="text" aria-label={`Object ${i + 1}: its name in Flow`} value={o.asset ?? ''} onChange={(e) => change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, asset: e.target.value || undefined } : x)) } })} onBlur={commit} placeholder="name in Flow" title="Only for a distinctive prop with its own image in Flow (a lantern, a car). The prompt then calls it @Name. Leave empty for ordinary set dressing." className={`${field} w-28`} />
                   <button type="button" aria-label={`Remove object ${i + 1}`} onClick={() => change({ ...draft, layout: { ...lay, objects: lay.objects.filter((_, j) => j !== i) } }, true)} className={small}>Remove</button>
                 </label>
               ))}
@@ -237,6 +238,11 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             <button type="button" onClick={() => change({ ...draft, characters: [...draft.characters, { who: figureWho(draft.characters.length), becomes: '', motion: '' }] })} disabled={draft.characters.length >= MAX_CHARACTERS} className={small}>Add figure</button>
           </fieldset>
 
+          <label className="block text-xs text-neutral-300">
+            Scene image name in Flow (optional)
+            <input type="text" aria-label="Scene image name in Flow" value={draft.sceneAsset ?? ''} onChange={(e) => change({ ...draft, sceneAsset: e.target.value || undefined })} onBlur={commit} placeholder="Room" className={`${field} mt-1`} />
+            <span className="mt-0.5 block text-neutral-500">If you attach a picture of the place (the first frame, a location image) and name it in Flow, type that name here. The prompt then says what it is for. Leave it empty when there is no scene image.</span>
+          </label>
           <label className="block text-xs text-neutral-300">
             The finished look
             <textarea rows={2} value={draft.look} onChange={(e) => change({ ...draft, look: e.target.value })} onBlur={commit} placeholder="moody nighttime city rooftop, wet concrete, soft blue and magenta neon light, light haze" className={`${field} mt-1`} />

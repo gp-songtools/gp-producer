@@ -1,6 +1,7 @@
-import type { LayoutFigure, LayoutObject, StagingLayout, Vec3 } from '../types/blueprint';
+import type { LayoutFigure, LayoutObject, StagingLayout } from '../types/blueprint';
 import { projector } from './stagingSuggestion';
 import { walkBounds } from './figurePath';
+import { corners, type Box } from './geometry';
 
 /** The greys the spread may use. The sky is dark grey, so nothing goes below 0.3, and the standard clay is 0.5. */
 export const SPREAD_GREYS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8] as const;
@@ -9,24 +10,6 @@ const CLAY = 0.5;
 const OVERLAP = 0.04;
 
 interface Rect { x0: number; x1: number; y0: number; y1: number }
-type Box = { lo: Vec3; hi: Vec3; rot?: Vec3 };
-
-function corners({ lo, hi, rot }: Box): Vec3[] {
-  const c: Vec3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-  const h: Vec3 = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[2] - lo[2]) / 2];
-  const [rx, ry, rz] = (rot ?? [0, 0, 0]).map((d) => (d * Math.PI) / 180);
-  const out: Vec3[] = [];
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-    let [x, y, z] = [sx * h[0], sy * h[1], sz * h[2]];
-    // Blender's XYZ euler: x first, then y, then z
-    [y, z] = [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
-    [x, z] = [x * Math.cos(ry) + z * Math.sin(ry), -x * Math.sin(ry) + z * Math.cos(ry)];
-    [x, y] = [x * Math.cos(rz) - y * Math.sin(rz), x * Math.sin(rz) + y * Math.cos(rz)];
-    out.push([c[0] + x, c[1] + y, c[2] + z]);
-  }
-  return out;
-}
-
 const objectBox = (o: LayoutObject): Box => ({ lo: [o.loc[0] - o.scale[0], o.loc[1] - o.scale[1], o.loc[2] - o.scale[2]], hi: [o.loc[0] + o.scale[0], o.loc[1] + o.scale[1], o.loc[2] + o.scale[2]], rot: o.rot });
 
 /** The space a figure sweeps: its whole walk, its body, its head and a hat. */

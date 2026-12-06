@@ -81,12 +81,13 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = ''):
   // What a figure does when nothing else is said: walks across the frame the way its render numbers say, as straight as the tests that held.
   const figures = renderShotFor(scene, st).figures;
   // A figure with no walk length stands where it is: it adds nothing to the crossing and its default motion is to stay put.
-  const directions = figures.filter((f) => f.span > 0).map((f) => f.direction);
+  // A figure that walks in along a path and stops does not cross anyone: only lane walkers count.
+  const directions = figures.filter((f) => f.span > 0 && !f.path).map((f) => f.direction);
   const people: string[] = [];
   const colours: string[] = [];
   chars.forEach((c, i) => {
     const standing = figures[i] !== undefined && figures[i].span === 0;
-    const motion = c.motion || (standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
+    const motion = c.motion || (figures[i]?.path ? 'walks in a straight line to its place at a natural walking pace with no swerving, then stops and stays there' : standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
     // A stand-in with its own colour is named by it, so the prompt says which shape in the video is the character.
     const colour = st.layout?.figures[i]?.color;
     const asset = named(c);

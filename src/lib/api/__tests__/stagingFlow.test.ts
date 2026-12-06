@@ -138,3 +138,31 @@ describe('applying a new set keeps the name a figure has in Flow', () => {
     expect(st.characters[0]).toEqual({ who: 'the ghoul by the gate', becomes: 'a top-hatted ghoul', motion: 'stands and tips his hat', asset: 'Ghoul' });
   });
 });
+
+describe('layoutWarnings: figures that walk in along a path', () => {
+  const pillar = { name: 'the right pillar', becomes: '', shape: 'cube' as const, loc: [2.3, 0, 1.3] as [number, number, number], scale: [0.25, 0.25, 1.3] as [number, number, number] };
+  const cam = { start: [0, -9, 1.5] as [number, number, number], end: [0, -6.9, 1.5] as [number, number, number], target: [0, 5, 1.8] as [number, number, number] };
+  const walker = (over = {}) => ({ y: -1.8, span: 2.9, path: [[4.6, -1.8], [1.7, -1.8]] as [number, number][], t: [2.5, 5] as [number, number], faceEnd: [0, -1] as [number, number], bodyHeight: 1.9, ...over });
+  it('is quiet for the walk-in that rendered well in tests 16 to 19', () => {
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker()] }, 8)).toEqual([]);
+  });
+  it('flags a walk that is too slow, a walk outside the clip, and a stop outside the picture', () => {
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ t: [1, 7] })] }, 8).join('\n')).toContain('walks 0.5 m/s');
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ t: [6, 9] })] }, 8).join('\n')).toContain('does not fit inside the 8 s clip');
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ path: [[7, -1.8], [4.5, -1.8]] })] }, 8).join('\n')).toContain('out of the picture when it stops walking');
+  });
+  it('flags a path that nearly touches an object, but not one that stops beside it', () => {
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ path: [[4.6, -0.6], [2.3, -0.2]], span: 2.9 })] }, 8).join('\n')).toContain('walks within');
+  });
+  it('flags two figures that end up close together, and a rise, but not two walk-ins from opposite edges', () => {
+    const left = walker({ path: [[-4.6, -1.8], [-1.7, -1.8]], t: [0.8, 3.3] });
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker(), left] }, 8)).toEqual([]);
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker(), walker({ path: [[4.6, -2.4], [2.4, -1.8]] })] }, 8).join('\n')).toContain('end up less than 1.5 m apart');
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], rise: [2, 4] }] }, 8).join('\n')).toContain('rises out of the ground');
+  });
+  it('sets the span of an applied path to its length, so it reads as a walker', () => {
+    const next = applySuggestion(emptyStaging(), { ...good, camera_text: 'x', angle_text: '', look: 'y', lens: undefined, sky: undefined, camera: undefined, notes: '', objects: [], figures: [{ who: 'the ghoul', becomes: 'a ghoul', motion: 'walks in', y: -1.8, span: 0, path: [[4.6, -1.8], [1.7, -1.8]], t: [2.5, 5] }] } as never);
+    expect(next.layout!.figures[0].span).toBe(2.9);
+    expect(next.layout!.figures[0].path).toEqual([[4.6, -1.8], [1.7, -1.8]]);
+  });
+});

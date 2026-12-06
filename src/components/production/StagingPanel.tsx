@@ -190,7 +190,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               </div>
               {lay?.figures[i] ? (
                 <p className="text-xs text-neutral-400">
-                  From the set: {lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
+                  From the set: {lay.figures[i].path ? `walks in from (${lay.figures[i].path![0].join(', ')}) to (${lay.figures[i].path![lay.figures[i].path!.length - 1].join(', ')})${lay.figures[i].t ? ` between ${lay.figures[i].t![0]} and ${lay.figures[i].t![1]} s` : ''}` : lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
                   {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}.
                   <label className="ml-2 inline-flex items-center gap-1">
                     Colour

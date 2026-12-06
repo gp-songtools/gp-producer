@@ -221,3 +221,43 @@ describe('a figure with a colour', () => {
     expect(stagingNotes({ ...st(), look: '35mm lens' }).join('\n')).not.toContain('grey render\'s camera');
   });
 });
+
+describe('a figure that walks in along a path', () => {
+  const walkIn: Staging = on({
+    camera: 'slow push-in',
+    characters: [
+      { who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul', motion: '', asset: 'ghoul' },
+      { who: 'the figure by the left pillar', becomes: 'a woman in a red parka', motion: '', asset: 'Woman' },
+    ],
+    layout: {
+      lens: 35,
+      camera: { start: [0, -9, 1.5], end: [0, -6.9, 1.5], target: [0, 5, 1.8] },
+      objects: [{ name: 'the left pillar', becomes: 'stone', shape: 'cube', loc: [-2.3, 0, 1.3], scale: [0.25, 0.25, 1.3] }],
+      figures: [
+        { y: -1.8, span: 0, path: [[4.6, -1.8], [1.7, -1.8]], t: [2.5, 5], faceEnd: [0, -1], bodyHeight: 1.9, hat: true, color: 'slate', nod: [5.5, 7.5, 30] },
+        { y: -1.8, span: 0, path: [[-4.6, -1.8], [-1.7, -1.8]], t: [0.8, 3.3], faceEnd: [0, -1], bodyHeight: 1.6, color: 'ochre' },
+      ],
+    },
+  });
+  const sc = { ...scene(walkIn, 2), base_sec: 8 };
+  it('writes the path, when it walks and where it ends up looking, not a lane, direction or span', () => {
+    const b = shotsBlock([sc])!;
+    expect(b).toContain('path=[(4.6, -1.8), (1.7, -1.8)], t=(2.5, 5), face_end=(0, -1)');
+    expect(b).toContain('path=[(-4.6, -1.8), (-1.7, -1.8)], t=(0.8, 3.3), face_end=(0, -1)');
+    expect(b).toContain('color=(0.076, 0.13, 0.195), nod=(5.5, 7.5, 30)');
+    expect(b).toContain('color=(0.381, 0.27, 0.156)');
+    expect(b).not.toContain('direction=');
+    expect(b).not.toContain('span=');
+  });
+  it('is valid Python of the shape the notebook reads', () => {
+    const b = shotsBlock([sc])!;
+    const out = spawnSync('python3', ['-I', '-c', `${b}\nf = SHOTS[0]['figures']\nassert len(f) == 2\nassert f[0]['path'] == [(4.6, -1.8), (1.7, -1.8)] and f[0]['t'] == (2.5, 5) and f[0]['face_end'] == (0, -1)\nassert f[1]['color'] == (0.381, 0.27, 0.156)\nassert 'y' not in f[0]`], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    expect(out.status).toBe(0);
+  });
+  it('does not call two walk-ins from opposite edges a crossing, and says the default way each moves', () => {
+    const p = referencePromptFor({ scene: 2, base_sec: 8, section: 'x', start_sec: 0, end_sec: 8 }, walkIn);
+    expect(p).not.toContain('cross paths');
+    expect(p).toContain('walks in a straight line to its place at a natural walking pace with no swerving, then stops and stays there');
+  });
+});

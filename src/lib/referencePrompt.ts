@@ -40,59 +40,82 @@ export function stagingMissing(st: Staging): string[] {
   return out;
 }
 
+/** "a", "a or b", "a, b or c". */
+const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}` : xs[0]);
+
 /**
  * The prompt that goes with a Blender reference video: what to keep from the reference (camera, framing, height,
  * objects, characters' paths) and what to change (materials, light, setting), then the clip length and the file name.
- * One paragraph with no line breaks, so it types into Flow's prompt box as written.
+ *
+ * Four plain paragraphs separated by one blank line, each a single line (tests 19 on: no headings, no all-caps labels):
+ * 1. the video as a camera guide, the camera move, and one job for each attached character image;
+ * 2. the objects that must stay in place;
+ * 3. each character's replacement, path and timing, and the colour-cast guard;
+ * 4. the audio line, the look, the project footer, the clip length and the file name.
  *
  * Built from what was learned in manual tests (docs/RENDER_PACK.md): Flow keeps the camera path and layout of a
  * reference video but may drift in height, drop an object, or invent what an object is unless the prompt says.
+ * `footer` is the project's own look text, written at the end of every prompt exactly as typed.
  */
-export function referencePromptFor(scene: Promptable, st: Staging): string {
-  const parts: string[] = ['Restyle this reference video.'];
+export function referencePromptFor(scene: Promptable, st: Staging, footer = ''): string {
+  const intro: string[] = ['Restyle this reference video.'];
   const camera = one(st.camera);
-  parts.push(camera ? `Keep the camera movement, speed and framing exactly as in the reference: ${stop(camera)}` : 'Keep the camera movement, speed and framing exactly as in the reference.');
+  intro.push(camera ? `Keep the camera movement, speed and framing exactly as in the reference: ${stop(camera)}` : 'Keep the camera movement, speed and framing exactly as in the reference.');
   const angle = one(st.angle);
-  if (angle) parts.push(`Hold the same camera height and angle as the reference throughout: ${stop(angle)}`);
+  if (angle) intro.push(`Hold the same camera height and angle as the reference throughout: ${stop(angle)}`);
 
+  // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
+  const named = (c: { asset: string }) => (c.asset ? `@${c.asset.trim().replace(/^@+/, '').replace(/\s+/g, '')}` : '');
+  const chars = charactersOf(st);
+  const jobs = chars.filter((c) => named(c)).map((c) => `${named(c)} is ${c.becomes || c.who}`);
+  if (jobs.length) intro.push(`The attached character ${jobs.length === 1 ? 'image is' : 'images are'}: ${jobs.join('; ')}.`);
+
+  const place: string[] = [];
   const objects = objectsOf(st);
   if (objects.length) {
     const list = objects.map((o) => (o.becomes ? `${o.name} is ${o.becomes}` : o.name));
     const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}` : list[0];
-    parts.push(`${objects.length === 1 ? 'The object in the reference must remain in place' : `All ${objects.length} objects in the reference must remain in place`}: ${joined}.`);
+    place.push(`${objects.length === 1 ? 'The object in the reference must remain in place' : `All ${objects.length} objects in the reference must remain in place`}: ${joined}.`);
   }
 
   // What a figure does when nothing else is said: walks across the frame the way its render numbers say, as straight as the tests that held.
   const figures = renderShotFor(scene, st).figures;
   // A figure with no walk length stands where it is: it adds nothing to the crossing and its default motion is to stay put.
-  const directions = figures.filter((f) => f.span > 0).map((f) => f.direction);
-  charactersOf(st).forEach((c, i) => {
+  // A figure that walks in along a path and stops does not cross anyone: only lane walkers count.
+  const directions = figures.filter((f) => f.span > 0 && !f.path).map((f) => f.direction);
+  const people: string[] = [];
+  const colours: string[] = [];
+  chars.forEach((c, i) => {
     const standing = figures[i] !== undefined && figures[i].span === 0;
-    const motion = c.motion || (standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
+    const motion = c.motion || (figures[i]?.path ? 'walks in a straight line to its place at a natural walking pace with no swerving, then stops and stays there' : standing ? 'stands in the same spot for the whole clip and does not walk anywhere' : `walks ${figures[i]?.direction === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`);
     // A stand-in with its own colour is named by it, so the prompt says which shape in the video is the character.
     const colour = st.layout?.figures[i]?.color;
-    // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
-    const asset = c.asset ? `@${c.asset.trim().replace(/^@+/, '').replace(/\s+/g, '')}` : '';
+    const asset = named(c);
     if (colour) {
-      // A coloured stand-in is swapped out, never described as a "red character": the colour must not become a look (advice to check; untested).
+      // A coloured stand-in is swapped out, never described as a "red character": the colour must not become a look (tests 17 and 18: no bleed).
+      if (!colours.includes(colour)) colours.push(colour);
       const into = asset ? `${asset}${c.becomes ? `, ${c.becomes}` : ''}` : c.becomes || 'the character';
-      parts.push(`Replace the solid ${colour} placeholder figure, ${c.who}, with ${into}, keeping its exact position and movement from the video. The character ${stop(motion)}`);
-      parts.push(`There is no ${colour} colour cast anywhere in the scene.`);
-    } else if (asset) parts.push(`${upper(c.who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
-    else if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
-    else parts.push(`${upper(c.who)} ${stop(motion)}`);
+      people.push(`Replace the solid ${colour} placeholder figure, ${c.who}, with ${into}, keeping its exact position and movement from the video. The character ${stop(motion)}`);
+    } else if (asset) people.push(`${upper(c.who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
+    else if (c.becomes) people.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
+    else people.push(`${upper(c.who)} ${stop(motion)}`);
   });
+  if (colours.length) people.push(`There is no ${orList(colours)} colour cast anywhere in the scene.`);
 
   // Tests 7 to 9 all said this, and the crossing held. Written only when two figures really walk in opposite directions.
   if (directions.includes(1) && directions.includes(-1)) {
-    parts.push(`${directions.length === 2 ? 'The two figures cross' : 'The figures cross'} paths near the middle of the clip, pass each other without touching, and stay ${directions.length === 2 ? 'two separate people' : 'separate people'}.`);
+    people.push(`${directions.length === 2 ? 'The two figures cross' : 'The figures cross'} paths near the middle of the clip, pass each other without touching, and stay ${directions.length === 2 ? 'two separate people' : 'separate people'}.`);
   }
 
+  const end: string[] = ['Audio: natural ambient sound only, no music, no dialogue.'];
   const look = one(st.look);
-  if (look) parts.push(`Look: ${stop(look)}`);
-  parts.push(`Clip length: exactly ${scene.base_sec} seconds.`);
-  parts.push(`Name the video: ${buildFileTag(scene).replace(/\.mp4$/, '')}`);
-  return parts.join(' ');
+  if (look) end.push(`Look: ${stop(look)}`);
+  const own = one(footer);
+  if (own) end.push(stop(own));
+  end.push(`Clip length: exactly ${scene.base_sec} seconds.`);
+  end.push(`Name the video: ${buildFileTag(scene).replace(/\.mp4$/, '')}`);
+
+  return [intro, place, people, end].filter((para) => para.length).map((para) => para.join(' ')).join('\n\n');
 }
 
 /** Words that ask a figure to do more than walk. In test 10 "waving at the man" made Flow stop the man and turn the pair towards each other. */
@@ -144,4 +167,4 @@ export function stagingNotes(st: Staging): string[] {
 }
 
 /** The prompt, or null when this scene doesn't use a reference video. */
-export const referencePromptIfOn = (scene: Promptable & Pick<Scene, 'staging'>): string | null => (scene.staging?.enabled ? referencePromptFor(scene, scene.staging) : null);
+export const referencePromptIfOn = (scene: Promptable & Pick<Scene, 'staging'>, footer = ''): string | null => (scene.staging?.enabled ? referencePromptFor(scene, scene.staging, footer) : null);

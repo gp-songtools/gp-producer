@@ -1,5 +1,6 @@
 import type { LayoutFigure, LayoutObject, StagingLayout, Vec3 } from '../types/blueprint';
 import { projector } from './stagingSuggestion';
+import { walkBounds } from './figurePath';
 
 /** The greys the spread may use. The sky is dark grey, so nothing goes below 0.3, and the standard clay is 0.5. */
 export const SPREAD_GREYS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8] as const;
@@ -32,8 +33,8 @@ const objectBox = (o: LayoutObject): Box => ({ lo: [o.loc[0] - o.scale[0], o.loc
 function figureBox(f: LayoutFigure): Box {
   const h = f.bodyHeight ?? 1.4;
   const r = 0.3;
-  const x0 = f.x0 ?? 0;
-  return { lo: [x0 - f.span / 2 - r, f.y - r, 0], hi: [x0 + f.span / 2 + r, f.y + r, h + 0.7] };
+  const w = walkBounds(f);
+  return { lo: [w.x0 - r, w.y0 - r, 0], hi: [w.x1 + r, w.y1 + r, h + 0.7] };
 }
 
 interface Placed extends Rect { depth: number }

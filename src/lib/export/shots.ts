@@ -19,7 +19,7 @@ export interface Shot {
 }
 
 /** Every scene that uses a Blender reference video, in scene order. */
-export function shotsFor(scenes: Scene[]): Shot[] {
+export function shotsFor(scenes: Scene[], footer = ''): Shot[] {
   return scenes
     .filter((s) => s.staging?.enabled)
     .sort((a, b) => a.scene - b.scene)
@@ -28,7 +28,7 @@ export function shotsFor(scenes: Scene[]): Shot[] {
       scene: s.scene,
       tag: buildFileTag(s).replace(/\.mp4$/, ''),
       seconds: s.base_sec,
-      prompt: referencePromptFor(s, s.staging!),
+      prompt: referencePromptFor(s, s.staging!, footer),
       missing: stagingMissing(s.staging!),
       lipSync: !!s.lip_sync,
     }));

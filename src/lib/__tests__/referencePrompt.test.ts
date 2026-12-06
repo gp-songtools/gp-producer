@@ -36,9 +36,19 @@ describe('emptyStaging', () => {
 describe('referencePromptFor', () => {
   const text = referencePromptFor(scene, full);
 
-  it('is one paragraph with no line breaks', () => {
-    expect(text).not.toMatch(/[\r\n]/);
+  it('is plain paragraphs: one blank line between them, no other line breaks, no headings', () => {
+    const paras = text.split('\n\n');
+    expect(paras.length).toBeGreaterThanOrEqual(3);
+    for (const p of paras) expect(p).not.toMatch(/[\r\n]/);
     expect(text.startsWith('Restyle this reference video.')).toBe(true);
+    expect(text).not.toMatch(/^[A-Z ]{4,}:/m);
+  });
+  it('puts the camera first, the objects second, the figures third and the audio, look and length last', () => {
+    const [intro, objects, people, last] = text.split('\n\n');
+    expect(intro).toContain('Keep the camera movement');
+    expect(objects).toContain('must remain in place');
+    expect(people).toContain('walks');
+    expect(last.startsWith('Audio: natural ambient sound only, no music, no dialogue. Look:')).toBe(true);
   });
   it('says what to keep: camera, height, and every object of the set with what it is', () => {
     expect(text).toContain('Keep the camera movement, speed and framing exactly as in the reference: a locked-off camera.');
@@ -57,9 +67,14 @@ describe('referencePromptFor', () => {
     expect(text).toContain('Look: moody nighttime city rooftop, wet concrete, soft blue and magenta neon light.');
     expect(text.endsWith('Clip length: exactly 10 seconds. Name the video: 03_Verse1_20-30')).toBe(true);
   });
+  it('adds the project footer, as typed, before the length', () => {
+    const t = referencePromptFor(scene, full, '  dark nocturnal\n atmosphere with violet fog  ');
+    expect(t).toContain('Look: moody nighttime city rooftop, wet concrete, soft blue and magenta neon light. dark nocturnal atmosphere with violet fog. Clip length: exactly 10 seconds.');
+    expect(referencePromptFor(scene, full, '')).toBe(text);
+  });
   it('collapses line breaks and stray spacing typed into a field', () => {
     const t = referencePromptFor(scene, { ...full, camera: '  a slow arc\n around   the set.  ', look: 'neon\n\nrain' });
-    expect(t).not.toMatch(/[\r\n]/);
+    expect(t.split('\n\n').every((p) => !/[\r\n]/.test(p))).toBe(true);
     expect(t).toContain('exactly as in the reference: a slow arc around the set.');
     expect(t).toContain('Look: neon rain.');
   });
@@ -74,7 +89,7 @@ describe('referencePromptFor', () => {
   });
   it('is a camera-only prompt when nothing else is staged, apart from the set', () => {
     const t = referencePromptFor(scene, { ...emptyStaging(), enabled: true, camera: 'a locked-off camera', look: 'a quiet street', characters: [] });
-    expect(t).toContain('Keep the camera movement, speed and framing exactly as in the reference: a locked-off camera. All 4 objects');
+    expect(t).toContain('Keep the camera movement, speed and framing exactly as in the reference: a locked-off camera.\n\nAll 4 objects');
     expect(t.endsWith('Look: a quiet street. Clip length: exactly 10 seconds. Name the video: 03_Verse1_20-30')).toBe(true);
   });
 });
@@ -162,5 +177,34 @@ describe('a coloured stand-in with its Flow name', () => {
     const p = referencePromptFor({ scene: 2, base_sec: 13, section: 'x', start_sec: 0, end_sec: 13 }, st);
     expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with @Ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video. The character stays in one spot.');
     expect(p).toContain('There is no slate colour cast anywhere in the scene.');
+  });
+});
+
+describe('two coloured stand-ins with their Flow names', () => {
+  const sc = { scene: 2, base_sec: 8, section: 'x', start_sec: 0, end_sec: 8 };
+  const st: Staging = {
+    ...emptyStaging(),
+    enabled: true,
+    characters: [
+      { who: 'the tall figure by the right pillar', becomes: 'a top-hatted ghoul in a purple coat', motion: 'walks in from the right edge and stops', asset: 'ghoul' },
+      { who: 'the figure by the left pillar', becomes: 'a woman in a red parka', motion: 'walks in from the left edge and stands still', asset: 'Woman' },
+    ],
+    layout: { objects: [], figures: [{ y: -1.8, span: 0, color: 'slate' }, { y: -1.8, span: 0, color: 'ochre' }] },
+  };
+  const p = referencePromptFor(sc, st);
+  it('says what each attached character image is, by its name', () => {
+    expect(p.split('\n\n')[0]).toContain('The attached character images are: @ghoul is a top-hatted ghoul in a purple coat; @Woman is a woman in a red parka.');
+  });
+  it('replaces each placeholder and writes one colour-cast line naming both colours', () => {
+    expect(p).toContain('Replace the solid slate placeholder figure, the tall figure by the right pillar, with @ghoul, a top-hatted ghoul in a purple coat, keeping its exact position and movement from the video.');
+    expect(p).toContain('Replace the solid ochre placeholder figure, the figure by the left pillar, with @Woman, a woman in a red parka, keeping its exact position and movement from the video.');
+    expect(p).toContain('There is no slate or ochre colour cast anywhere in the scene.');
+    expect(p.match(/colour cast/g)).toHaveLength(1);
+  });
+  it('has the muted, linear palette values that were tested', async () => {
+    const { FIGURE_COLORS } = await import('../figureColors');
+    expect(FIGURE_COLORS.slate).toEqual([0.076, 0.13, 0.195]);
+    expect(FIGURE_COLORS.ochre).toEqual([0.381, 0.27, 0.156]);
+    expect(FIGURE_COLORS.olive).toEqual([0.156, 0.178, 0.089]);
   });
 });

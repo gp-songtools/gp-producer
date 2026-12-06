@@ -1,5 +1,6 @@
 import { FIGURE_COLORS } from '../figureColors';
 import { spreadGreys } from '../greySpread';
+import { pathLength } from '../figurePath';
 import type { LayoutCamera, LayoutFigure, LayoutObject, Scene, Staging, StagingCharacter, Vec3 } from '../../types/blueprint';
 
 /** What the render uses when a number is left blank. They are the settings that held up in the manual tests (docs/RENDER_PACK.md). */
@@ -29,6 +30,10 @@ export interface RenderFigure {
   /** The rest only come from a scene's own layout. */
   x0?: number;
   face?: [number, number];
+  /** A walk along points (x, y), seconds start and end, and where to look after it. `y`, `direction` and `span` then come from the path. */
+  path?: [number, number][];
+  t?: [number, number];
+  face_end?: [number, number];
   hat?: boolean;
   shade?: number;
   /** Red, green and blue, 0 to 1. */
@@ -92,7 +97,15 @@ function layoutFigure(f: LayoutFigure, i: number): RenderFigure {
   const bodyH = f.bodyHeight ?? (i % 2 === 0 ? RENDER_DEFAULTS.bodyHeightTall : RENDER_DEFAULTS.bodyHeightShort);
   const lean = RENDER_DEFAULTS.bodyHeightTall - bodyH;
   const out: RenderFigure = { y: round(f.y), body_r: round(0.3 + lean * 0.2), body_h: round(bodyH), head_r: round(0.22 - lean * 0.05), direction: f.direction ?? 1, span: round(f.span, 1) };
-  if (f.x0 !== undefined) out.x0 = round(f.x0);
+  if (f.path) {
+    // A walk along points: the lane numbers are only what the prompt and the warnings read.
+    out.path = f.path.map((q) => [round(q[0]), round(q[1])] as [number, number]);
+    out.y = out.path[0][1];
+    out.span = round(pathLength(out.path), 1);
+    out.direction = out.path[out.path.length - 1][0] >= out.path[0][0] ? 1 : -1;
+    if (f.t) out.t = [round(f.t[0], 1), round(f.t[1], 1)];
+    if (f.faceEnd) out.face_end = [round(f.faceEnd[0]), round(f.faceEnd[1])];
+  } else if (f.x0 !== undefined) out.x0 = round(f.x0);
   if (f.face) out.face = [round(f.face[0]), round(f.face[1])];
   if (f.hat) out.hat = true;
   if (f.shade !== undefined) out.shade = round(f.shade);
@@ -144,11 +157,11 @@ const comment = (s: string) => s.replace(/\s+/g, ' ').replace(/[^\x20-\x7E]/g, '
 const tup = (v: readonly number[]) => `(${v.map(py).join(', ')})`;
 
 function figureLine(f: RenderFigure): string {
-  const parts = [f.x0 !== undefined ? `x0=${py(f.x0)}` : '', `y=${py(f.y)}`, `body_r=${py(f.body_r)}`, `body_h=${py(f.body_h)}`, `head_r=${py(f.head_r)}`];
-  // A standing figure has no direction; it looks where `face` says.
-  if (!f.face) parts.push(`direction=${f.direction}`);
-  else parts.push(`face=${tup(f.face)}`);
-  parts.push(`span=${py(f.span)}`);
+  const body = [`body_r=${py(f.body_r)}`, `body_h=${py(f.body_h)}`, `head_r=${py(f.head_r)}`];
+  // A walk along points writes the points and when it happens, and no lane, direction or span.
+  const parts: string[] = f.path
+    ? [`path=[${f.path.map((q) => tup(q)).join(', ')}]`, ...(f.t ? [`t=${tup(f.t)}`] : []), ...(f.face ? [`face=${tup(f.face)}`] : []), ...(f.face_end ? [`face_end=${tup(f.face_end)}`] : []), ...body]
+    : [f.x0 !== undefined ? `x0=${py(f.x0)}` : '', `y=${py(f.y)}`, ...body, !f.face ? `direction=${f.direction}` : `face=${tup(f.face)}`, `span=${py(f.span)}`];
   if (f.hat) parts.push('hat=True');
   if (f.color) parts.push(`color=${tup(f.color)}`);
   else if (f.shade !== undefined) parts.push(`shade=${py(f.shade)}`);

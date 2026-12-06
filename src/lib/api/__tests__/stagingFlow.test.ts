@@ -138,3 +138,61 @@ describe('applying a new set keeps the name a figure has in Flow', () => {
     expect(st.characters[0]).toEqual({ who: 'the ghoul by the gate', becomes: 'a top-hatted ghoul', motion: 'stands and tips his hat', asset: 'Ghoul' });
   });
 });
+
+describe('layoutWarnings: figures that walk in along a path', () => {
+  const pillar = { name: 'the right pillar', becomes: '', shape: 'cube' as const, loc: [2.3, 0, 1.3] as [number, number, number], scale: [0.25, 0.25, 1.3] as [number, number, number] };
+  const cam = { start: [0, -9, 1.5] as [number, number, number], end: [0, -6.9, 1.5] as [number, number, number], target: [0, 5, 1.8] as [number, number, number] };
+  const walker = (over = {}) => ({ y: -1.8, span: 2.9, path: [[4.6, -1.8], [1.7, -1.8]] as [number, number][], t: [2.5, 5] as [number, number], faceEnd: [0, -1] as [number, number], bodyHeight: 1.9, ...over });
+  it('is quiet for the walk-in that rendered well in tests 16 to 19', () => {
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker()] }, 8)).toEqual([]);
+  });
+  it('flags a walk that is too slow, a walk outside the clip, and a stop outside the picture', () => {
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ t: [1, 7] })] }, 8).join('\n')).toContain('walks 0.5 m/s');
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ t: [6, 9] })] }, 8).join('\n')).toContain('does not fit inside the 8 s clip');
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ path: [[7, -1.8], [4.5, -1.8]] })] }, 8).join('\n')).toContain('out of the picture when it stops walking');
+  });
+  it('flags a path that nearly touches an object, but not one that stops beside it', () => {
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker({ path: [[4.6, -0.6], [2.3, -0.2]], span: 2.9 })] }, 8).join('\n')).toContain('walks within');
+  });
+  it('flags two figures that end up close together, and a rise, but not two walk-ins from opposite edges', () => {
+    const left = walker({ path: [[-4.6, -1.8], [-1.7, -1.8]], t: [0.8, 3.3] });
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker(), left] }, 8)).toEqual([]);
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [walker(), walker({ path: [[4.6, -2.4], [2.4, -1.8]] })] }, 8).join('\n')).toContain('end up less than 1.5 m apart');
+    expect(layoutWarnings({ camera: cam, objects: [pillar], figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], rise: [2, 4] }] }, 8).join('\n')).toContain('rises out of the ground');
+  });
+  it('sets the span of an applied path to its length, so it reads as a walker', () => {
+    const next = applySuggestion(emptyStaging(), { ...good, camera_text: 'x', angle_text: '', look: 'y', lens: undefined, sky: undefined, camera: undefined, notes: '', objects: [], figures: [{ who: 'the ghoul', becomes: 'a ghoul', motion: 'walks in', y: -1.8, span: 0, path: [[4.6, -1.8], [1.7, -1.8]], t: [2.5, 5] }] } as never);
+    expect(next.layout!.figures[0].span).toBe(2.9);
+    expect(next.layout!.figures[0].path).toEqual([[4.6, -1.8], [1.7, -1.8]]);
+  });
+});
+
+describe('figure colours in a proposal', () => {
+  const two = [
+    { who: 'the ghoul', becomes: 'a ghoul', motion: 'walks in', y: -1.8, span: 0, path: [[4.6, -1.8], [1.7, -1.8]], t: [2.5, 5], color: 'slate' },
+    { who: 'the woman', becomes: 'a woman', motion: 'walks in', y: -1.8, span: 0, path: [[-4.6, -1.8], [-1.7, -1.8]], t: [0.8, 3.3], color: 'ochre' },
+  ];
+  it('offers only the muted colours in the tool and tells Claude to use them in order', async () => {
+    const f = mockFetch([toolStream({ ...good, figures: two })]);
+    const r = await suggestStaging(opts(f));
+    const props = f.calls[0].body.tools[0].input_schema.properties.figures.items.properties;
+    expect(props.color.enum).toEqual(['slate', 'ochre', 'olive', 'beige']);
+    expect(f.calls[0].body.system).toContain('slate, ochre, olive and beige');
+    expect(r.suggestion.figures.map((x) => x.color)).toEqual(['slate', 'ochre']);
+  });
+  it('keeps the colours when the set is applied, and the SHOTS block writes the muted numbers', async () => {
+    const f = mockFetch([toolStream({ ...good, figures: two })]);
+    const { suggestion } = await suggestStaging(opts(f));
+    const st = applySuggestion(emptyStaging(), suggestion);
+    expect(st.layout!.figures.map((x) => x.color)).toEqual(['slate', 'ochre']);
+    const block = shotsBlock([{ ...mk(2, 12, 20), staging: { ...st, enabled: true } }])!;
+    expect(block).toContain('color=(0.076, 0.13, 0.195)');
+    expect(block).toContain('color=(0.381, 0.27, 0.156)');
+  });
+  it('warns about two figures with the same colour and about a strong colour', () => {
+    const lay = (a: string, b: string) => ({ objects: [], figures: [{ y: -1.8, span: 0, color: a as never }, { x0: 3, y: -1.8, span: 0, color: b as never }] });
+    expect(layoutWarnings(lay('slate', 'slate'), 8).join('\n')).toContain('Figures 1 and 2 are both slate');
+    expect(layoutWarnings(lay('slate', 'red'), 8).join('\n')).toContain('Figure 2 is a strong red');
+    expect(layoutWarnings(lay('slate', 'ochre'), 8).filter((x) => /colour|slate|ochre/.test(x))).toEqual([]);
+  });
+});

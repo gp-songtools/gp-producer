@@ -75,7 +75,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const lay = draft.layout;
   const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
   const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
-  const prompt = referencePromptFor(scene, draft);
+  const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
+  const prompt = referencePromptFor(scene, draft, footer);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
   const setCamera = (patch: Partial<StagingCameraRender>) => change({ ...draft, render: { ...noCamera, ...draft.render, ...patch } });
@@ -189,7 +190,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               </div>
               {lay?.figures[i] ? (
                 <p className="text-xs text-neutral-400">
-                  From the set: {lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
+                  From the set: {lay.figures[i].path ? `walks in from (${lay.figures[i].path![0].join(', ')}) to (${lay.figures[i].path![lay.figures[i].path!.length - 1].join(', ')})${lay.figures[i].t ? ` between ${lay.figures[i].t![0]} and ${lay.figures[i].t![1]} s` : ''}` : lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
                   {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}.
                   <label className="ml-2 inline-flex items-center gap-1">
                     Colour

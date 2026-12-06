@@ -41,6 +41,8 @@ export interface Project {
   tagSpelling?: TagSpelling;
   /** Preferred clip length plan for the blueprint (see `sceneLengthPlans`). Default: balanced. */
   sceneLength?: 'quick' | 'balanced' | 'long' | 'auto';
+  /** Look text added to the end of every Blender reference prompt, the same on every scene (style, light, atmosphere). No lens words: they count against the two camera/lens cues. */
+  referenceFooter?: string;
   treatment: Treatment | null;
 }
 

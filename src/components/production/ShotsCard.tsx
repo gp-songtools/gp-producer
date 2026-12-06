@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useProjectStore } from '../../store/projectStore';
 import { useNavigate } from 'react-router-dom';
 import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
 import { downloadBlob } from '../../lib/download';
@@ -13,7 +14,9 @@ const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutra
 export default function ShotsCard({ scenes, projectName, projectId }: { scenes: Scene[]; projectName: string; projectId: string }) {
   const [note, setNote] = useState('');
   const navigate = useNavigate();
-  const shots = shotsFor(scenes);
+  const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
+  const patch = useProjectStore((s) => s.patch);
+  const shots = shotsFor(scenes, footer);
   if (!shots.length) return null;
   const ready = shots.filter((s) => !s.missing.length).length;
   const block = shotsBlock(scenes) ?? '';
@@ -43,6 +46,18 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
           </li>
         ))}
       </ul>
+      <label className="mt-3 block text-xs text-neutral-300">
+        Look footer for every reference prompt (optional)
+        <textarea
+          rows={2}
+          aria-label="Look footer for every reference prompt"
+          value={footer}
+          onChange={(e) => patch({ referenceFooter: e.target.value })}
+          placeholder="dark nocturnal atmosphere with violet fog rolling low across the ground, soft rim light, a muted cool colour grade, consistent depth and lighting across all surfaces"
+          className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500"
+        />
+        <span className="mt-0.5 block text-neutral-500">Written once for the whole project and added to the end of every scene's prompt, so the look stays the same from scene to scene. Describe the finish in positive words and leave out lens words (35mm, bokeh): they count against the two camera and lens effects a prompt should have.</span>
+      </label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void download()} disabled={ready === 0} className={btn}>Download shot prompts (.zip)</button>
         <span className="text-xs text-neutral-400">The prompt files for your reference-video extension, one per ready scene.</span>

@@ -117,12 +117,21 @@ export interface LayoutFigure {
   span: number;
   /** Which way a standing figure looks, as x and y. */
   face?: [number, number];
+  /**
+   * A walk along points (x, y) in metres, instead of a lane: the figure stands at the first point, walks to the last and stays there.
+   * Start outside the picture for a walk-in from the edge (tests 16 to 19: no disturbance). `span` is then the path length.
+   */
+  path?: [number, number][];
+  /** Seconds the path walk starts and ends. Left out means the whole clip. */
+  t?: [number, number];
+  /** After the walk, turn to look this way as x and y (the camera is at negative y, so (0, -1) faces it). */
+  faceEnd?: [number, number];
   bodyHeight?: number;
   hat?: boolean;
   /** Its own grey, 0 (black) to 1 (white); the objects are 0.5. Helps Flow tell it apart from an object it overlaps on screen. */
   shade?: number;
   /** A flat colour for the stand-in, so it cannot be confused with the grey set (an experiment; see lib/figureColors.ts). Wins over `shade`. */
-  color?: 'red' | 'blue' | 'green' | 'orange' | 'yellow' | 'purple' | 'slate' | 'beige';
+  color?: 'red' | 'blue' | 'green' | 'orange' | 'yellow' | 'purple' | 'slate' | 'ochre' | 'olive' | 'beige';
   /** Seconds it takes to come up out of the ground: start and end. */
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */

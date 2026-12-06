@@ -36,6 +36,7 @@ Grey stand-ins: a body cylinder, a head and a cone "nose" that marks the front. 
 
 ## Limits that came from testing
 
+- The sky is plain grey (a shot can set `sky=0.62` for a lighter or darker grey). Without it a low camera sees a black void above the horizon.
 - Clay carries position and motion, not looks. Fog, light, ironwork, textures and glows come from the anchor image and the prompt.
 - Keep figure lanes about 2 m from objects, and keep figures from overlapping on screen (docs/RENDER_PACK.md, tests 6 to 10).
 - Keep a figure's motion to walking. Waving or looking at another figure made Flow stop and turn it (test 10). A rise and a nod have not been tried.

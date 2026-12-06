@@ -264,7 +264,9 @@ The app doesn't tick your checklist for you: look at each clip in Flow first. Ex
 
 For a scene where the **camera move or a character's path has to be exact**, you can start from a rough render instead of from text alone. You make a plain grey version of the scene in Blender (boxes for objects, a cylinder and a ball for a person, a camera that does the move), add that video in Flow as a **reference video**, and give Flow a prompt that says what to keep from it and what to change. Flow then keeps the camera path, layout and timing, and restyles everything else. This is optional and advanced, and it only works with Flow's Omni models, which accept a reference video. The app doesn't make the render: Blender, and somewhere to run it (your own computer, or a cloud notebook such as Google Colab), are yours to set up.
 
-On a scene, tick **This scene starts from a Blender reference video** (under the anchors). Then fill in:
+On a scene, tick **This scene starts from a Blender reference video** (under the anchors). A framed panel opens with three numbered steps, each labelled with where it happens: **Step 1 in this app** (describe the scene), **Step 2 in Google Colab** (render the grey video) and **Step 3 in Google Flow** (generate the scene). Each step has its own buttons beside it, so you don't have to scroll to the top of the tab. The **Blender reference shots** card at the top lists every such scene with a **Go to scene** button that jumps straight to that scene's panel.
+
+**Step 1: fill in:**
 
 - **Camera move to keep** (required): for example *a locked-off camera*, or *a slow, smooth 90-degree arc around the set at a constant height*.
 - **Camera height and angle to hold** (optional): for example *elevated, looking down about 30 degrees, no horizon visible*. Flow tends to drift toward eye level late in a clip unless told.
@@ -273,7 +275,11 @@ On a scene, tick **This scene starts from a Blender reference video** (under the
 - **The finished look** (required): setting, materials and light.
 - **Render numbers** (optional): the camera's **arc** in degrees (0 is locked off), **distance** and **height**, and for each figure its **lane**, which way it **walks**, its **walk length** and **body height**. A blank box uses the value shown in it, which is what held up in testing: a camera 16 m back and 8 m up, lanes 1.8 m apart, and a walk of about 1.2 m a second. These numbers go into the render notebook (below), not into the Flow prompt.
 
-The app writes one plain paragraph from these, with the exact clip length and the file name at the end, and shows it under **Reference-video prompt**. **Copy prompt** copies it.
+The app writes one plain paragraph from these, with the exact clip length and the file name at the end, and shows it in Step 3 under **Reference-video prompt**. **Copy prompt** copies it.
+
+**Step 2: render it in Google Colab.** The first time, click **Download render notebook**, open it in Colab (File, Upload notebook) and run its first cell once. Every time: click **Copy SHOTS block**, paste it over the `SHOTS` list in the render cell, choose a GPU runtime and run the cell. It shows the scene's middle frame first; if heads are cut off or figures overlap, press Stop and change the numbers. Otherwise let it finish: `shotN.mp4` is saved in your Drive under `BlenderRenders/shots`. Download it.
+
+**Step 3: generate it in Google Flow.** Add `shotN.mp4` as a reference video (Omni models), and a character's anchor image too if you want their look. Click **Copy prompt**, paste it into Flow's prompt box, press Generate yourself, check the clip and tick the checklist.
 
 **This prompt replaces the scene's text prompt.** Flow generates from the reference video, so while the box is ticked, *Send to Flow* is not offered for that scene and the send-all card skips it. Sending both would pay for the scene twice. Untick the box to go back to the text prompt. Your entries are kept.
 

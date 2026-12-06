@@ -1,15 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
+import { downloadBlob } from '../../lib/download';
 import { shotFile } from '../../lib/export/shots';
-import { renderShotFor } from '../../lib/export/shotsBlock';
+import { renderShotFor, shotsBlock } from '../../lib/export/shotsBlock';
 import { emptyStaging, referencePromptFor, stagingMissing } from '../../lib/referencePrompt';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
+import CopyButton from '../ui/CopyButton';
 import PromptPanel from './PromptPanel';
 
 const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 const MAX_OBJECTS = 12;
 const MAX_CHARACTERS = 6;
+/** A numbered step with the place it happens in, so it is clear which window to be in. */
+function StepHeading({ n, where, title, id }: { n: number; where: string; title: string; id: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 pb-1.5">
+      <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-fg">{n}</span>
+      <h3 id={id} className="text-sm font-semibold text-neutral-100">
+        Step {n}: {title}
+      </h3>
+      <span className="rounded border border-accent/60 px-1.5 py-0.5 text-[11px] font-medium text-accent">{where}</span>
+    </div>
+  );
+}
 const noCamera: StagingCameraRender = { arc: '', distance: '', height: '' };
 const noFigure: StagingFigureRender = { lane: '', direction: '', walk: '', bodyHeight: '' };
 
@@ -23,6 +39,13 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const latest = useRef(draft);
   const dirty = useRef(false);
   const sceneNo = scene.scene;
+  const root = useRef<HTMLElement>(null);
+  const location = useLocation();
+  // Arriving from "Go to scene" on the shots card: show this panel instead of the top of the scene.
+  const wantsFocus = (location.state as { blender?: boolean } | null)?.blender === true;
+  useEffect(() => {
+    if (wantsFocus) root.current?.scrollIntoView({ block: 'start' });
+  }, [wantsFocus, location.key]);
 
   const commit = () => {
     if (!dirty.current) return;
@@ -54,7 +77,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const nums = 'mt-1 w-full min-w-0 rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
 
   return (
-    <section aria-label="Blender reference video" className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-3">
+    <section ref={root} id="blender-reference" aria-label="Blender reference video" className={`scroll-mt-4 rounded-lg border bg-neutral-900/50 p-3 ${draft.enabled ? 'border-2 border-accent/70' : 'border-neutral-800'}`}>
       <label className="flex items-start gap-2 text-sm text-neutral-100">
         <input type="checkbox" checked={draft.enabled} onChange={(e) => change({ ...draft, enabled: e.target.checked }, true)} className="mt-0.5" />
         <span>
@@ -66,10 +89,11 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
       </label>
 
       {draft.enabled && (
-        <div className="mt-3 space-y-3">
-          <p className="text-xs text-neutral-400">
-            The render is made outside this app. Save it as <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> next to <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code>, the prompt file the Production tab exports for this scene.
+        <div className="mt-3 space-y-4">
+          <p className="rounded bg-neutral-800/50 p-2 text-xs text-neutral-300">
+            Three steps, in this order. <strong className="font-semibold text-neutral-100">1</strong> describe the scene here, <strong className="font-semibold text-neutral-100">2</strong> render it in Google Colab, <strong className="font-semibold text-neutral-100">3</strong> generate it in Google Flow. This scene's files are <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> (the render) and <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code> (the prompt).
           </p>
+          <StepHeading n={1} where="In this app" title="describe the scene" id={`blender-step1-${scene.scene}`} />
           {scene.lip_sync && (
             <p role="note" className="rounded border border-sky-800/60 bg-sky-950/30 p-2 text-xs text-sky-100">
               This is a singing scene. A grey stand-in has no face, so Flow will invent one. A reference video suits wide and moving shots better than close-ups of the singer.
@@ -161,6 +185,25 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               Still needed before this scene's prompt file is exported: {missing.join(' and ')}.
             </p>
           )}
+
+          <StepHeading n={2} where="In Google Colab" title="render the grey video" id={`blender-step2-${scene.scene}`} />
+          <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
+            <li>First time only: click <strong className="font-medium text-neutral-100">Download render notebook</strong>, open it in Google Colab (File, Upload notebook) and run its first cell once.</li>
+            <li>Click <strong className="font-medium text-neutral-100">Copy SHOTS block</strong> below. In Colab, paste it over the <code className="text-neutral-200">SHOTS</code> list in the render cell, choose a GPU runtime and run the cell.</li>
+            <li>It shows this scene's middle frame first. If the heads are cut off or the figures overlap, press Stop and change the numbers above. Otherwise leave it running.</li>
+            <li>When it finishes, <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> is in your Drive, in <code className="text-neutral-200">BlenderRenders/shots</code>. Download it.</li>
+          </ol>
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyButton text={shotsBlock([{ ...scene, staging: { ...draft, enabled: true } }]) ?? ''} label="Copy SHOTS block" ariaLabel={`Copy SHOTS block for scene ${scene.scene}`} />
+            <button type="button" aria-label={`Download render notebook, scene ${scene.scene}`} onClick={() => downloadBlob(new Blob([notebookTemplate], { type: 'application/x-ipynb+json' }), 'render-shots.ipynb')} className={small}>Download render notebook</button>
+          </div>
+
+          <StepHeading n={3} where="In Google Flow" title="generate the scene" id={`blender-step3-${scene.scene}`} />
+          <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
+            <li>In Flow, add <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> as a <strong className="font-medium text-neutral-100">reference video</strong> (Omni models). Add a character's anchor image too if you want their look.</li>
+            <li>Click <strong className="font-medium text-neutral-100">Copy prompt</strong> below and paste it into Flow's prompt box.</li>
+            <li>Press Generate yourself, then check the clip and tick the checklist.</li>
+          </ol>
           <PromptPanel id={`reference-prompt-${scene.scene}`} title="Reference-video prompt" note={`for ${shotFile(scene.scene, 'mp4')}`} text={prompt} />
           <p className="text-xs text-neutral-400">
             This prompt replaces the text prompt for this scene. Flow generates from the reference video, so the app no longer sends the text prompt on its own for this scene (that would pay for the scene twice).

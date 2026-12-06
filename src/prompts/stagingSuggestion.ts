@@ -16,11 +16,12 @@ export function buildStagingSystemPrompt(): string {
 - Units are metres, z is up. The camera usually starts at negative y and looks along +y, so x is left to right on screen. Put the middle of the action near x 0, y 0.
 - Shapes are cube, sphere, cylinder and cone. Every shape spans -1 to 1 before scale, so scale is HALF the size: a cube with scale (0.4, 0.4, 1.3) is 0.8 x 0.8 x 2.6 m. A cylinder's scale is (radius, radius, half-length) with its axis along z. A hill is a flattened sphere sunk into the ground (loc z 0). A wall, a floor or a gate leaf is a cube with one small scale. rot is degrees about x, y, z.
 - The ground is a flat grey plane at z 0. Everything sits on it, so an object's loc z is its half-height.
-- Use only what shows. Give each important object its own primitive and build a landmark from two or three (a cabin is a cube with a cone roof). Ten to twenty objects is typical; stop adding detail the camera will not resolve. Fog, light, textures, glows, ironwork and mood are NOT clay: they go in "look".
+- Use only what shows. Nothing may float: a sign or lamp needs a post (another object under it), or sits on the ground. Give each important object its own primitive and build a landmark from two or three (a cabin is a cube with a cone roof). Ten to twenty objects is typical; stop adding detail the camera will not resolve. Fog, light, textures, glows, ironwork and mood are NOT clay: they go in "look".
 - Name every object so a prompt can point at it ("the left stone gate pillar"), singular and specific, and say what it becomes. Flow invents what an unnamed grey shape is (two undescribed boxes became plain roof vents).
 
 # The camera
 - A straight move from start to end while looking at target. A push-in or pull-out moves along the viewing line; keep the height constant unless a crane is truly meant (any bob shows up in the video). Equal start and end is a locked-off camera. Keep every object and figure in frame for the whole move, and do not start so close that things are cut off.
+- The picture is 16:9 and a lens of L mm sees half a width of 18/L times the distance from the camera (35 mm: about half the distance). A figure that must be seen at some moment has to be inside that width at that moment, and the camera gets closer as it pushes in. Check the END of a push-in: at 4.5 m from the camera, x must be within 2.3 m of the view line. If the scene has a figure appearing late, keep it near the middle (about 1.5 m from the view line), or stop the push further back.
 - Slow moves hold up best. Match the scene's description for direction and pace.
 
 # Figures

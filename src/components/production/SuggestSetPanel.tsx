@@ -15,7 +15,7 @@ export default function SuggestSetPanel({ scene, draft, onApply }: { scene: Scen
   const hasKey = useSettingsStore((s) => !!s.anthropicKey);
   const [request, setRequest] = useState('');
   const s = result?.suggestion;
-  const warnings = s ? layoutWarnings({ objects: s.objects, figures: s.figures }, scene.base_sec) : [];
+  const warnings = s ? layoutWarnings({ camera: s.camera, lens: s.lens, objects: s.objects, figures: s.figures }, scene.base_sec) : [];
   const has = !!draft.layout;
 
   return (

@@ -110,3 +110,21 @@ describe('layoutWarnings: the hand-written Barker entry that rendered well', () 
     expect(w.filter((x) => x.includes('picture'))).toEqual([]);
   });
 });
+
+describe('a second try', () => {
+  it('sends the previous set and the problems, and asks for the fewest changes', async () => {
+    const f = mockFetch([toolStream(good)]);
+    await suggestStaging(opts(f, { inputs: { treatment, anchors: [], scene, request: '', fix: { previous: good, problems: ['Figure 1 is out of the picture at the end of its rise (8.5 s)'] } } }));
+    const msg = f.calls[0].body.messages[0].content as string;
+    expect(msg).toContain('<previous_set>');
+    expect(msg).toContain('the left gate pillar');
+    expect(msg).toContain('<problems_to_fix>');
+    expect(msg).toContain('out of the picture at the end of its rise');
+    expect(msg).toContain('fewest things');
+  });
+  it('does not mention a second try on a first ask', async () => {
+    const f = mockFetch([toolStream(good)]);
+    await suggestStaging(opts(f));
+    expect(f.calls[0].body.messages[0].content).not.toContain('second try');
+  });
+});

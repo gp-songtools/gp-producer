@@ -14,7 +14,7 @@ export function useStagingSuggestion(scene: Scene) {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const ask = useCallback(
-    async (request: string) => {
+    async (request: string, fix?: { previous: unknown; problems: string[] }) => {
       const { project, anchors } = useProjectStore.getState();
       const { anthropicKey, settings } = useSettingsStore.getState();
       if (!project) return;
@@ -34,6 +34,7 @@ export function useStagingSuggestion(scene: Scene) {
             anchors: scene.anchor_ids.map((id) => anchors.find((a) => a.id === id)).filter((a): a is NonNullable<typeof a> => !!a).map((a) => ({ id: a.id, name: a.name, prompt: a.prompt })),
             scene,
             request,
+            fix,
           },
         });
         if (!ctrl.signal.aborted) setResult(r);

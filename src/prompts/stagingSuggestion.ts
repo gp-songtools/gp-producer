@@ -7,6 +7,8 @@ export interface StagingInputs {
   scene: Scene;
   /** Optional extra direction from the user. */
   request: string;
+  /** A second try: the set already proposed and what is wrong with it. */
+  fix?: { previous: unknown; problems: string[] };
 }
 
 export function buildStagingSystemPrompt(): string {
@@ -59,5 +61,9 @@ section: ${s.section}
 clip length: exactly ${s.base_sec} seconds
 description: ${s.base_prompt}
 </scene>
-${i.request.trim() ? `\n<extra_direction>\n${i.request.trim()}\n</extra_direction>\n` : ''}`;
+${i.request.trim() ? `\n<extra_direction>\n${i.request.trim()}\n</extra_direction>\n` : ''}${
+    i.fix
+      ? `\n<previous_set>\n${JSON.stringify(i.fix.previous)}\n</previous_set>\n\n<problems_to_fix>\n${i.fix.problems.map((p) => `- ${p}`).join('\n')}\n</problems_to_fix>\n\nThis is a second try. Fix every problem above by moving or changing the fewest things, and keep everything else in the previous set exactly as it is. Then call the ${STAGING_TOOL_NAME} tool again.\n`
+      : ''
+  }`;
 }

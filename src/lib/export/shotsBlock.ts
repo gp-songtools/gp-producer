@@ -209,7 +209,7 @@ function shotLines(s: RenderShot, label: string): string[] {
 
 /**
  * The `SHOTS = [...]` block for the render notebook: one entry per scene that starts from a Blender reference video, in
- * scene order, each numbered by scene number so the render is `shotN.mp4`. Pasting it over the notebook's SHOTS list is all
+ * scene order, each numbered by scene number so the render is `shotN.mp4`. Pasting it over the SHOTS list in the notebook's settings cell is all
  * the notebook needs. Null when no scene uses a reference video.
  */
 export function shotsBlock(scenes: Scene[]): string | null {

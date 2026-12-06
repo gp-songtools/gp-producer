@@ -264,8 +264,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
 
           <StepHeading n={2} where="In Google Colab" title="render the grey video" id={`blender-step2-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
-            <li>First time only: click <strong className="font-medium text-neutral-100">Download render notebook</strong>, open it in Google Colab (File, Upload notebook) and run its first cell once.</li>
-            <li>Click <strong className="font-medium text-neutral-100">Copy SHOTS block</strong> below (it covers this scene only). In Colab, paste it over the <code className="text-neutral-200">SHOTS</code> list in the render cell, choose a GPU runtime and run the cell.</li>
+            <li>First time only: click <strong className="font-medium text-neutral-100">Download render notebook</strong>, open it in Google Colab (File, Upload notebook) and run its setup cell once.</li>
+            <li>Click <strong className="font-medium text-neutral-100">Copy SHOTS block</strong> below (it covers this scene only). In Colab, paste it over the <code className="text-neutral-200">SHOTS</code> list in the settings and SHOTS cell, choose a GPU runtime (Cycles only), then run that cell and the render cell below it.</li>
             <li>It shows this scene's middle frame first. If the heads are cut off or the figures overlap, press Stop and change the numbers above. Otherwise leave it running.</li>
             <li>When it finishes, <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> is in your Drive, in <code className="text-neutral-200">BlenderRenders/shots</code>. Download it.</li>
           </ol>

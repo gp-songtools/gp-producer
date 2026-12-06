@@ -128,3 +128,13 @@ describe('a second try', () => {
     expect(f.calls[0].body.messages[0].content).not.toContain('second try');
   });
 });
+
+describe('applying a new set keeps the name a figure has in Flow', () => {
+  it('keeps the typed @name and replaces the words', async () => {
+    const f = mockFetch([toolStream(good)]);
+    const { suggestion } = await suggestStaging(opts(f));
+    const before = { ...emptyStaging(), enabled: true, characters: [{ who: 'old', becomes: 'old', motion: 'old', asset: 'Ghoul' }] };
+    const st = applySuggestion(before, suggestion);
+    expect(st.characters[0]).toEqual({ who: 'the ghoul by the gate', becomes: 'a top-hatted ghoul', motion: 'stands and tips his hat', asset: 'Ghoul' });
+  });
+});

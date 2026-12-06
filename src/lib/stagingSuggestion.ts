@@ -1,25 +1,28 @@
 import type { LayoutObject, Staging, StagingLayout, Vec3 } from '../types/blueprint';
 import type { StagingSuggestion } from '../schemas/stagingSuggestion';
+import { corners } from './geometry';
 import { distToPath, pathLength, restingPlace, walkLength, walkSeconds } from './figurePath';
 
 /** The staging with a suggestion applied: the words, the figures' who and motion, and the layout of the set. Switched on; the user's choice of enabled is kept. */
 export function applySuggestion(st: Staging, s: StagingSuggestion): Staging {
+  // Only the user types an @Name (it must match an image uploaded in Flow), so any @ Claude wrote is dropped and an object's image name is never taken from it.
+  const noAt = (t: string) => t.replace(/@/g, '');
   const layout: StagingLayout = {
     camera: s.camera,
     lens: s.lens,
     sky: s.sky,
-    objects: s.objects.map((o) => ({ ...o })),
+    objects: s.objects.map(({ asset: _a, ...o }) => ({ ...o, name: noAt(o.name), becomes: noAt(o.becomes) })),
     // A walk along points has its length as the span, so everything that asks "does it walk?" reads it the same way.
     figures: s.figures.map(({ who: _who, becomes: _b, motion: _m, ...geometry }) => (geometry.path ? { ...geometry, span: Number(pathLength(geometry.path).toFixed(1)) } : geometry)),
     autoShade: true,
   };
   return {
     ...st,
-    camera: s.camera_text,
-    angle: s.angle_text,
-    look: s.look,
+    camera: noAt(s.camera_text),
+    angle: noAt(s.angle_text),
+    look: noAt(s.look),
     // A name typed for a figure in Flow is kept when a new set is applied; only the words Claude wrote are replaced.
-    characters: s.figures.map((f, i) => ({ who: f.who, becomes: f.becomes, motion: f.motion, ...(st.characters[i]?.asset ? { asset: st.characters[i].asset } : {}) })),
+    characters: s.figures.map((f, i) => ({ who: noAt(f.who), becomes: noAt(f.becomes), motion: noAt(f.motion), ...(st.characters[i]?.asset ? { asset: st.characters[i].asset } : {}) })),
     layout,
   };
 }
@@ -74,7 +77,7 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
   layout.figures.forEach((f, i) => {
     if (f.rise) out.push(`Figure ${i + 1} rises out of the ground. In tests 11 to 15 every rise disturbed the whole image where the figure came into view; figures that walked in from the edge of the frame (tests 16 to 19) did not. Walking in is the safer choice.`);
   });
-  out.push(...frameProblems(layout, seconds), ...floating(layout.objects));
+  out.push(...frameProblems(layout, seconds), ...objectFrameProblems(layout, seconds), ...floating(layout.objects));
   layout.figures.forEach((f, i) => {
     if (f.rise && (f.rise[0] < 0 || f.rise[1] > seconds || f.rise[0] >= f.rise[1])) out.push(`Figure ${i + 1}: the rise (${f.rise[0]} to ${f.rise[1]} s) does not fit inside the ${seconds} s clip.`);
     if (f.nod && (f.nod[0] < 0 || f.nod[1] > seconds || f.nod[0] >= f.nod[1])) out.push(`Figure ${i + 1}: the nod (${f.nod[0]} to ${f.nod[1]} s) does not fit inside the ${seconds} s clip.`);
@@ -145,6 +148,33 @@ function frameProblems(layout: StagingLayout, seconds: number): string[] {
     }
   });
   return out;
+}
+
+/**
+ * An object that is cut by the edge of the picture at the start or end of the camera move. Test 20: the first proposal put the TV a quarter outside the picture
+ * at the end of the push, and only figures were checked. Scenery meant to run off the edge (trees, a hill, the ground) can trip this too, so it says so.
+ * Only an object that is cut (about a quarter to nearly all of it outside) and is not wider than the picture is named.
+ */
+function objectFrameProblems(layout: StagingLayout, seconds: number): string[] {
+  if (!layout.camera) return [];
+  const hits = new Map<number, string[]>();
+  for (const [t, when] of [[0, 'at the start'], [seconds, 'at the end']] as [number, string][]) {
+    const project = projector(layout, seconds, t);
+    layout.objects.forEach((o, i) => {
+      const pts = corners({ lo: [o.loc[0] - o.scale[0], o.loc[1] - o.scale[1], o.loc[2] - o.scale[2]], hi: [o.loc[0] + o.scale[0], o.loc[1] + o.scale[1], o.loc[2] + o.scale[2]], rot: o.rot }).map(project);
+      if (pts.some((p) => !p)) return; // part of it is behind the camera: not judged
+      const xs = pts.map((p) => p!.x);
+      const ys = pts.map((p) => p!.y);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const area = (x1 - x0) * (y1 - y0);
+      if (area <= 0 || x1 - x0 > 2 || y1 - y0 > 2) return; // wider or taller than the whole picture: a wall, a hill or the ground
+      const inside = (Math.max(0, Math.min(1, x1) - Math.max(-1, x0)) * Math.max(0, Math.min(1, y1) - Math.max(-1, y0))) / area;
+      if (inside >= 0.25 && inside <= 0.75) hits.set(i, [...(hits.get(i) ?? []), when]);
+    });
+  }
+  const out: string[] = [];
+  for (const [i, whens] of hits) out.push(`${layout.objects[i].name} is cut by the edge of the picture ${whens.join(' and ')} of the camera move. Fine for scenery, but if it matters (a TV with something on it, a sign), move it or the camera so it is all in the picture.`);
+  return out.slice(0, 4);
 }
 
 /** Objects with nothing under them: a sign or a lamp needs a post, or Flow draws it hanging in the air. Rotated objects are skipped. */

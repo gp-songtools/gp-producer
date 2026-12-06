@@ -196,3 +196,44 @@ describe('figure colours in a proposal', () => {
     expect(layoutWarnings(lay('slate', 'ochre'), 8).filter((x) => /colour|slate|ochre/.test(x))).toEqual([]);
   });
 });
+
+describe('layoutWarnings: an object cut by the edge of the picture (test 20)', () => {
+  const o = (name: string, loc: [number, number, number], scale: [number, number, number], rot?: [number, number, number]) => ({ name, becomes: '', shape: 'cube' as const, loc, scale, ...(rot ? { rot } : {}) });
+  const room = [
+    o('the TV', [-1.4, 1, 0.95], [0.7, 0.05, 0.4], [0, 0, -25]),
+    o('the TV stand', [-1.4, 1, 0.3], [0.6, 0.35, 0.3]),
+    o('the cluttered desk top', [1.2, 2, 0.75], [1.1, 0.5, 0.04]),
+    o('the bookshelf', [1, 3.6, 1], [1.3, 0.2, 1]),
+  ];
+  const dev = { x0: 0.8, y: 2.9, span: 0, face: [-1, -0.6] as [number, number], bodyHeight: 1.1 };
+  const push = (end: [number, number, number], start: [number, number, number] = [0.2, -3, 1]) => ({ start, end, target: [-0.4, 1.5, 0.9] as [number, number, number], ease: true });
+  it('names the TV when the push crops it at the end', () => {
+    const w = layoutWarnings({ camera: push([0.1, -1, 1]), objects: room, figures: [dev] }, 9).join('\n');
+    expect(w).toContain('the TV is cut by the edge of the picture at the end of the camera move');
+  });
+  it('is quiet when the whole TV stays inside, even though the stand below it is cropped', () => {
+    const w = layoutWarnings({ camera: push([0.2, -2.3, 1], [0.2, -3.4, 1]), objects: room, figures: [dev] }, 9).join('\n');
+    expect(w).not.toContain('the TV is cut');
+  });
+  it('leaves out things wider than the picture, like a wall, and a locked-off camera it cannot judge', () => {
+    const wall = o('the back wall', [0, 4.2, 2], [5, 0.1, 2]);
+    expect(layoutWarnings({ camera: push([0.2, -2.3, 1], [0.2, -3.4, 1]), objects: [wall], figures: [] }, 9).join('\n')).not.toContain('the back wall is cut');
+    expect(layoutWarnings({ objects: room, figures: [] }, 9).join('\n')).not.toContain('is cut by the edge');
+  });
+});
+
+describe('an @ in Claude\'s words', () => {
+  it('is dropped, and an object image name is never taken from the proposal', () => {
+    const next = applySuggestion(emptyStaging(), { ...good, camera_text: 'a push-in toward @Gate', angle_text: '', look: 'dark, with @Fog', lens: undefined, sky: undefined, camera: undefined, notes: '', objects: [{ name: 'the @gate', becomes: 'iron', shape: 'cube', loc: [0, 0, 1], scale: [1, 0.1, 1], asset: 'Gate' }], figures: [{ who: 'the @ghoul', becomes: 'a ghoul', motion: 'stands', y: -1.8, span: 0 }] } as never);
+    expect(next.camera).toBe('a push-in toward Gate');
+    expect(next.look).toBe('dark, with Fog');
+    expect(next.layout!.objects[0]).not.toHaveProperty('asset');
+    expect(next.layout!.objects[0].name).toBe('the gate');
+    expect(next.characters[0].who).toBe('the ghoul');
+  });
+  it('is forbidden in the instructions Claude gets', async () => {
+    const f = mockFetch([toolStream(good)]);
+    await suggestStaging(opts(f));
+    expect(f.calls[0].body.system).toContain('Never write an @ anywhere');
+  });
+});

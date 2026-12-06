@@ -208,3 +208,33 @@ describe('two coloured stand-ins with their Flow names', () => {
     expect(FIGURE_COLORS.olive).toEqual([0.156, 0.178, 0.089]);
   });
 });
+
+describe('a scene image and prop images named in Flow', () => {
+  const sc = { scene: 8, base_sec: 9, section: 'x', start_sec: 0, end_sec: 9 };
+  const base: Staging = {
+    ...emptyStaging(),
+    enabled: true,
+    camera: 'a slow push-in',
+    characters: [{ who: 'the man at the desk', becomes: 'Dev, a tired man in a green hoodie', motion: 'sits still', asset: 'Dev' }],
+    layout: { objects: [{ name: 'the TV', becomes: 'an old CRT television showing the politician', shape: 'cube', loc: [0, 0, 1], scale: [1, 0.1, 1] }, { name: 'the lantern', becomes: 'a brass lantern', shape: 'sphere', loc: [1, 0, 1], scale: [0.2, 0.2, 0.2], asset: 'Lantern' }], figures: [{ y: 2.9, span: 0 }] },
+  };
+  it('says what the scene image is for, in the first paragraph, only when a name is typed', () => {
+    const p = referencePromptFor(sc, { ...base, sceneAsset: 'Room' });
+    expect(p.split('\n\n')[0]).toContain('The attached scene @Room shows the look of the place and anything on a screen in it');
+    expect(referencePromptFor(sc, base)).not.toContain('The attached scene');
+  });
+  it('calls a prop by its name and leaves the rest in plain words', () => {
+    const p = referencePromptFor(sc, base);
+    expect(p).toContain('the TV is an old CRT television showing the politician');
+    expect(p).toContain('the lantern is @Lantern, a brass lantern');
+    expect(p).not.toContain('the TV is @');
+  });
+  it('writes @Name once however it was typed', () => {
+    expect(referencePromptFor(sc, { ...base, sceneAsset: ' @@Room ' })).toContain('The attached scene @Room shows');
+  });
+  it('notes more than 6 named images in one scene', () => {
+    const many: Staging = { ...base, sceneAsset: 'Room', characters: ['A', 'B', 'C', 'D', 'E'].map((n) => ({ who: `the ${n}`, becomes: n, motion: '', asset: n })) };
+    expect(stagingNotes(many).join('\n')).toContain('names 7 images');
+    expect(stagingNotes(base).join('\n')).not.toContain('at most 6');
+  });
+});

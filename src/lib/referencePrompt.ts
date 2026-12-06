@@ -27,9 +27,15 @@ const bare = (s: string) => s.replace(/[.!?]+$/, '');
 const stop = (s: string) => `${bare(s)}.`;
 const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
+/** A name typed for an image in Flow, written as @Name (an @ typed already, spaces and stray @ marks are dropped). Empty when nothing was typed. */
+export const atName = (s: string | undefined): string => {
+  const t = (s ?? '').replace(/@/g, '').replace(/\s+/g, '');
+  return t ? `@${t}` : '';
+};
+
 /** Every object of the set the render uses, with what each becomes (blank when not said yet): the scene's own layout, or else the grey set. */
 export const objectsOf = (st: Staging) =>
-  st.layout ? st.layout.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes) })) : STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? '') }));
+  st.layout ? st.layout.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes), asset: atName(o.asset) })) : STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? ''), asset: '' }));
 const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion), asset: one(c.asset ?? '') })).filter((c) => c.who);
 
 /** What the prompt still needs before it is worth sending: the camera move and the look are the two parts every shot needs. */
@@ -65,15 +71,18 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = ''):
   if (angle) intro.push(`Hold the same camera height and angle as the reference throughout: ${stop(angle)}`);
 
   // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
-  const named = (c: { asset: string }) => (c.asset ? `@${c.asset.trim().replace(/^@+/, '').replace(/\s+/g, '')}` : '');
+  const named = (c: { asset: string }) => atName(c.asset);
   const chars = charactersOf(st);
+  const place0 = atName(st.sceneAsset);
+  if (place0) intro.push(`The attached scene ${place0} shows the look of the place and anything on a screen in it: keep its lighting, colours and details as in that image.`);
   const jobs = chars.filter((c) => named(c)).map((c) => `${named(c)} is ${c.becomes || c.who}`);
   if (jobs.length) intro.push(`The attached character ${jobs.length === 1 ? 'image is' : 'images are'}: ${jobs.join('; ')}.`);
 
   const place: string[] = [];
   const objects = objectsOf(st);
   if (objects.length) {
-    const list = objects.map((o) => (o.becomes ? `${o.name} is ${o.becomes}` : o.name));
+    // A prop with its own image in Flow is called by its @name; every other object is described in plain words.
+    const list = objects.map((o) => (o.asset ? `${o.name} is ${o.asset}${o.becomes ? `, ${o.becomes}` : ''}` : o.becomes ? `${o.name} is ${o.becomes}` : o.name));
     const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}` : list[0];
     place.push(`${objects.length === 1 ? 'The object in the reference must remain in place' : `All ${objects.length} objects in the reference must remain in place`}: ${joined}.`);
   }
@@ -159,6 +168,9 @@ export function stagingNotes(st: Staging): string[] {
   if (cues.length > 2) {
     out.push(`The prompt asks for ${cues.length} camera or lens effects (${cues.join(', ')}). More than two may make Flow split the difference between them and soften or warp the shapes; keep one or two.`);
   }
+  // Flow takes at most 6 reference images per prompt (tester); each @Name is one of them.
+  const images = [atName(st.sceneAsset), ...charactersOf(st).map((c) => atName(c.asset)), ...objectsOf(st).map((o) => o.asset)].filter(Boolean);
+  if (images.length > 6) out.push(`This scene names ${images.length} images (${images.join(', ')}). Flow takes at most 6 reference images in one prompt, so drop the ones that would not visibly drift, and describe them in words instead.`);
   charactersOf(st).forEach((c, i) => {
     const hit = `${c.who} ${c.motion}`.match(INTERACTION);
     if (hit) out.push(`Figure ${i + 1}: "${hit[0]}" can make Flow stop or turn the figure towards the other one, and the straight path is lost. Keep the motion to walking, and film any action as a separate clip.`);

@@ -104,6 +104,8 @@ export interface LayoutObject {
   rot?: Vec3;
   /** Its own grey, 0 (black) to 1 (white); the default is 0.5. For a low object whose top is the same grey as the ground. */
   shade?: number;
+  /** The name of its image in Flow, typed by the user (never by Claude). The prompt then calls it @Name. */
+  asset?: string;
 }
 
 /** Where and how one stand-in figure acts, for the figure at the same position in `Staging.characters`. */
@@ -186,6 +188,8 @@ export interface Staging {
   characters: StagingCharacter[];
   /** The finished look: setting, materials, light. */
   look: string;
+  /** The name of the scene image in Flow, typed by the user. The prompt then calls it @Name and says what it is for. */
+  sceneAsset?: string;
   /** Numbers for the Blender render (camera arc, distance, height). Optional. */
   render?: StagingCameraRender;
   /** The scene's own set. Optional; absent means the standard grey set. */

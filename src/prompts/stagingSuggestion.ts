@@ -39,6 +39,7 @@ export function buildStagingSystemPrompt(): string {
 - bodyHeight is metres (people about 1.4 to 1.7 for a slim body).
 
 # Words
+- Never write an @ anywhere. Names such as @Ghoul belong to images the user uploaded in Flow, and the app adds them itself. Describe every character, prop and background element in plain words.
 - camera_text is one sentence for the prompt. look is one or two sentences. motion is for the prompt and must agree with the numbers (a figure with span 0 stands; a figure with a nod tips its head or hat).
 - The clip length is fixed and must match the scene. Time the rise and the nod inside it.
 - If the scene's text asks for something clay cannot show, build the closest simple shapes and say so briefly in notes.

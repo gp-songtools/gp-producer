@@ -19,6 +19,7 @@ export const layoutObjectSchema = z.object({
   scale: z.tuple([size, size, size]),
   rot: vec3.optional(),
   shade: n.min(0.05).max(0.95).optional(),
+  asset: z.string().max(60).optional(),
 });
 
 export const layoutFigureSchema = z.object({

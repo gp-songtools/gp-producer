@@ -159,14 +159,14 @@ test.describe('the full path', () => {
     await staging.getByLabel(/starts from a Blender reference video/).check();
     await staging.getByLabel('Camera move to keep').fill('a locked-off camera');
     await staging.getByLabel('The finished look').fill('a rainy rooftop at night');
-    await staging.getByRole('button', { name: 'Add object' }).click();
-    await staging.getByLabel('Object 1: how the reference shows it').fill('the big box');
-    await staging.getByLabel('Object 1: what it becomes').fill('a steel crate');
-    await expect(staging.getByText(/Restyle this reference video\. Keep the camera movement.*the big box is a steel crate.*exactly \d+ seconds\. Name the video: 02_Verse1_12-28/)).toBeVisible();
+    // The grey set's four objects and the two default figures are already listed: nothing has to be counted or added.
+    await expect(staging.getByLabel(/^Object \d: what .* becomes$/)).toHaveCount(4);
+    await expect(staging.getByLabel(/^Figure \d: how to tell it apart$/)).toHaveCount(2);
+    await staging.getByLabel('Object 1: what the large central box becomes').fill('a steel crate');
+    await expect(staging.getByText(/Restyle this reference video\. Keep the camera movement.*All 4 objects.*the large central box is a steel crate.*exactly \d+ seconds\. Name the video: 02_Verse1_12-28/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send to Flow: base prompt' }), 'the text prompt is not sent for a reference-video scene').toHaveCount(0);
     await expect(page.getByTestId('shots-card')).toContainText('shot2.mp4');
     // Numbers for the render: a figure's lane and walk length reach the SHOTS block and the notebook is offered as a template.
-    await staging.getByRole('button', { name: 'Add figure' }).click();
     await staging.getByLabel('Figure 1: how to tell it apart').fill('the tall figure');
     await staging.getByLabel('Figure 1: lane in metres').fill('-4');
     await staging.getByLabel('Figure 1: walk length in metres').fill('9');

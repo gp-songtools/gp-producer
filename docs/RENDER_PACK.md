@@ -23,6 +23,8 @@ All tests used a plain grey set (ground plane, tall box, wide box, low box, sphe
 | 7 | Same, lanes 1.8 m apart, near figure's walk shortened to 9 m | The figures crossed and kept their identities: the woman passed in front of the man, then each carried on in their own direction. The camera stayed locked, all four objects stayed in place (the sphere became a horizontal tank) and no extra object appeared. The man's legs were cropped at the bottom edge near the end (a guess: his lane runs toward the camera). |
 | 8 | 15 s, same layout, lanes 1.8 m apart, walks of 14 m and 11 m (about 0.9 and 0.7 m/s), plus one anchor image of the woman attached with the reference video | A 15 s reference was accepted. The woman matched the anchor image. The crossing stayed clean and no legs were cropped. The man wandered off his straight path toward the stairwell door before heading right again. The crates became two crates side by side and the air-conditioning unit was seen from another side. |
 | 9 | 15 s, camera moved back (radius 16, height 8), walks of 18 m and 14 m (1.2 and 0.9 m/s), lanes 1.8 m apart, anchor image of the woman attached | Both figures were fully in frame from entry to exit, with no cropping. Both walked straight at the natural pace and crossed cleanly, but each curved when it reached the edge of the building. The woman matched the anchor image. The camera stayed locked and all four objects stayed in place (the sphere became a horizontal tank, the low box became two stacked crates). Cost: 60 credits for 15 s, against 30 for 10 s in test 6; test 9 also had an anchor image, so the cause of the higher rate is unknown. |
+| 10 | Same clay as test 9 (the reference's middle frame showed the figures clearly apart). The prompt named 2 of the 4 objects, asked the woman to wave at the man and the man to scan the horizon, and left out the sentence that the figures cross and stay separate | At 7 s the woman stood directly in front of the man. At 8 s the man had stopped and was facing her. The camera stayed locked. The two named objects became a casket and a beach ball; the two unnamed boxes became plain roof vents. The cause is an inference: the wave and the glance asked the figures to do more than walk. |
+| 11 | A scene that is not the rooftop: a 13 s push-in toward a gate (15 clay objects: pillars, pumpkins, gate leaves, fences, a track and cart, trees, a hill with a cabin), a camera dolly from 11 m to 7.5 m away at 1.6 m high, and a top-hatted figure standing still that rises out of the ground at 6 to 8 s and nods at about 10 s. Attached: the scene's anchor image and one cropped view of the character | Layout, camera and look carried over: the gate, pillars with pumpkins, fences, track, cart, cabin and trees all landed where the clay put them, the camera was smooth and low, the figure matched the character image. Only the moment the figure appeared showed a small shift of the picture; everything else was smooth. Earlier runs of the same shot (possibly with an older version of the reference video, a different prompt, and the full four-view character sheet attached) had a cross-dissolve to a smaller framing at his appearance, ghosted double pumpkins, and up to three copies of him. The hat tip happened. Cost: 48 credits for 13 s. |
 
 A small camera bob seen in Flow came from the Blender reference itself (a vertical sine term), so Flow follows what it is given.
 
@@ -31,6 +33,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 - A grey ground plane and 3 to 6 landmark objects with different shapes and heights. *Tested with 4.*
 - Real-world scale in meters.
 - No decor. Flow adds its own set dressing (rooftop edges, skyline, signs, pipes).
+- **Describe every object the grey set has** (four in the notebook template), not just some. In test 10 the two unnamed boxes became plain roof vents. The app lists the four objects itself (`src/lib/renderSet.ts`, kept identical to the notebook's list by a test), so the count is never guessed. Their names ("in front of it", "behind it") describe the start of a clip and are only right at the start when the camera moves.
 - **Say what each object is in the prompt** (for example "the large central box is a rooftop air-conditioning unit with fan grilles"). If the prompt only says to keep the objects as in the reference, they stay plain blocks (test 5). If it does not mention them and just describes a setting, Flow decides what they become (tests 1 to 4), and may drop or add objects.
 - A sun light, so objects cast shadows. Shadows give Flow depth cues.
 
@@ -46,11 +49,14 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 
 - Keep a cast list: id, height, silhouette, front marker, start, end and path.
 - Stand-in: a cylinder body, a sphere head, and a **cone "nose" on the head to mark the front**. Without a front, the pose is ambiguous. *Tested.*
+- A figure that appears partway through (rising out of the ground) caused a small shift of the picture in test 11. A figure present from the first frame was stable in every other test. *One run.*
 - Walking pace of about 1.2 m/s. A slow shuffle (0.7 m/s) gave a worse gait. In test 8 the man's pace was about 0.9 m/s over 15 s and he wandered off his path. At 1.2 m/s (test 9) the same walk stayed straight, so the slow pace is the likely cause (an inference). A longer clip at a natural pace needs a longer walk, which needs a wider frame (a farther camera) so the figure does not end up under it.
 - A **clear lane**: leave about 2 m between a path and any object. A 0.9 m gap made Flow swerve the figure around the objects.
 - Enter and exit at the frame edges, so there is no pop-in. In test 9 both figures curved as they reached the roof edge Flow drew near the ends of their lanes, probably to avoid it (an inference). Make the walk end at or beyond the frame edge, so the figure leaves the picture before it gets there.
 - **Check the framing before the full render.** Render one frame at the start, middle and end of the path and make sure the whole figure fits. In test 5 the head was cropped because the lane is close to the camera. Options: a wider lens (for example 35 mm instead of the default 50 mm) or a lane farther from the camera that still keeps the clearance above. *Untested.*
 - With several characters, give each a different height and shape (they are all grey), and name each in the prompt by position, size and what they wear. *Tested with two.*
+- **Keep each figure's motion to walking.** In test 10 "waving at the man" and "scanning the horizon" coincided with the man stopping and turning to face the woman. Describe any action in a separate clip. *One run, so the cause is a likely one.*
+- Keep the line that the figures cross paths, pass without touching and stay separate people. Tests 7 to 9 had it; test 10 did not. *Not tested on its own.*
 - **Do not let stand-ins overlap on screen.** Two figures crossing in lanes 1 m apart merged and Flow lost track of one (test 6). With lanes 1.8 m apart they crossed cleanly (test 7). Check one middle frame of the render before generating. *Tested with two figures crossing once; not tested with overlap, more than two, or other lane gaps.*
 - A figure whose lane runs toward the camera ends up near the bottom of the frame and its legs may be cropped. Shorten the walk or check a late frame in the preview. *Seen once, cause not confirmed.*
 - Optional, *untested:* thin leg cylinders hung from hip pivots that swing in opposite phase, for a stronger gait cue.
@@ -63,7 +69,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 
 ## Identity and look
 
-Clay stand-ins carry position and motion, not appearance. The app's anchor images could be attached as image references with the reference video to set how each character looks. A reference video combined with an anchor image of one character worked: the woman matched the image (test 8). *Tested with one image and one character; not tested with an image for each character.*
+Clay stand-ins carry position and motion, not appearance. The app's anchor images could be attached as image references with the reference video to set how each character looks. A reference video combined with an anchor image of one character worked: the woman matched the image (test 8) and so did a top-hatted figure (test 11). **Attach one view of the character, not a multi-view character sheet.** In test 11 the full four-view sheet came with a cut and up to three copies of the figure, and a single cropped view did not (the other differences between those runs mean this is likely, not proven). *Tested with one image and one character; not tested with an image for each character.*
 
 ## Render settings used
 
@@ -99,7 +105,7 @@ The length line matters: Flow otherwise generates the shortest clip.
 ## Known limits and open questions
 
 - 4 s, 10 s and 15 s references were accepted. Whether anything longer is accepted is unknown (third-party API docs suggest a frame limit of about 360 on one Omni model, which is 15 s at 24 fps).
-- The credit cost of generating from a reference video was 30 credits for a 10 s clip (one generation, seen once).
+- The credit cost of generating from a reference video was 30 credits for a 10 s clip (test 6), 60 for 15 s with an anchor image (test 9) and 48 for 13 s with an anchor image and a character image (test 11). Each was seen once.
 - A lower-resolution reference (960 x 540, 16 samples) worked (tests 6 and 7). Whether Flow keeps that resolution is unknown.
 - The Flow to Agent bridge sends text only, so attaching the reference video is a manual step in Flow.
 - Stills cannot show smoothness or gait. The motion observations came from the tester.

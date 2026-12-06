@@ -1,10 +1,25 @@
 import type { Scene, Staging } from '../types/blueprint';
+import { renderShotFor } from './export/shotsBlock';
+import { STANDARD_SET } from './renderSet';
 import { buildFileTag } from './ledger/fileTag';
 
 type Promptable = Pick<Scene, 'base_sec' | 'start_sec' | 'end_sec' | 'section' | 'scene'>;
 
-/** A fresh, switched-off staging record. */
-export const emptyStaging = (): Staging => ({ enabled: false, camera: '', angle: '', objects: [], characters: [], look: '' });
+/** How a stand-in figure is told apart, by its place in the list: the first is the tall one in the far lane, the second the short one in the near lane. */
+export const figureWho = (i: number) => (i === 0 ? 'the tall slim figure in the far lane' : i === 1 ? 'the short stocky figure in the near lane' : `the figure in lane ${i + 1}`);
+
+/** A fresh, switched-off staging record. It already lists the grey set's objects and the two default figures, so nothing has to be counted. */
+export const emptyStaging = (): Staging => ({
+  enabled: false,
+  camera: '',
+  angle: '',
+  objects: STANDARD_SET.map((o) => ({ name: o.name, becomes: '' })),
+  characters: [0, 1].map((i) => ({ who: figureWho(i), becomes: '', motion: '' })),
+  look: '',
+});
+
+/** The same staging with its objects lined up with the grey set, keeping what was typed for each. Older records had a free list. */
+export const withSet = (st: Staging): Staging => ({ ...st, objects: STANDARD_SET.map((o, i) => ({ name: o.name, becomes: st.objects[i]?.becomes ?? '' })) });
 
 /** One line of text with runs of whitespace (including line breaks) collapsed. */
 const one = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -12,7 +27,8 @@ const bare = (s: string) => s.replace(/[.!?]+$/, '');
 const stop = (s: string) => `${bare(s)}.`;
 const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-const objectsOf = (st: Staging) => st.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes) })).filter((o) => o.name);
+/** Always every object of the grey set, with what each becomes (blank when not said yet). */
+const objectsOf = (st: Staging) => STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? '') }));
 const charactersOf = (st: Staging) => st.characters.map((c) => ({ who: one(c.who), becomes: one(c.becomes), motion: one(c.motion) })).filter((c) => c.who);
 
 /** What the prompt still needs before it is worth sending: the camera move and the look are the two parts every shot needs. */
@@ -45,11 +61,18 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
     parts.push(`${objects.length === 1 ? 'The object in the reference must remain in place' : `All ${objects.length} objects in the reference must remain in place`}: ${joined}.`);
   }
 
-  for (const c of charactersOf(st)) {
-    if (c.becomes && c.motion) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(c.motion)}`);
-    else if (c.becomes) parts.push(`${upper(c.who)} is ${stop(c.becomes)}`);
-    else if (c.motion) parts.push(`${upper(c.who)} ${stop(c.motion)}`);
-    else parts.push(`${upper(stop(c.who))}`);
+  // What a figure does when nothing else is said: walks across the frame the way its render numbers say, as straight as the tests that held.
+  const figures = renderShotFor(scene, st).figures;
+  const directions = figures.map((f) => f.direction);
+  charactersOf(st).forEach((c, i) => {
+    const motion = c.motion || `walks ${directions[i] === -1 ? 'right to left' : 'left to right'} in a perfectly straight line, facing the direction of travel, with a natural walking gait and no swerving`;
+    if (c.becomes) parts.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
+    else parts.push(`${upper(c.who)} ${stop(motion)}`);
+  });
+
+  // Tests 7 to 9 all said this, and the crossing held. Written only when two figures really walk in opposite directions.
+  if (directions.includes(1) && directions.includes(-1)) {
+    parts.push(`${directions.length === 2 ? 'The two figures cross' : 'The figures cross'} paths near the middle of the clip, pass each other without touching, and stay ${directions.length === 2 ? 'two separate people' : 'separate people'}.`);
   }
 
   const look = one(st.look);
@@ -57,6 +80,27 @@ export function referencePromptFor(scene: Promptable, st: Staging): string {
   parts.push(`Clip length: exactly ${scene.base_sec} seconds.`);
   parts.push(`Name the video: ${buildFileTag(scene).replace(/\.mp4$/, '')}`);
   return parts.join(' ');
+}
+
+/** Words that ask a figure to do more than walk. In test 10 "waving at the man" made Flow stop the man and turn the pair towards each other. */
+const INTERACTION = /\b(wav(?:e|es|ed|ing)|talk\w*|speak\w*|greet\w*|hug\w*|embrac\w*|shak(?:e|es|ing) hands|look(?:s|ing)? (?:at|toward|towards)|stop(?:s|ped|ping)?|paus\w*|turn(?:s|ed|ing)? (?:to|toward|towards|around|back)|approach\w*|meet(?:s|ing)?|point(?:s|ing)?|gestur\w*|scan(?:s|ning)?|glanc\w*|gaz\w*|chas\w*|run(?:s|ning)?|danc\w*|jump\w*)\b/i;
+
+/**
+ * Things worth fixing before spending credits. Not blocking: the prompt is still written.
+ * - the grey set has more objects than are described (the ones left out got dropped or turned into something else in tests);
+ * - a figure is asked to do more than walk (Flow stopped and turned the figures towards each other).
+ */
+export function stagingNotes(st: Staging): string[] {
+  const out: string[] = [];
+  const bare = objectsOf(st).filter((o) => !o.becomes);
+  if (bare.length) {
+    out.push(`Not described yet: ${bare.map((o) => o.name).join('; ')}. Flow decides what an undescribed object becomes (in test 10 two boxes became plain roof vents), so say what each one is.`);
+  }
+  charactersOf(st).forEach((c, i) => {
+    const hit = `${c.who} ${c.motion}`.match(INTERACTION);
+    if (hit) out.push(`Figure ${i + 1}: "${hit[0]}" can make Flow stop or turn the figure towards the other one, and the straight path is lost. Keep the motion to walking, and film any action as a separate clip.`);
+  });
+  return out;
 }
 
 /** The prompt, or null when this scene doesn't use a reference video. */

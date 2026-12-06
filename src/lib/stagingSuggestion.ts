@@ -16,7 +16,8 @@ export function applySuggestion(st: Staging, s: StagingSuggestion): Staging {
     camera: s.camera_text,
     angle: s.angle_text,
     look: s.look,
-    characters: s.figures.map((f) => ({ who: f.who, becomes: f.becomes, motion: f.motion })),
+    // A name typed for a figure in Flow is kept when a new set is applied; only the words Claude wrote are replaced.
+    characters: s.figures.map((f, i) => ({ who: f.who, becomes: f.becomes, motion: f.motion, ...(st.characters[i]?.asset ? { asset: st.characters[i].asset } : {}) })),
     layout,
   };
 }

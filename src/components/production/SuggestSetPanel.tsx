@@ -55,6 +55,11 @@ export default function SuggestSetPanel({ scene, draft, onApply }: { scene: Scen
           {s.notes && <p className="text-neutral-400">{s.notes}</p>}
           {warnings.map((w) => <p key={w} role="note" className="rounded border border-amber-700/60 bg-amber-950/20 p-1.5 text-amber-200">{w}</p>)}
           <div className="flex flex-wrap gap-2">
+            {warnings.length > 0 && (
+              <button type="button" onClick={() => void ask(request, { previous: s, problems: warnings })} disabled={asking} className={small}>
+                Ask Claude to fix these warnings
+              </button>
+            )}
             <button type="button" onClick={() => { onApply(applySuggestion(draft, s)); clear(); }} className={`${small} border-accent text-accent`}>Use this set</button>
             <button type="button" onClick={clear} className={small}>Discard</button>
           </div>

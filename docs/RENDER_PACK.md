@@ -21,6 +21,7 @@ All tests used a plain grey set (ground plane, tall box, wide box, low box, sphe
 | 5 | Same reference, prompt adds "perfectly straight line, no swerving" | The walk went well: a straight left-to-right crossing, in front of the set and in front of the sphere. The camera stayed locked and the objects kept their places, but they stayed plain solid blocks, because the prompt said to keep them as in the reference without saying what they are. The figure's head was cropped in 3 of 4 frames (lane close to the camera). An extra low block appeared at the left. |
 | 6 | 10 s, locked camera, two stand-in figures crossing in lanes 1 m apart (960 x 540, 16 samples) | Clean until the figures met. Then the woman jumped to another place and two red-parka figures appeared. The sphere became two tanks, one of them extra. Cost: 30 credits. |
 | 7 | Same, lanes 1.8 m apart, near figure's walk shortened to 9 m | The figures crossed and kept their identities: the woman passed in front of the man, then each carried on in their own direction. The camera stayed locked, all four objects stayed in place (the sphere became a horizontal tank) and no extra object appeared. The man's legs were cropped at the bottom edge near the end (a guess: his lane runs toward the camera). |
+| 8 | 15 s, same layout, lanes 1.8 m apart, walks of 14 m and 11 m (about 0.9 and 0.7 m/s), plus one anchor image of the woman attached with the reference video | A 15 s reference was accepted. The woman matched the anchor image. The crossing stayed clean and no legs were cropped. The man wandered off his straight path toward the stairwell door before heading right again. The crates became two crates side by side and the air-conditioning unit was seen from another side. |
 
 A small camera bob seen in Flow came from the Blender reference itself (a vertical sine term), so Flow follows what it is given.
 
@@ -44,7 +45,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 
 - Keep a cast list: id, height, silhouette, front marker, start, end and path.
 - Stand-in: a cylinder body, a sphere head, and a **cone "nose" on the head to mark the front**. Without a front, the pose is ambiguous. *Tested.*
-- Walking pace of about 1.2 m/s. A slow shuffle (0.7 m/s) gave a worse gait.
+- Walking pace of about 1.2 m/s. A slow shuffle (0.7 m/s) gave a worse gait. In test 8 the man's pace was about 0.9 m/s over 15 s and he wandered off his path. The slow pace is a likely cause (an inference). A longer clip at a natural pace needs a longer walk, which needs a wider frame (a farther camera) so the figure does not end up under it.
 - A **clear lane**: leave about 2 m between a path and any object. A 0.9 m gap made Flow swerve the figure around the objects.
 - Enter and exit at the frame edges, so there is no pop-in.
 - **Check the framing before the full render.** Render one frame at the start, middle and end of the path and make sure the whole figure fits. In test 5 the head was cropped because the lane is close to the camera. Options: a wider lens (for example 35 mm instead of the default 50 mm) or a lane farther from the camera that still keeps the clearance above. *Untested.*
@@ -61,7 +62,7 @@ A small camera bob seen in Flow came from the Blender reference itself (a vertic
 
 ## Identity and look
 
-Clay stand-ins carry position and motion, not appearance. The app's anchor images could be attached as image references with the reference video to set how each character looks. Third-party API docs describe a reference video combined with an image reference, but this has not been tried here. *Untested.*
+Clay stand-ins carry position and motion, not appearance. The app's anchor images could be attached as image references with the reference video to set how each character looks. A reference video combined with an anchor image of one character worked: the woman matched the image (test 8). *Tested with one image and one character; not tested with an image for each character.*
 
 ## Render settings used
 
@@ -96,7 +97,7 @@ The length line matters: Flow otherwise generates the shortest clip.
 
 ## Known limits and open questions
 
-- The maximum reference length is unknown. 4 s and 10 s were accepted. Third-party API docs suggest a frame limit of about 360 on one Omni model (15 s at 24 fps), unconfirmed.
+- 4 s, 10 s and 15 s references were accepted. Whether anything longer is accepted is unknown (third-party API docs suggest a frame limit of about 360 on one Omni model, which is 15 s at 24 fps).
 - The credit cost of generating from a reference video was 30 credits for a 10 s clip (one generation, seen once).
 - A lower-resolution reference (960 x 540, 16 samples) worked (tests 6 and 7). Whether Flow keeps that resolution is unknown.
 - The Flow to Agent bridge sends text only, so attaching the reference video is a manual step in Flow.

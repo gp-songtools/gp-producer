@@ -75,7 +75,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const lay = draft.layout;
   const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
   const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
-  const prompt = referencePromptFor(scene, draft);
+  const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
+  const prompt = referencePromptFor(scene, draft, footer);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
   const setCamera = (patch: Partial<StagingCameraRender>) => change({ ...draft, render: { ...noCamera, ...draft.render, ...patch } });

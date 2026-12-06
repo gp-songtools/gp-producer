@@ -163,7 +163,7 @@ test.describe('the full path', () => {
     await expect(staging.getByLabel(/^Object \d: what .* becomes$/)).toHaveCount(4);
     await expect(staging.getByLabel(/^Figure \d: how to tell it apart$/)).toHaveCount(2);
     await staging.getByLabel('Object 1: what the large central box becomes').fill('a steel crate');
-    await expect(staging.getByText(/Restyle this reference video\. Keep the camera movement.*All 4 objects.*the large central box is a steel crate.*exactly \d+ seconds\. Name the video: 02_Verse1_12-28/)).toBeVisible();
+    await expect(staging.getByText(/Restyle this reference video\. Keep the camera movement.*All 4 objects.*the large central box is a steel crate.*exactly \d+ seconds\. Name the video: 02_Verse1_12-28/s)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send to Flow: base prompt' }), 'the text prompt is not sent for a reference-video scene').toHaveCount(0);
     await expect(page.getByTestId('shots-card')).toContainText('shot2.mp4');
     // Numbers for the render: a figure's lane and walk length reach the SHOTS block and the notebook is offered as a template.

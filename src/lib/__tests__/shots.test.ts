@@ -44,7 +44,8 @@ describe('buildShotsZip', () => {
     expect(files).toEqual(['My-Song-shots/shot1.txt', 'My-Song-shots/shot4.txt']);
     const text = await zip.file('My-Song-shots/shot4.txt')!.async('string');
     expect(text).toBe(shots.find((s) => s.n === 4)!.prompt);
-    expect(text).not.toMatch(/[\r\n]/);
+    expect(text.split('\n\n').every((p) => !/[\r\n]/.test(p))).toBe(true);
+    expect(text.endsWith('\n')).toBe(false);
   });
   it('makes an empty folder when nothing is ready', async () => {
     const out = await buildShotsZip(shotsFor(withStaging(goodLedger(), { 1: emptyStaging() })), 'X');

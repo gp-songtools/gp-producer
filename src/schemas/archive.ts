@@ -81,6 +81,7 @@ const projectSchema = z.object({
   backingMode: z.enum(['tag', 'omit', 'include']).optional(),
   tagSpelling: z.enum(['instrumental', 'labeled', 'own']).optional(),
   sceneLength: z.enum(['quick', 'balanced', 'long', 'auto']).optional(),
+  referenceFooter: z.string().max(2000).optional(),
 });
 
 const runSchema = z.object({

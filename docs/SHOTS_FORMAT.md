@@ -1,0 +1,41 @@
+# The SHOTS format
+
+`SHOTS` is the list the render notebook (`docs/templates/render-shots.ipynb`) reads. It is plain Python: one `dict(...)` per scene that starts from a Blender reference video. The format is declarative and general, so any scene can describe its own set, camera path and figures. It is the contract a "suggest staging from this scene" step would have to fill in. Status: the notebook reads every key below; the app still writes only the older rooftop form (`orbit_deg`, `radius`, `height`, lane figures). Mock-tested only; not yet run in Blender.
+
+All lengths are metres, angles are degrees, `z` is up. The camera ends up looking along +y when it starts at negative y.
+
+```python
+dict(
+    n=2,              # the scene number: the render is saved as shot2.mp4
+    seconds=13,       # the clip length; frames = seconds x 24
+    lens=35,          # focal length in mm
+    camera=dict(start=(0, -11, 1.6), end=(0, -7.5, 1.6), target=(0, 0, 1.8)),   # optional
+    objects=[dict(shape='cube', loc=(-2.6, 0, 1.3), scale=(0.4, 0.4, 1.3)), ...],
+    figures=[dict(x0=1.4, y=-1.4, body_r=0.28, body_h=1.5, head_r=0.2, face=(0, -1), span=0,
+                  hat=True, rise=(6, 8), nod=(9.5, 11.5, 25))],
+)
+```
+
+## Camera
+
+- **No `camera`:** an orbit, from `orbit_deg`, `radius` and `height`. `orbit_deg=0` is locked off.
+- **`camera=dict(start, end, target)`:** a straight move from `start` to `end` while looking at `target`. A push-in or pull-out is a move along the viewing line; a crane is a change in z. Optional `target_end` moves the look-at point; `ease=True` starts and stops softly. Keep the height constant unless a crane is meant: any bob in the reference shows up in Flow's result.
+
+## Objects
+
+`shape` is `cube`, `sphere`, `cylinder` or `cone`. Every shape spans -1 to 1 before `scale`, so `scale` is **half** the size: a cube with `scale=(0.4, 0.4, 1.3)` is 0.8 x 0.8 x 2.6 m, and a cylinder's scale is (radius, radius, half-length). `rot=(rx, ry, rz)` turns it about each axis. Large flat things are cubes with one small scale (a wall, a floor slab, a gate leaf). A hill is a flattened sphere sunk in the ground (`z=0`).
+
+## Figures
+
+Grey stand-ins: a body cylinder, a head and a cone "nose" that marks the front. They are built facing +x and turned to face their travel.
+
+- **Walking in a lane:** `y`, `direction` (1 left to right, -1 right to left), `span` (metres walked over the clip), optional `x0` (middle). About 1.2 m/s looks natural.
+- **Walking a path:** `path=[(x, y), (x, y), ...]` at an even pace, over `t=(start s, end s)` (default: the whole clip).
+- **Standing:** `span=0` with `x0` and `y`. `face=(dx, dy)` sets which way it looks; it also overrides the facing of a walker.
+- **Extras:** `hat=True` (top hat), `rise=(start s, end s)` to come up out of the ground (it is hidden below the ground plane until then), `nod=(start s, end s, degrees)` to tip the head forward and back.
+
+## Limits that came from testing
+
+- Clay carries position and motion, not looks. Fog, light, ironwork, textures and glows come from the anchor image and the prompt.
+- Keep figure lanes about 2 m from objects, and keep figures from overlapping on screen (docs/RENDER_PACK.md, tests 6 to 10).
+- Keep a figure's motion to walking. Waving or looking at another figure made Flow stop and turn it (test 10). A rise and a nod have not been tried.

@@ -28,6 +28,7 @@ export interface RenderFigure {
   x0?: number;
   face?: [number, number];
   hat?: boolean;
+  shade?: number;
   rise?: [number, number];
   nod?: [number, number, number];
 }
@@ -90,6 +91,7 @@ function layoutFigure(f: LayoutFigure, i: number): RenderFigure {
   if (f.x0 !== undefined) out.x0 = round(f.x0);
   if (f.face) out.face = [round(f.face[0]), round(f.face[1])];
   if (f.hat) out.hat = true;
+  if (f.shade !== undefined) out.shade = round(f.shade);
   if (f.rise) out.rise = [round(f.rise[0], 1), round(f.rise[1], 1)];
   if (f.nod) out.nod = [round(f.nod[0], 1), round(f.nod[1], 1), round(f.nod[2], 1)];
   return out;
@@ -140,6 +142,7 @@ function figureLine(f: RenderFigure): string {
   else parts.push(`face=${tup(f.face)}`);
   parts.push(`span=${py(f.span)}`);
   if (f.hat) parts.push('hat=True');
+  if (f.shade !== undefined) parts.push(`shade=${py(f.shade)}`);
   if (f.rise) parts.push(`rise=${tup(f.rise)}`);
   if (f.nod) parts.push(`nod=${tup(f.nod)}`);
   return `dict(${parts.filter(Boolean).join(', ')})`;

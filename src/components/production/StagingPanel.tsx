@@ -176,6 +176,14 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                 <p className="text-xs text-neutral-400">
                   From the set: {lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
                   {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}.
+                  <label className="ml-2 inline-flex items-center gap-1">
+                    Shade (0 black, 1 white)
+                    <input type="text" inputMode="decimal" aria-label={`Figure ${i + 1}: shade`} defaultValue={lay.figures[i].shade ?? ''} onBlur={(e) => {
+                      const t = e.target.value.trim().replace(',', '.');
+                      const v = t === '' ? undefined : Math.min(0.95, Math.max(0.05, Number(t)));
+                      change({ ...draft, layout: { ...lay, figures: lay.figures.map((x, j) => (j === i ? { ...x, shade: v !== undefined && Number.isFinite(v) ? v : undefined } : x)) } }, true);
+                    }} placeholder="0.5" className={`${field} w-14`} />
+                  </label>
                 </p>
               ) : (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

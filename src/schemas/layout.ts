@@ -28,6 +28,7 @@ export const layoutFigureSchema = z.object({
   face: pair.optional(),
   bodyHeight: n.min(0.5).max(3).optional(),
   hat: z.boolean().optional(),
+  shade: n.min(0.05).max(0.95).optional(),
   rise: pair.optional(),
   nod: vec3.optional(),
 });

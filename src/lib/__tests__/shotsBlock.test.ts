@@ -134,3 +134,11 @@ describe('a scene with its own layout', () => {
     expect(p).not.toContain('cross');
   });
 });
+
+describe('a figure with its own shade', () => {
+  it('writes shade=, and leaves it out when not set', () => {
+    const lay = (shade?: number): Staging => on({ characters: [{ who: 'the ghoul', becomes: '', motion: '' }], layout: { objects: [], figures: [{ x0: 1.4, y: -1.4, span: 0, face: [0, -1], shade }] } });
+    expect(shotsBlock([scene(lay(0.2), 2)])).toContain('face=(0, -1), span=0, shade=0.2');
+    expect(shotsBlock([scene(lay(), 2)])).not.toContain('shade');
+  });
+});

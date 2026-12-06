@@ -30,6 +30,7 @@ export function buildStagingSystemPrompt(): string {
 - A figure is a grey body with a head and a nose that marks the front. Give one per person or creature the scene needs, and no extras.
 - Walkers: y is the lane, direction 1 walks left to right and -1 right to left, span is metres walked over the clip. About 1.2 m/s looks natural (a slower pace made figures wander). Two lanes must be at least 1.8 m apart, and a lane at least 2 m from any object. Let a walk run past the edge of the frame instead of stopping inside it.
 - Standing figures: span 0, x0 and y for the place, face as the (x, y) direction it looks (the camera is at negative y, so face (0, -1) looks at the camera).
+- A figure standing in front of a big flat object (a gate leaf, a wall) is grey on grey in the render and Flow can merge the two or put the figure behind it (it did in a test). Give such a figure shade 0.2 so it is clearly darker than the objects.
 - Extras: hat true for a top hat; rise (start, end seconds) to come up out of the ground; nod (start, end seconds, degrees) to tip the head forward and back, which reads as a bow or a tip of the hat.
 - Keep each figure's motion to walking or standing, with at most a rise or a nod. Asking a figure to wave, turn or look at another figure made Flow stop and turn it, and the path was lost. If the scene has bigger actions, keep the clay simple and say in notes that the action should be a separate clip.
 - bodyHeight is metres (people about 1.4 to 1.7 for a slim body).

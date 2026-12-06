@@ -79,6 +79,7 @@ export const STAGING_TOOL = {
             face: vec(2),
             bodyHeight: num,
             hat: { type: 'boolean' },
+            shade: { type: 'number', description: 'Its own grey, 0.05 to 0.95 (objects are 0.5). Use about 0.2 for a figure that stands in front of a big flat object, so the two are not one grey shape.' },
             rise: { ...vec(2), description: 'Seconds: start and end of rising out of the ground.' },
             nod: { ...vec(3), description: 'Seconds start and end, then degrees the head tips forward and back.' },
           },

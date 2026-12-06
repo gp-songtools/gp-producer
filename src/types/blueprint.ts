@@ -115,6 +115,8 @@ export interface LayoutFigure {
   face?: [number, number];
   bodyHeight?: number;
   hat?: boolean;
+  /** Its own grey, 0 (black) to 1 (white); the objects are 0.5. Helps Flow tell it apart from an object it overlaps on screen. */
+  shade?: number;
   /** Seconds it takes to come up out of the ground: start and end. */
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */

@@ -43,7 +43,7 @@ export const layoutFigureSchema = z.object({
     .optional(),
 });
 
-export const layoutCameraSchema = z.object({ start: pos, end: pos, target: pos, target_end: pos.optional(), ease: z.boolean().optional() });
+export const layoutCameraSchema = z.object({ start: pos, end: pos, target: pos, target_end: pos.optional(), ease: z.boolean().optional(), arc: n.min(-360).max(360).optional() });
 
 export const layoutSchema = z.object({
   camera: layoutCameraSchema.optional(),

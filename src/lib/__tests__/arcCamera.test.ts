@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { layoutWarnings } from '../stagingSuggestion';
+import { topDownOf } from '../topDown';
+import { setupSummary } from '../resultsLog';
+import { cameraEnd, emptyStaging } from '../referencePrompt';
+import { renderShotFor, shotsBlock } from '../export/shotsBlock';
+import type { Scene } from '../../types/blueprint';
+import { cameraAt } from '../clay/pose';
+import type { StagingLayout } from '../../types/blueprint';
+
+// A seated man at the middle of a room, a camera that circles 90 degrees to its right around him.
+const room = (extra: StagingLayout['objects'] = []): StagingLayout => ({
+  camera: { start: [0, -3.5, 1.5], end: [3.5, 0, 1.5], target: [0, 0, 1.1], ease: true, arc: 90 },
+  objects: [
+    { name: 'the armchair', becomes: 'a worn armchair', shape: 'cube', loc: [0, 0.3, 0.45], scale: [0.5, 0.5, 0.45] },
+    { name: 'the TV', becomes: 'an old TV', shape: 'cube', loc: [-1.5, -1.5, 0.6], scale: [0.4, 0.3, 0.3] },
+    ...extra,
+  ],
+  figures: [{ y: 0, x0: 0, span: 0, face: [0, -1] }],
+});
+
+describe('an arc in the set', () => {
+  it('warns when the camera would pass through a wall', () => {
+    const w = layoutWarnings(room([{ name: 'the right wall', becomes: 'a wall', shape: 'cube', loc: [2.5, -1, 1.3], scale: [0.05, 3, 1.3] }]), 8);
+    expect(w.some((s) => s.startsWith('The camera goes through the right wall'))).toBe(true);
+  });
+
+  it('warns when something stands between the camera and the subject', () => {
+    const w = layoutWarnings(room([{ name: 'the tall shelf', becomes: 'a shelf', shape: 'cube', loc: [1.3, -1.3, 1], scale: [0.3, 0.3, 1] }]), 8);
+    expect(w.some((s) => s.startsWith('the tall shelf stands between the camera'))).toBe(true);
+  });
+
+  it('gives no such warning for a clear set, and none for the subject itself', () => {
+    const w = layoutWarnings(room(), 8);
+    expect(w.filter((s) => /goes through|stands between/.test(s))).toEqual([]);
+  });
+
+  it('draws the arc as a curve on the map', () => {
+    const t = topDownOf(room());
+    expect(t.camera!.path.length).toBeGreaterThan(10);
+    expect(t.camera!.end[0]).toBeCloseTo(3.5, 4);
+    expect(t.bounds.maxX).toBeGreaterThanOrEqual(4);
+  });
+
+  it('says the arc and its direction in the prompt and the log', () => {
+    expect(cameraEnd(room().camera!)).toContain('one smooth arc of about 90 degrees around the subject, moving to its right');
+    expect(cameraEnd({ ...room().camera!, arc: -40 })).toContain('about 40 degrees around the subject, moving to its left');
+    expect(setupSummary({ base_sec: 8 }, { ...emptyStaging(), layout: room() })).toContain('camera arc of 90 degrees to its right');
+  });
+
+  it('puts the arc in the SHOTS block and the browser renderer follows it', () => {
+    const st = { ...emptyStaging(), enabled: true, layout: room() };
+    const shot = renderShotFor({ scene: 3, base_sec: 8 }, st);
+    expect(shotsBlock([{ scene: 3, section: 'Verse', base_sec: 8, staging: st } as Scene])).toContain('ease=True, arc=90),');
+    const end = cameraAt(shot, 192, 192).pos;
+    expect(end[0]).toBeCloseTo(3.5, 4);
+    expect(end[1]).toBeCloseTo(0, 4);
+  });
+});

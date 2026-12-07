@@ -90,6 +90,11 @@ const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')}
  * going until X filled the frame (tests 20 and 21); naming the size of the move, its ease and its end point fixed it (test 22).
  */
 export const cameraEnd = (c: LayoutCamera): string => {
+  if (c.arc) {
+    const ease = c.ease ? ', easing in at the start and easing to a stop at the end' : ', at a steady speed';
+    // The direction is said as the side the camera travels to, which is what a viewer sees; the sign means nothing to the model.
+    return `The camera travels one smooth arc of about ${Math.round(Math.abs(c.arc) / 5) * 5} degrees around the subject, moving to its ${c.arc > 0 ? 'right' : 'left'}${ease}, always aimed at the subject. It does not cut, zoom or change direction, and does not keep moving after the reference ends: the last frame shows what the reference's last frame shows.`;
+  }
   const metres = Math.hypot(c.end[0] - c.start[0], c.end[1] - c.start[1], c.end[2] - c.start[2]);
   const size = metres < 0.2 ? 'a very small move' : `one move of only about ${metres < 10 ? Math.round(metres * 2) / 2 : Math.round(metres)} metres`;
   const ease = c.ease ? ', easing in at the start and easing to a stop at the end' : '';

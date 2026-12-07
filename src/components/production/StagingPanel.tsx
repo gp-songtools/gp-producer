@@ -128,9 +128,19 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             Camera height and angle to hold (optional)
             <input type="text" value={draft.angle} onChange={(e) => change({ ...draft, angle: e.target.value })} onBlur={commit} placeholder="elevated, looking down about 30 degrees, no horizon visible" className={`${field} mt-1`} />
           </label>
-          {lay?.camera ? (
+          {lay ? (
             <>
-              <CameraFields camera={lay.camera} onChange={(camera) => change({ ...draft, layout: { ...lay, camera } }, true)} />
+              {lay.camera ? (
+                <CameraFields camera={lay.camera} onChange={(camera) => change({ ...draft, layout: { ...lay, camera } }, true)} />
+              ) : (
+                <p className="text-xs text-neutral-400">
+                  This set has no camera path, so the clay uses a high camera 16 m from the middle.{' '}
+                  <button type="button" onClick={() => change({ ...draft, layout: { ...lay, camera: { start: [0, -5, 1.6], end: [0, -5, 1.6], target: [0, 0, 1] } } }, true)} className="underline hover:text-neutral-200">
+                    Give it a camera path
+                  </button>{' '}
+                  (a locked camera 5 m back at eye level, to edit below).
+                </p>
+              )}
               <p className="text-xs text-neutral-500">Lens {lay.lens ?? 35} mm.</p>
               <details className="rounded border border-neutral-800 p-2">
                 <summary className="cursor-pointer text-xs text-neutral-300">See the set from above (a map of these numbers)</summary>

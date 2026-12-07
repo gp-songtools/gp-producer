@@ -1,5 +1,6 @@
 import type { RenderResult, Scene, Staging } from '../types/blueprint';
 import { pathLength } from './figurePath';
+import { cameraTravel } from './cameraPath';
 import { DEFAULT_NAMING, referencePromptFor, type ImageNaming } from './referencePrompt';
 
 export const VERDICTS: { id: RenderResult['verdict']; label: string }[] = [
@@ -15,8 +16,9 @@ export function setupSummary(scene: Pick<Scene, 'base_sec'>, st: Staging): strin
   if (!lay) return `${parts[0]}, the standard grey set`;
   const c = lay.camera;
   if (c) {
-    const m = Math.hypot(c.end[0] - c.start[0], c.end[1] - c.start[1], c.end[2] - c.start[2]);
-    parts.push(m < 0.2 ? 'locked camera' : `straight camera move of about ${Math.round(m * 2) / 2} m${c.ease ? ' (eased)' : ''}`);
+    const m = cameraTravel(c);
+    if (c.arc) parts.push(`camera arc of ${Math.abs(c.arc)} degrees to its ${c.arc > 0 ? 'right' : 'left'} around what it looks at${c.ease ? ' (eased)' : ''}`);
+    else parts.push(m < 0.2 ? 'locked camera' : `straight camera move of about ${Math.round(m * 2) / 2} m${c.ease ? ' (eased)' : ''}`);
   } else parts.push('camera orbit');
   parts.push(`${lay.objects.length} object${lay.objects.length === 1 ? '' : 's'}`);
   const figs = lay.figures.map((f) => {

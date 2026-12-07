@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { parsePoint } from '../../lib/cameraPoint';
+import { cameraTravel, settleArc } from '../../lib/cameraPath';
 import { LAYOUT_LIMITS } from '../../schemas/layout';
 import type { LayoutCamera, Vec3 } from '../../types/blueprint';
 
@@ -21,14 +22,18 @@ export default function CameraFields({ camera, onChange }: { camera: LayoutCamer
   const [draft, setDraft] = useState<Record<(typeof KEYS)[number], string[]>>({ start: text(camera.start), end: text(camera.end), target: text(camera.target) });
   const [bad, setBad] = useState('');
   // A new set from Claude (or another scene) replaces the numbers.
-  const sig = JSON.stringify([camera.start, camera.end, camera.target]);
+  const [arc, setArc] = useState(camera.arc ? String(camera.arc) : '');
+  const sig = JSON.stringify([camera.start, camera.end, camera.target, camera.arc]);
   useEffect(() => {
     setDraft({ start: text(camera.start), end: text(camera.end), target: text(camera.target) });
+    setArc(camera.arc ? String(camera.arc) : '');
     setBad('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  const metres = Math.hypot(camera.end[0] - camera.start[0], camera.end[1] - camera.start[1], camera.end[2] - camera.start[2]);
+  const metres = cameraTravel(camera);
+  // With an arc the end point follows from the start, the turn and the end's distance and height, so it is put where the camera really ends.
+  const send = (next: LayoutCamera) => onChange(settleArc(next));
 
   const commit = (key: (typeof KEYS)[number]) => {
     const next = parsePoint(draft[key]);
@@ -39,7 +44,22 @@ export default function CameraFields({ camera, onChange }: { camera: LayoutCamer
     }
     setBad('');
     if (next.every((x, i) => x === camera[key][i])) return;
-    onChange({ ...camera, [key]: next });
+    send({ ...camera, [key]: next });
+  };
+
+  const commitArc = () => {
+    const t = arc.trim().replace(',', '.');
+    const v = t === '' ? 0 : Number(t);
+    if (!Number.isFinite(v) || Math.abs(v) > 360) {
+      setBad('The arc is degrees between -360 and 360 (0 or blank for a straight move). The old number is back.');
+      setArc(camera.arc ? String(camera.arc) : '');
+      return;
+    }
+    setBad('');
+    if (v === (camera.arc ?? 0)) return;
+    const { arc: _old, ...rest } = camera;
+    // Going back to a straight move keeps the end where the arc ended, so the camera finishes in the same place.
+    send(v ? { ...rest, arc: v } : rest);
   };
 
   return (
@@ -62,8 +82,14 @@ export default function CameraFields({ camera, onChange }: { camera: LayoutCamer
           ))}
         </div>
       ))}
+      <div className="grid grid-cols-[6rem_1fr] items-center gap-2 text-xs text-neutral-400">
+        <span>Arc (degrees)</span>
+        <input type="text" inputMode="decimal" aria-label="Camera arc in degrees" value={arc} onChange={(e) => setArc(e.target.value)} onBlur={commitArc} placeholder="0: a straight line from start to end" className={nums} />
+      </div>
       <p className="text-xs text-neutral-500">
-        The move is {metres.toFixed(1)} m long{camera.ease ? ', easing in and out' : ''}. The prompt says it to the nearest half metre. Keep the height (z) the same on start and end unless this is a crane move.
+        {camera.arc
+          ? `The camera travels ${Math.abs(camera.arc)} degrees around the point it looks at, moving to its ${camera.arc > 0 ? 'right' : 'left'} (${metres.toFixed(1)} m of travel${camera.ease ? ', easing in and out' : ''}). The end point only sets its final distance and height; the app moves it onto the arc. Keep the set's walls out of the circle the camera travels.`
+          : `The move is ${metres.toFixed(1)} m long${camera.ease ? ', easing in and out' : ''}. The prompt says it to the nearest half metre. Keep the height (z) the same on start and end unless this is a crane move. An arc in degrees swings the camera around what it looks at instead.`}
       </p>
       {bad && <p role="alert" className="text-xs text-red-300">{bad}</p>}
     </fieldset>

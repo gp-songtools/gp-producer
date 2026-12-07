@@ -1,4 +1,5 @@
 import type { StagingLayout, Vec3 } from '../types/blueprint';
+import { cameraPathPoints } from './cameraPath';
 
 /** One thing to draw on the top-down map, in metres (x to the right, y away from the camera). */
 export type MapShape =
@@ -9,7 +10,8 @@ export type MapShape =
 
 export interface TopDown {
   shapes: MapShape[];
-  camera?: { start: [number, number]; end: [number, number]; target: [number, number]; halfFov: number; lens: number };
+  /** path: the way the camera travels (two points for a straight move, a curve for an arc). targetEnd: what it looks at at the end. */
+  camera?: { start: [number, number]; end: [number, number]; target: [number, number]; targetEnd: [number, number]; path: [number, number][]; arc?: number; halfFov: number; lens: number };
   /** The drawing area, metres, with a margin. */
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 }
@@ -52,7 +54,11 @@ export function topDownOf(lay: StagingLayout): TopDown {
   });
 
   const xy = (v: Vec3): [number, number] => [v[0], v[1]];
-  const camera = lay.camera ? { start: xy(lay.camera.start), end: xy(lay.camera.end), target: xy(lay.camera.target), halfFov: halfFov(lay.lens ?? 35), lens: lay.lens ?? 35 } : undefined;
+  const c = lay.camera;
+  const path = c ? (c.arc ? cameraPathPoints(c, 48) : [c.start, c.end]).map(xy) : [];
+  const camera = c
+    ? { start: path[0], end: path[path.length - 1], target: xy(c.target), targetEnd: xy(c.target_end ?? c.target), path, ...(c.arc ? { arc: c.arc } : {}), halfFov: halfFov(lay.lens ?? 35), lens: lay.lens ?? 35 }
+    : undefined;
 
   const xs: number[] = [];
   const ys: number[] = [];
@@ -62,7 +68,7 @@ export function topDownOf(lay: StagingLayout): TopDown {
     else if (s.kind === 'ellipse') { add(s.cx, s.cy, 0); xs.push(s.cx - s.rx, s.cx + s.rx); ys.push(s.cy - s.ry, s.cy + s.ry); }
     else add(s.cx, s.cy, s.r);
   }
-  if (camera) { add(...camera.start); add(...camera.end); add(...camera.target); }
+  if (camera) { camera.path.forEach(([x, y]) => add(x, y)); add(...camera.target); add(...camera.targetEnd); }
   if (!xs.length) { xs.push(-3, 3); ys.push(-3, 3); }
   const pad = 1;
   return { shapes, camera, bounds: { minX: Math.floor(Math.min(...xs) - pad), maxX: Math.ceil(Math.max(...xs) + pad), minY: Math.floor(Math.min(...ys) - pad), maxY: Math.ceil(Math.max(...ys) + pad) } };

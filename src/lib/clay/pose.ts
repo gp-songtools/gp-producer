@@ -1,5 +1,6 @@
 import type { RenderFigure, RenderShot } from '../export/shotsBlock';
 import type { Vec3 } from '../../types/blueprint';
+import { cameraPose } from '../cameraPath';
 
 /**
  * Where everything is at one moment of a clay shot. It is a line-for-line port of the Blender script in the render notebook
@@ -11,7 +12,6 @@ export const smooth = (u: number) => {
   return c * c * (3 - 2 * c);
 };
 const wrap = (d: number) => ((((d + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-const lerp3 = (a: readonly number[], b: readonly number[], u: number): Vec3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
 
 export interface FigurePose {
   x: number;
@@ -126,10 +126,7 @@ export function figureMotion(f: RenderFigure, lastSeconds: number): (t: number) 
 export function cameraAt(shot: RenderShot, frames: number, fr: number): { pos: Vec3; target: Vec3 } {
   const u = (fr - 1) / Math.max(frames - 1, 1);
   const cam = shot.camera;
-  if (cam) {
-    const e = cam.ease ? smooth(u) : u;
-    return { pos: lerp3(cam.start, cam.end, e), target: lerp3(cam.target, cam.target_end ?? cam.target, e) };
-  }
+  if (cam) return cameraPose(cam, cam.ease ? smooth(u) : u);
   const a = ((-45 + shot.orbit_deg * u) * Math.PI) / 180;
   return { pos: [shot.radius * Math.cos(a), shot.radius * Math.sin(a), shot.height], target: [0, 0, 1] };
 }

@@ -4,13 +4,14 @@ import { newProject, type ImageOwner, type ImageRecord, type Project, type RunRe
 
 // Namespaced so it can't collide with other apps on the same github.io origin.
 const DB_NAME = 'gp-producer';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
 function db(): Promise<IDBPDatabase> {
   dbPromise ??= openDB(DB_NAME, DB_VERSION, {
-    upgrade(d) {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
       const projects = d.createObjectStore('projects', { keyPath: 'id' });
       projects.createIndex('updatedAt', 'updatedAt');
       d.createObjectStore('anchors', { keyPath: ['projectId', 'id'] }).createIndex('projectId', 'projectId');
@@ -20,6 +21,8 @@ function db(): Promise<IDBPDatabase> {
       images.createIndex('ownerKey', 'ownerKey');
       d.createObjectStore('runs', { keyPath: 'id' }).createIndex('projectId', 'projectId');
       d.createObjectStore('meta', { keyPath: 'key' });
+      }
+      if (oldVersion < 2) d.createObjectStore('clays', { keyPath: ['projectId', 'scene', 'source'] }).createIndex('projectId', 'projectId');
     },
   });
   return dbPromise;
@@ -31,7 +34,42 @@ export async function _resetDbForTests(): Promise<void> {
   dbPromise = null;
 }
 
-const PER_PROJECT_STORES = ['anchors', 'scenes', 'images', 'runs'] as const;
+const PER_PROJECT_STORES = ['anchors', 'scenes', 'images', 'runs', 'clays'] as const;
+
+/** A grey (clay) video kept for a scene so a reload does not lose it. One per scene and way of making it. */
+export type ClaySource = 'browser' | 'github' | 'file';
+export interface ClayRecord {
+  projectId: string;
+  scene: number;
+  source: ClaySource;
+  name: string;
+  blob: Blob;
+  createdAt: number;
+}
+
+export async function putClay(r: ClayRecord): Promise<void> {
+  await (await db()).put('clays', r);
+}
+
+export async function listClays(projectId: string, scene: number): Promise<ClayRecord[]> {
+  const all = (await (await db()).getAllFromIndex('clays', 'projectId', projectId)) as ClayRecord[];
+  return all.filter((c) => c.scene === scene).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteClay(projectId: string, scene: number, source: ClaySource): Promise<void> {
+  await (await db()).delete('clays', [projectId, scene, source]);
+}
+
+const useKey = (projectId: string, scene: number) => `clayUse:${projectId}:${scene}`;
+/** Which saved grey video the scene uses for Gemini. */
+export async function getClayUse(projectId: string, scene: number): Promise<ClaySource | undefined> {
+  return ((await (await db()).get('meta', useKey(projectId, scene))) as { value?: ClaySource } | undefined)?.value;
+}
+export async function setClayUse(projectId: string, scene: number, source: ClaySource | undefined): Promise<void> {
+  const d = await db();
+  if (source) await d.put('meta', { key: useKey(projectId, scene), value: source });
+  else await d.delete('meta', useKey(projectId, scene));
+}
 
 export async function listProjects(): Promise<Project[]> {
   const all = (await (await db()).getAll('projects')) as Project[];

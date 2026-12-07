@@ -3,9 +3,10 @@ import { ApiError, isAbort } from '../../lib/api/errors';
 import { renderOnGithub } from '../../lib/api/githubRender';
 import { downloadBlob } from '../../lib/download';
 import { renderShotFor, shotsBlock } from '../../lib/export/shotsBlock';
-import { omniKey, useOmniStore } from '../../store/omniStore';
+import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import type { ClayRecord } from '../../lib/db';
 import type { Scene, Staging } from '../../types/blueprint';
 
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
@@ -17,7 +18,8 @@ const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hove
 export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Staging }) {
   const projectId = useProjectStore((s) => s.project?.id) ?? '';
   const githubKey = useSettingsStore((s) => s.githubKey);
-  const grey = useOmniStore((s) => s.grey.get(omniKey(projectId, scene.scene)));
+  const saved = useClayStore((s) => s.saved.get(clayKey(projectId, scene.scene))) ?? [];
+  const using = useClayStore((s) => s.using.get(clayKey(projectId, scene.scene)));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [runUrl, setRunUrl] = useState('');
@@ -28,14 +30,10 @@ export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Stagi
   const [bStatus, setBStatus] = useState('');
   const [bError, setBError] = useState('');
   const bCtrl = useRef<AbortController | null>(null);
-  const [src, setSrc] = useState('');
   useEffect(() => () => { ctrl.current?.abort(); bCtrl.current?.abort(); }, []);
   useEffect(() => {
-    if (!grey) return setSrc('');
-    const url = URL.createObjectURL(grey);
-    setSrc(url);
-    return () => URL.revokeObjectURL(url);
-  }, [grey]);
+    if (projectId) void useClayStore.getState().load(projectId, scene.scene);
+  }, [projectId, scene.scene]);
 
   const shots = shotsBlock([{ ...scene, staging: { ...draft, enabled: true } }]);
 
@@ -49,8 +47,8 @@ export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Stagi
     try {
       const videos = await renderOnGithub({ token: githubKey, shots, scenes: [scene.scene], fast, signal: c.signal, onStatus: (m, u) => { setStatus(m); if (u) setRunUrl(u); } });
       const blob = videos.get(scene.scene)!;
-      useOmniStore.getState().setGrey(projectId, scene.scene, new File([blob], `shot${scene.scene}.mp4`, { type: 'video/mp4' }));
-      setStatus('Done. The grey video below is filled in.');
+      await useClayStore.getState().save(projectId, scene.scene, 'github', blob);
+      setStatus('Done. It is saved below and now used for Gemini.');
     } catch (e) {
       setStatus('');
       if (!isAbort(e)) setError(e instanceof ApiError ? e.message : `Something went wrong: ${e instanceof Error ? e.message : String(e)}`);
@@ -71,8 +69,8 @@ export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Stagi
     try {
       const { renderInBrowser } = await import('../../lib/clay/renderInBrowser');
       const blob = await renderInBrowser(renderShotFor(scene, { ...draft, enabled: true }), { fast, signal: c.signal, onProgress: (d, n) => setBStatus(`Drawing frame ${d} of ${n}…`) });
-      useOmniStore.getState().setGrey(projectId, scene.scene, new File([blob], `shot${scene.scene}.mp4`, { type: 'video/mp4' }));
-      setBStatus(`Done in ${Math.round((Date.now() - t0) / 1000)} s. The grey video below is filled in.`);
+      await useClayStore.getState().save(projectId, scene.scene, 'browser', blob);
+      setBStatus(`Done in ${Math.round((Date.now() - t0) / 1000)} s. It is saved below and now used for Gemini.`);
     } catch (e) {
       setBStatus('');
       if (!isAbort(e)) setBError(e instanceof Error ? e.message : String(e));
@@ -112,13 +110,38 @@ export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Stagi
         </div>
         {status && <p role="status">{status}</p>}
         {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}</p>}
-        {src && (
-          <div className="space-y-1">
-            <video src={src} controls className="w-full max-w-md rounded border border-neutral-800" aria-label="Grey video" />
-            <button type="button" onClick={() => grey && downloadBlob(grey, `shot${scene.scene}.mp4`, projectId)} className={small}>Download the grey video</button>
+        {saved.length > 0 && (
+          <div className="space-y-2">
+            <p className="font-medium text-neutral-200">Grey videos kept for this scene (they stay until you delete them)</p>
+            {saved.map((r) => (
+              <SavedClay key={r.source} record={r} used={using === r.source} onUse={() => void useClayStore.getState().use(projectId, scene.scene, r.source)} onDelete={() => void useClayStore.getState().remove(projectId, scene.scene, r.source)} onDownload={() => downloadBlob(r.blob, r.name, projectId)} />
+            ))}
           </div>
         )}
       </div>
     </details>
+  );
+}
+
+function SavedClay({ record, used, onUse, onDelete, onDownload }: { record: ClayRecord; used: boolean; onUse: () => void; onDelete: () => void; onDownload: () => void }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    const url = URL.createObjectURL(record.blob);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [record.blob]);
+  return (
+    <div className="space-y-1 rounded border border-neutral-800 p-2">
+      <p>
+        {CLAY_LABEL[record.source]}, {new Date(record.createdAt).toLocaleString()}, {(record.blob.size / 1_048_576).toFixed(1)} MB.{' '}
+        {used && <strong className="text-accent">Used for Gemini.</strong>}
+      </p>
+      {src && <video src={src} controls className="w-full max-w-md rounded border border-neutral-800" aria-label={`Grey video: ${CLAY_LABEL[record.source]}`} />}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={used} onClick={onUse} className={small}>Use this one for Gemini</button>
+        <button type="button" onClick={onDownload} className={small}>Download</button>
+        <button type="button" onClick={onDelete} className={small}>Delete</button>
+      </div>
+    </div>
   );
 }

@@ -15,6 +15,7 @@ import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
 import CameraFields from './CameraFields';
 import FigureFields from './FigureFields';
+import TopDownMap from './TopDownMap';
 import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
@@ -129,6 +130,10 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             <>
               <CameraFields camera={lay.camera} onChange={(camera) => change({ ...draft, layout: { ...lay, camera } }, true)} />
               <p className="text-xs text-neutral-500">Lens {lay.lens ?? 35} mm.</p>
+              <details className="rounded border border-neutral-800 p-2">
+                <summary className="cursor-pointer text-xs text-neutral-300">See the set from above (a map of these numbers)</summary>
+                <div className="mt-2"><TopDownMap layout={lay} /></div>
+              </details>
             </>
           ) : (
           <fieldset className="rounded border border-neutral-800 p-2">

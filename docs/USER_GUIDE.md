@@ -305,6 +305,30 @@ Things this has not settled: how long a reference video Flow accepts (4, 10 and 
 
 **A figure's facing and timed actions as numbers.** When a scene has its own set, each figure has a **Facing (x, y)** pair and a list of timed actions: from second to second it turns its head, turns its body, leans, nods or shakes its head. Use **Add a timed action**; each lasts at least 0.8 s and must fit inside the clip. The camera is at negative y, so a facing of (0, -1) looks at it. These numbers go into the SHOTS block, so nothing is added by hand in Colab. The sentence about the action in the prompt is still the figure's own "how it moves" text. Only the head turn has been seen working in Flow and the Gemini API.
 
+### Reading the clay numbers
+
+The grey clay is described by plain numbers: the camera, each object and each figure. They are all in **metres**, as `(x, y, z)`.
+
+- **x** is across: bigger is further right in the picture, smaller or negative is further left.
+- **y** is distance away from you: the camera starts at a negative y and the room is at positive y, so bigger is deeper into the room.
+- **z** is height above the floor (`0` is the floor; a camera at `1` is about hip height).
+
+Picture a map from above, with you at the bottom looking up the page: across the page is x, up the page is y. **See the set from above** in the scene's panel draws exactly that map from your numbers, so you can see a change before you render.
+
+**The camera** has `start`, `end` and `target`. It moves in a straight line from start to end and keeps looking at the target. A push-in is an end that is nearer the room (a bigger y than the start); a pull-back is a smaller y. The prompt's "about N metres" is the length of that line, to the nearest half metre. To pull the camera back, make the end's y smaller (for example -2.2 in place of -1.7). To slide the whole view sideways, change x on both start and end.
+
+**An object** has `loc` (the middle of it) and `scale`. **`scale` is half the size**: `scale=(0.7, 0.05, 0.4)` is 1.4 m wide, 0.1 m thick and 0.8 m tall. Its edges across are `loc x - scale x` and `loc x + scale x`. `rot` turns it in degrees; `shade` is its grey from 0 (black) to 1 (white).
+
+**A figure** stands at `x0` (across) and `y` (depth); `face=(x, y)` is the direction it looks, and the camera is at negative y, so `(0, -1)` looks at the camera. `acts` are its timed moves.
+
+Common fixes:
+- The camera ends too close: make the end's y smaller.
+- Something is cut off at the left or right: move it toward the middle (x), or move the camera's x the other way.
+- Two things should be further apart: change one's x, and move everything that goes with it (a desk top, its legs, the lamp and the person at it) by the same amount.
+- Something is too big: make its `scale` smaller (halve it to halve the object).
+
+After any change, copy the SHOTS entry into Colab cell A again, render the clay and look at it before you spend a generation.
+
 **Step 4: record how it went.** After you have seen the clip, open the scene's **Step 4: record how it went**, choose **Worked**, **Partly** or **Failed**, say which renderer made the grey video (Cycles or Workbench) and write what you saw: what held, what drifted, flicker, colour tint, cost. **Save this result** keeps your note together with the setup and the prompt as they were at that moment, so you can compare tries on the same scene. The notes go to Claude the next time you ask it to suggest a set, for this scene or any other scene of the project (the most recent 12), as evidence: it repeats what worked, avoids what failed, and says so when a scene needs something none of your results cover. A note can be deleted at any time. Results are saved in the project and in its backup file.
 
 ### When a clip disappoints: revise the scene

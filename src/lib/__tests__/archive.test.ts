@@ -25,11 +25,11 @@ async function seed() {
   const p = await db.createProject('My Song');
   await db.putProject({
     ...p, runtimeSec: 50, lrcRaw: '[00:03.00] hello\n[00:14.00] (oh)', audioBrief: '# SINGING STOP TAGS\n[00:40.00] [ECHO]\n', treatment,
-    stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog',
+    stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', targetStyle: 'stylised dark-fantasy live action', imageNaming: 'chips',
     vision: { narrativeArc: 'arc', visualTone: '', mood: '', palette: '', aesthetic: '' },
   });
   const scenes = goodLedger();
-  scenes[2] = { ...scenes[2], staging: { enabled: true, camera: 'a locked-off camera', angle: 'elevated', objects: [{ name: 'the box', becomes: 'a crate' }], characters: [{ who: 'the figure', becomes: 'a man', motion: 'walks left to right', render: { lane: '-3.6', direction: 'right', walk: '18', bodyHeight: '' }, asset: '@Ghoul' }], look: 'rain', render: { arc: '90', distance: '', height: '8' }, layout: { camera: { start: [0, -11, 1.6], end: [0, -7.5, 1.6], target: [0, 0, 1.8] }, sky: 0.2, objects: [{ name: 'the pillar', becomes: 'stone', shape: 'cube', loc: [-2.6, 0, 1.3], scale: [0.4, 0.4, 1.3] }], figures: [{ y: -1.4, span: 0, face: [0, -1], hat: true, rise: [6, 8], nod: [9.5, 11.5, 25] }] } } };
+  scenes[2] = { ...scenes[2], staging: { enabled: true, camera: 'a locked-off camera', angle: 'elevated', objects: [{ name: 'the box', becomes: 'a crate' }], characters: [{ who: 'the figure', becomes: 'a man', motion: 'walks left to right', render: { lane: '-3.6', direction: 'right', walk: '18', bodyHeight: '' }, asset: '@Ghoul' }], look: 'rain', render: { arc: '90', distance: '', height: '8' }, layout: { camera: { start: [0, -11, 1.6], end: [0, -7.5, 1.6], target: [0, 0, 1.8] }, sky: 0.2, objects: [{ name: 'the pillar', becomes: 'stone', shape: 'cube', loc: [-2.6, 0, 1.3], scale: [0.4, 0.4, 1.3] }], figures: [{ y: -1.4, span: 0, face: [0, -1], hat: true, rise: [6, 8], nod: [9.5, 11.5, 25] }] }, results: [{ id: 'r1', at: '2026-12-06T10:00:00.000Z', verdict: 'partly', note: 'Layout held; the camera overshot.', renderer: 'workbench', setup: '9 s clip', prompt: 'Restyle this reference video.' }], generations: [{ interaction: 'v1_abc', at: '2026-12-06T11:00:00.000Z', resolution: '360p', seconds: 8, cost: 0.18 }] } };
   scenes[1] = { ...scenes[1], checklist: { baseGenerated: true }, clip: { name: 'c.mp4', size: 5, driveFileId: 'F1', driveName: '02_Sec2_12-25.mp4', savedAt: '2026-11-23T00:00:00.000Z' }, revisions: [{ at: 5, request: 'too fast', notes: 'n', old: { basePrompt: 'old', extensionPrompt: null, keyframePrompt: 'k' } }], needs_review: true };
   await db.replaceBlueprint(p.id, [{ id: 'character', name: 'Character', category: 'character', prompt: 'A keeper' }], scenes);
   await db.putImage(img(p.id, 'a-old', 'anchor:character', PNG, 1));
@@ -54,7 +54,7 @@ describe('project archive: export then import', () => {
     expect((await db.getScenes(id)).every((s) => s.projectId === id)).toBe(true);
 
     const got = (await db.getProject(copy.id))!;
-    expect(got).toMatchObject({ runtimeSec: 50, treatment, stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', audioBrief: before!.audioBrief });
+    expect(got).toMatchObject({ runtimeSec: 50, treatment, stopTagsChecked: '40.00:ECHO', manualTags: [{ t: 7, tag: 'NARRATOR', endT: 9 }], backingMode: 'omit', tagSpelling: 'own', audioFileName: 'song.mp3', referenceFooter: 'dark nocturnal atmosphere, violet fog', targetStyle: 'stylised dark-fantasy live action', imageNaming: 'chips', audioBrief: before!.audioBrief });
     expect(got.lrcLines).toEqual([{ t: 3, text: 'hello' }, { t: 14, text: '(oh)' }]);
     expect(got.vision.narrativeArc).toBe('arc');
   });
@@ -70,7 +70,7 @@ describe('project archive: export then import', () => {
     expect(scenes[1].revisions?.[0]).toMatchObject({ request: 'too fast', old: { basePrompt: 'old' } });
     expect(scenes[1].needs_review).toBe(true);
     expect(scenes[0].base_prompt).toBe('b');
-    expect(scenes[2].staging).toEqual({ enabled: true, camera: 'a locked-off camera', angle: 'elevated', objects: [{ name: 'the box', becomes: 'a crate' }], characters: [{ who: 'the figure', becomes: 'a man', motion: 'walks left to right', render: { lane: '-3.6', direction: 'right', walk: '18', bodyHeight: '' }, asset: '@Ghoul' }], look: 'rain', render: { arc: '90', distance: '', height: '8' }, layout: { camera: { start: [0, -11, 1.6], end: [0, -7.5, 1.6], target: [0, 0, 1.8] }, sky: 0.2, objects: [{ name: 'the pillar', becomes: 'stone', shape: 'cube', loc: [-2.6, 0, 1.3], scale: [0.4, 0.4, 1.3] }], figures: [{ y: -1.4, span: 0, face: [0, -1], hat: true, rise: [6, 8], nod: [9.5, 11.5, 25] }] } });
+    expect(scenes[2].staging).toEqual({ enabled: true, camera: 'a locked-off camera', angle: 'elevated', objects: [{ name: 'the box', becomes: 'a crate' }], characters: [{ who: 'the figure', becomes: 'a man', motion: 'walks left to right', render: { lane: '-3.6', direction: 'right', walk: '18', bodyHeight: '' }, asset: '@Ghoul' }], look: 'rain', render: { arc: '90', distance: '', height: '8' }, layout: { camera: { start: [0, -11, 1.6], end: [0, -7.5, 1.6], target: [0, 0, 1.8] }, sky: 0.2, objects: [{ name: 'the pillar', becomes: 'stone', shape: 'cube', loc: [-2.6, 0, 1.3], scale: [0.4, 0.4, 1.3] }], figures: [{ y: -1.4, span: 0, face: [0, -1], hat: true, rise: [6, 8], nod: [9.5, 11.5, 25] }] }, results: [{ id: 'r1', at: '2026-12-06T10:00:00.000Z', verdict: 'partly', note: 'Layout held; the camera overshot.', renderer: 'workbench', setup: '9 s clip', prompt: 'Restyle this reference video.' }], generations: [{ interaction: 'v1_abc', at: '2026-12-06T11:00:00.000Z', resolution: '360p', seconds: 8, cost: 0.18 }] });
     expect(scenes[0].staging).toBeUndefined();
   });
 

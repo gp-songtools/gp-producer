@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from 'react';
+import { ApiError, isAbort } from '../../lib/api/errors';
+import { generateOmni, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, omniCost, type OmniResolution } from '../../lib/api/omni';
+import { downloadBlob } from '../../lib/download';
+import { lastFrame } from '../../lib/lastFrame';
+import { imageRefs, type ImageNaming } from '../../lib/referencePrompt';
+import { newResult, VERDICTS } from '../../lib/resultsLog';
+import { omniKey, useOmniStore } from '../../store/omniStore';
+import { useProjectStore } from '../../store/projectStore';
+import { useSettingsStore } from '../../store/settingsStore';
+import type { Generation, RenderResult, Scene, Staging } from '../../types/blueprint';
+
+const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
+const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
+const money = (n: number) => `$${n.toFixed(2)}`;
+
+/**
+ * Optional: send this scene's grey video, its images and its prompt to Gemini Omni (video editing) from the browser, with the Gemini key
+ * already in Settings, instead of pasting the prompt into Flow. A draft at 360p costs about 18 cents for 8 seconds. Nothing is sent
+ * until you click, and each click shows what it costs first. The video is never stored in the project, only the facts about it.
+ */
+export default function OmniPanel({ scene, draft, prompt, footer, style, naming, onChange }: { scene: Scene; draft: Staging; prompt: string; footer: string; style: string; naming: ImageNaming; onChange: (next: Staging, saveNow?: boolean) => void }) {
+  const projectId = useProjectStore((s) => s.project?.id) ?? '';
+  const geminiKey = useSettingsStore((s) => s.geminiKey);
+  const grey = useOmniStore((s) => s.grey.get(omniKey(projectId, scene.scene)));
+  const files = useOmniStore((s) => s.images);
+  const out = useOmniStore((s) => s.outputs.get(omniKey(projectId, scene.scene)));
+  const store = useOmniStore.getState;
+  const refs = imageRefs(draft);
+  const [resolution, setResolution] = useState<OmniResolution>('360p');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [edit, setEdit] = useState('');
+  const [note, setNote] = useState('');
+  const [rated, setRated] = useState<RenderResult['verdict'] | null>(null);
+  const ctrl = useRef<AbortController | null>(null);
+  const playUrl = useRef('');
+  const [src, setSrc] = useState('');
+  useEffect(() => () => ctrl.current?.abort(), []);
+  useEffect(() => {
+    if (playUrl.current) URL.revokeObjectURL(playUrl.current);
+    playUrl.current = out ? URL.createObjectURL(out.video) : '';
+    setSrc(playUrl.current);
+    return () => {
+      if (playUrl.current) URL.revokeObjectURL(playUrl.current);
+    };
+  }, [out]);
+
+  const seconds = scene.base_sec;
+  const lengthOk = Number.isInteger(seconds) && seconds >= OMNI_MIN_SEC && seconds <= OMNI_MAX_SEC;
+  const images = refs.map((r) => files.get(omniKey(projectId, scene.scene, r.name)));
+  const missing = [!geminiKey && 'a Gemini API key (Settings)', !grey && 'the grey video', ...refs.filter((_, i) => !images[i]).map((r) => `the image for ${r.name}`)].filter(Boolean) as string[];
+
+  const run = async (opts: { resolution: OmniResolution; edit?: string }) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setRated(null);
+    const c = new AbortController();
+    ctrl.current = c;
+    try {
+      const followUp = opts.edit && out ? out.interactionId : undefined;
+      const r = await generateOmni({
+        apiKey: geminiKey,
+        resolution: opts.resolution,
+        seconds,
+        prompt: followUp ? opts.edit! : prompt,
+        video: followUp ? undefined : grey,
+        images: followUp ? undefined : (images as File[]),
+        previousInteractionId: followUp,
+        signal: c.signal,
+      });
+      const g: Generation = { interaction: r.interactionId, at: new Date().toISOString(), resolution: opts.resolution, seconds, cost: omniCost(opts.resolution, seconds), ...(followUp ? { edit: true } : {}) };
+      store().setOutput(projectId, scene.scene, { video: r.video, interactionId: r.interactionId, generation: g });
+      onChange({ ...draft, generations: [...(draft.generations ?? []), g].slice(-30) }, true);
+      setEdit('');
+    } catch (e) {
+      if (!isAbort(e)) setError(e instanceof ApiError ? e.message : `Something went wrong: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      ctrl.current = null;
+      setBusy(false);
+    }
+  };
+
+  const rate = (verdict: RenderResult['verdict']) => {
+    if (!out) return;
+    const g = out.generation;
+    const line = `API ${g.resolution} ${g.seconds}s${g.edit ? ' edit' : ''}, ${money(g.cost)}.${note.trim() ? ` ${note.trim()}` : ''}`;
+    onChange({ ...draft, results: [...(draft.results ?? []), newResult(scene, draft, footer, verdict, line, undefined, new Date(), style, naming)].slice(-40) }, true);
+    setRated(verdict);
+    setNote('');
+  };
+
+  const total = (draft.generations ?? []).reduce((n, g) => n + g.cost, 0);
+
+  return (
+    <details className="rounded border border-neutral-800 p-2">
+      <summary className="cursor-pointer text-xs font-medium text-neutral-200">Optional: generate here with the Gemini API instead of Flow</summary>
+      <div className="mt-2 space-y-2 text-xs text-neutral-300">
+        <p>
+          Sends the grey video, your images and the prompt above to Gemini Omni (video editing) from this browser, with the Gemini key in Settings. It is paid by your Google AI account, not Flow credits. Start with a 360p draft: about {money(omniCost('360p', Math.max(seconds, OMNI_MIN_SEC)))} for this clip. Nothing is sent until you click. Not available in the EEA, Switzerland and the UK.
+        </p>
+        {!lengthOk && <p role="note" className="rounded border border-amber-700/60 bg-amber-950/20 p-2 text-amber-200">This scene is {seconds} s. Omni makes {OMNI_MIN_SEC} to {OMNI_MAX_SEC} whole seconds, so it can't be generated here.</p>}
+
+        <label className="block">
+          The grey video you rendered ({`shot${scene.scene}.mp4`}, silent, under about 10 MB)
+          <input type="file" accept="video/mp4" aria-label="Grey video" onChange={(e) => store().setGrey(projectId, scene.scene, e.target.files?.[0] ?? null)} className={`${field} mt-1`} />
+        </label>
+        {refs.length > 0 && (
+          <fieldset className="space-y-1">
+            <legend className="text-neutral-300">Images, in the order the prompt names them{naming === 'chips' ? ' (the prompt is set to use @Name chips, which do nothing here: switch to attach order above)' : ''}</legend>
+            {refs.map((r, i) => (
+              <label key={r.name} className="block">
+                {i + 1}. {r.name} ({r.label})
+                <input type="file" accept="image/*" aria-label={`Image for ${r.name}`} onChange={(e) => store().setImage(projectId, scene.scene, r.name, e.target.files?.[0] ?? null)} className={`${field} mt-1`} />
+              </label>
+            ))}
+          </fieldset>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1">
+            Quality
+            <select aria-label="Quality" value={resolution} onChange={(e) => setResolution(e.target.value as OmniResolution)} className="rounded border border-neutral-700 bg-neutral-950 px-1 py-0.5 text-xs text-neutral-100">
+              {OMNI_RESOLUTIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}{r === '360p' ? ' (draft)' : ''} {lengthOk ? `about ${money(omniCost(r, seconds))}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" disabled={busy || !lengthOk || missing.length > 0} onClick={() => void run({ resolution })} className={`${small} border-accent text-accent`}>
+            {busy ? 'Generating…' : `Generate ${resolution}${lengthOk ? `, about ${money(omniCost(resolution, seconds))}` : ''}`}
+          </button>
+          {busy && (
+            <button type="button" onClick={() => ctrl.current?.abort()} className={small}>
+              Stop waiting
+            </button>
+          )}
+        </div>
+        {missing.length > 0 && <p className="text-neutral-500">Still needed: {missing.join('; ')}.</p>}
+        {busy && <p role="status">Generating. A 360p clip takes about half a minute; higher quality takes longer. Stopping the wait does not cancel it at Google, so it can still be charged.</p>}
+        {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}</p>}
+
+        {out && (
+          <div className="space-y-2">
+            <video src={src} controls className="w-full rounded border border-neutral-800" aria-label="Generated video" />
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => downloadBlob(out.video, `shot${scene.scene}_omni_${out.generation.resolution}.mp4`, projectId)} className={small}>Download</button>
+              <button type="button" onClick={() => void lastFrame(out.video).then((b) => downloadBlob(b, `shot${scene.scene}_lastframe.png`)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not save the frame.'))} className={small}>Save the last frame (PNG)</button>
+              {out.generation.resolution === '360p' && (
+                <button type="button" disabled={busy || missing.length > 0 || !!out.generation.edit} onClick={() => void run({ resolution: '720p' })} className={small}>
+                  Run the same at 720p, about {money(omniCost('720p', seconds))}
+                </button>
+              )}
+            </div>
+            <label className="block">
+              Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution, seconds))}; the camera may move a little)
+              <input type="text" aria-label="Change something in the video" value={edit} onChange={(e) => setEdit(e.target.value)} placeholder="Make the lamp light a little warmer." className={`${field} mt-1`} />
+            </label>
+            <button type="button" disabled={busy || !edit.trim()} onClick={() => void run({ resolution: out.generation.resolution, edit: edit.trim() })} className={small}>Apply the change</button>
+
+            <div className="space-y-1 border-t border-neutral-800 pt-2">
+              {rated ? (
+                <p role="status" className="text-emerald-300">Saved to the results log as {VERDICTS.find((v) => v.id === rated)?.label}.</p>
+              ) : (
+                <>
+                  <p>How did it go? One click saves it to the results log with the quality and cost filled in.</p>
+                  <input type="text" aria-label="One line about the result (optional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="One line, optional: what held and what drifted" className={field} />
+                  <div className="flex gap-2">
+                    {VERDICTS.map((v) => (
+                      <button key={v.id} type="button" onClick={() => rate(v.id)} className={small}>{v.label}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+        {total > 0 && <p className="text-neutral-500">Spent on this scene through the API: about {money(total)} in {(draft.generations ?? []).length} generation{(draft.generations ?? []).length === 1 ? '' : 's'}.</p>}
+      </div>
+    </details>
+  );
+}

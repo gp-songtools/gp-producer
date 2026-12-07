@@ -237,3 +237,19 @@ describe('an @ in Claude\'s words', () => {
     expect(f.calls[0].body.system).toContain('Never write an @ anywhere');
   });
 });
+
+describe('timed acts', () => {
+  const lay = (acts: NonNullable<Parameters<typeof layoutWarnings>[0]['figures'][number]['acts']>) => ({
+    objects: [{ name: 'the TV', becomes: 'a CRT', shape: 'cube' as const, loc: [-1.4, 1, 0.95] as [number, number, number], scale: [0.7, 0.05, 0.4] as [number, number, number] }],
+    figures: [{ x0: 0.8, y: 2.7, span: 0, face: [-1, -0.6] as [number, number], bodyHeight: 1.1, acts }],
+  });
+  it('warns about an act outside the clip, with no direction, or too short', () => {
+    const w = layoutWarnings(lay([{ kind: 'look', start: 8, end: 11, toward: [-1, 0] }, { kind: 'turn', start: 1, end: 2 }, { kind: 'lean', start: 3, end: 3.3, degrees: 10 }]), 9).join(' ');
+    expect(w).toContain('the look (8 to 11 s) does not fit inside the 9 s clip');
+    expect(w).toContain('the turn has no direction');
+    expect(w).toContain('the lean lasts 0.3 s');
+  });
+  it('is quiet about a good act', () => {
+    expect(layoutWarnings(lay([{ kind: 'look', start: 3, end: 4.5, toward: [-1, 0] }]), 9).filter((x) => x.includes('look'))).toEqual([]);
+  });
+});

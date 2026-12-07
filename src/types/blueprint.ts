@@ -138,6 +138,23 @@ export interface LayoutFigure {
   rise?: [number, number];
   /** Seconds it tips its head forward and back, and how far in degrees. */
   nod?: [number, number, number];
+  /** Timed things it does, in any order (see FigureAct). Untested in Flow except the head turn of test 22, which Flow added on its own. */
+  acts?: FigureAct[];
+}
+
+/**
+ * One timed action of a stand-in figure. `look` turns only the head and `turn` the whole body towards a direction (x, y), and both hold
+ * the new direction; `lean` tips the body forward by `degrees` (negative: back) and holds; `nod` and `shake` move the head and come back.
+ * Times are seconds into the clip.
+ */
+export interface FigureAct {
+  kind: 'look' | 'turn' | 'lean' | 'nod' | 'shake';
+  start: number;
+  end: number;
+  /** For look and turn: the direction as x and y (the camera is at negative y, so (0, -1) faces it). */
+  toward?: [number, number];
+  /** For lean, nod and shake: degrees. */
+  degrees?: number;
 }
 
 /** A straight camera move: from, to, looking at (and optionally to) a point. */
@@ -194,6 +211,38 @@ export interface Staging {
   render?: StagingCameraRender;
   /** The scene's own set. Optional; absent means the standard grey set. */
   layout?: StagingLayout;
+  /** What came out of Flow, as the user judged it, newest last. Fed back to Claude when it suggests a set (lib/resultsLog.ts). */
+  results?: RenderResult[];
+  /** Each time this scene's grey video was sent to the Gemini API, newest last. Only the facts; the video itself is never kept. */
+  generations?: Generation[];
+}
+
+/** One paid Omni generation: enough to follow it up with an edit and to know what it cost. */
+export interface Generation {
+  interaction: string;
+  at: string;
+  resolution: '360p' | '720p' | '1080p' | '4k';
+  seconds: number;
+  /** Dollars, estimated from the per-second price. */
+  cost: number;
+  /** True for a follow-up edit of an earlier generation. */
+  edit?: boolean;
+}
+
+/** One generation in Flow from this scene's reference video, and how it went. Written by the user; the setup and prompt are copied at the moment it is saved. */
+export interface RenderResult {
+  id: string;
+  /** ISO time it was saved. */
+  at: string;
+  verdict: 'worked' | 'partly' | 'failed';
+  /** What the user saw: what held, what drifted, what it cost. */
+  note: string;
+  /** Which renderer made the grey video. */
+  renderer?: 'cycles' | 'workbench';
+  /** A short plain description of the setup at that time (clip length, camera, objects, figures). */
+  setup: string;
+  /** The reference-video prompt that was used. */
+  prompt: string;
 }
 
 /** Scene as held by the app: blueprint fields plus client-side flags. */

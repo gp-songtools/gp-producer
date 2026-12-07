@@ -105,6 +105,8 @@ export async function importProjectArchive(file: Blob): Promise<Project> {
     ...(a.project.tagSpelling ? { tagSpelling: a.project.tagSpelling } : {}),
     ...(a.project.sceneLength ? { sceneLength: a.project.sceneLength } : {}),
     ...(a.project.referenceFooter ? { referenceFooter: a.project.referenceFooter } : {}),
+    ...(a.project.targetStyle ? { targetStyle: a.project.targetStyle } : {}),
+    ...(a.project.imageNaming ? { imageNaming: a.project.imageNaming } : {}),
   };
 
   const idMap = new Map<string, string>(a.images.map((im) => [im.id, crypto.randomUUID()]));

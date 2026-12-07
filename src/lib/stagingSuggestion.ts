@@ -80,6 +80,11 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
   out.push(...frameProblems(layout, seconds), ...objectFrameProblems(layout, seconds), ...floating(layout.objects));
   layout.figures.forEach((f, i) => {
     if (f.rise && (f.rise[0] < 0 || f.rise[1] > seconds || f.rise[0] >= f.rise[1])) out.push(`Figure ${i + 1}: the rise (${f.rise[0]} to ${f.rise[1]} s) does not fit inside the ${seconds} s clip.`);
+    for (const a of f.acts ?? []) {
+      if (a.start < 0 || a.end > seconds || a.start >= a.end) out.push(`Figure ${i + 1}: the ${a.kind} (${a.start} to ${a.end} s) does not fit inside the ${seconds} s clip.`);
+      else if ((a.kind === 'look' || a.kind === 'turn') && (!a.toward || (a.toward[0] === 0 && a.toward[1] === 0))) out.push(`Figure ${i + 1}: the ${a.kind} has no direction to turn to.`);
+      else if (a.end - a.start < 0.6) out.push(`Figure ${i + 1}: the ${a.kind} lasts ${(a.end - a.start).toFixed(1)} s. Under about 0.8 s it may be lost in the render.`);
+    }
     if (f.nod && (f.nod[0] < 0 || f.nod[1] > seconds || f.nod[0] >= f.nod[1])) out.push(`Figure ${i + 1}: the nod (${f.nod[0]} to ${f.nod[1]} s) does not fit inside the ${seconds} s clip.`);
   });
   return out;
@@ -137,6 +142,7 @@ function frameProblems(layout: StagingLayout, seconds: number): string[] {
     const times: [number, string][] = [];
     if (f.path) times.push([f.t ? f.t[1] : seconds, `when it stops walking (${f.t ? f.t[1] : seconds} s)`], [seconds, 'at the end of the clip']);
     if (f.rise) times.push([f.rise[1], `at the end of its rise (${f.rise[1]} s)`]);
+    for (const a of f.acts ?? []) times.push([a.end, `when its ${a.kind} ends (${a.end} s)`]);
     if (f.nod) times.push([f.nod[0], `when it starts to nod (${f.nod[0]} s)`], [f.nod[1], `when it finishes nodding (${f.nod[1]} s)`]);
     if (!times.length) times.push([seconds / 2, 'in the middle of the clip']);
     for (const [t, when] of times) {

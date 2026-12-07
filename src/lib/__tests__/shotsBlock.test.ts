@@ -261,3 +261,28 @@ describe('a figure that walks in along a path', () => {
     expect(p).toContain('walks in a straight line to its place at a natural walking pace with no swerving, then stops and stays there');
   });
 });
+
+describe('timed acts of a seated figure', () => {
+  const seated: Staging = on({
+    camera: 'slow push-in',
+    characters: [{ who: 'the seated man', becomes: 'a young man', motion: '' }],
+    layout: {
+      lens: 35,
+      camera: { start: [0.2, -3, 1], end: [0.1, -1, 1], target: [-0.4, 1.5, 0.9] },
+      objects: [{ name: 'the TV', becomes: 'a CRT', shape: 'cube', loc: [-1.4, 1, 0.95], scale: [0.7, 0.05, 0.4] }],
+      figures: [{ x0: 0.8, y: 2.7, span: 0, face: [-1, -0.6], bodyHeight: 1.1, color: 'slate', acts: [{ kind: 'look', start: 3, end: 4.5, toward: [-1, 0] }, { kind: 'lean', start: 5, end: 6, degrees: 10 }, { kind: 'shake', start: 6.5, end: 7.5, degrees: 20 }, { kind: 'look', start: 7, end: 8 }] }],
+    },
+  });
+  const sc = { ...scene(seated, 3), base_sec: 9 };
+  it('writes each act as (kind, start, end, direction or degrees) and leaves out one with no direction', () => {
+    const b = shotsBlock([sc])!;
+    expect(b).toContain("acts=[('look', 3, 4.5, (-1, 0)), ('lean', 5, 6, 10), ('shake', 6.5, 7.5, 20)]");
+    expect(b).not.toContain('7, 8');
+  });
+  it('is valid Python', () => {
+    const b = shotsBlock([sc])!;
+    const out = spawnSync('python3', ['-I', '-c', `${b}\nassert SHOTS[0]['figures'][0]['acts'][0] == ('look', 3, 4.5, (-1, 0))`], { encoding: 'utf8' });
+    expect(out.stderr).toBe('');
+    expect(out.status).toBe(0);
+  });
+});

@@ -4,7 +4,7 @@ import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
 import { downloadBlob } from '../../lib/download';
 import { shotFile } from '../../lib/export/shots';
 import { renderShotFor, shotsBlock } from '../../lib/export/shotsBlock';
-import { emptyStaging, figureWho, referencePromptFor, stagingMissing, stagingNotes, withSet } from '../../lib/referencePrompt';
+import { DEFAULT_NAMING, emptyStaging, figureWho, imageRefs, referencePromptFor, stagingMissing, stagingNotes, withSet, type ImageNaming } from '../../lib/referencePrompt';
 import { STANDARD_SET } from '../../lib/renderSet';
 import { useProjectStore } from '../../store/projectStore';
 import type { Scene, Staging, StagingCameraRender, StagingFigureRender } from '../../types/blueprint';
@@ -13,6 +13,8 @@ import { FIGURE_COLOR_NAMES } from '../../lib/figureColors';
 import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
+import OmniPanel from './OmniPanel';
+import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
 
 const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
@@ -76,7 +78,10 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
   const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
-  const prompt = referencePromptFor(scene, draft, footer);
+  const style = useProjectStore((s) => s.project?.targetStyle ?? '');
+  const naming: ImageNaming = useProjectStore((s) => s.project?.imageNaming) ?? DEFAULT_NAMING;
+  const refs = imageRefs(draft);
+  const prompt = referencePromptFor(scene, draft, footer, style, naming);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
   const setCamera = (patch: Partial<StagingCameraRender>) => change({ ...draft, render: { ...noCamera, ...draft.render, ...patch } });
@@ -99,7 +104,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
       {draft.enabled && (
         <div className="mt-3 space-y-4">
           <p className="rounded bg-neutral-800/50 p-2 text-xs text-neutral-300">
-            Three steps, in this order. <strong className="font-semibold text-neutral-100">1</strong> describe the scene here, <strong className="font-semibold text-neutral-100">2</strong> render it in Google Colab, <strong className="font-semibold text-neutral-100">3</strong> generate it in Google Flow. This scene's files are <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> (the render) and <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code> (the prompt).
+            Four steps, in this order. <strong className="font-semibold text-neutral-100">1</strong> describe the scene here, <strong className="font-semibold text-neutral-100">2</strong> render it in Google Colab, <strong className="font-semibold text-neutral-100">3</strong> generate it in Google Flow, <strong className="font-semibold text-neutral-100">4</strong> record how it went. This scene's files are <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> (the render) and <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code> (the prompt).
           </p>
           <StepHeading n={1} where="In this app" title="describe the scene" id={`blender-step1-${scene.scene}`} />
           {scene.lip_sync && (
@@ -192,7 +197,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               {lay?.figures[i] ? (
                 <p className="text-xs text-neutral-400">
                   From the set: {lay.figures[i].path ? `walks in from (${lay.figures[i].path![0].join(', ')}) to (${lay.figures[i].path![lay.figures[i].path!.length - 1].join(', ')})${lay.figures[i].t ? ` between ${lay.figures[i].t![0]} and ${lay.figures[i].t![1]} s` : ''}` : lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
-                  {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}.
+                  {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}{(lay.figures[i].acts ?? []).map((a) => `, ${a.kind}s ${a.start} to ${a.end} s`).join('')}.
                   <label className="ml-2 inline-flex items-center gap-1">
                     Colour
                     <select aria-label={`Figure ${i + 1}: colour`} value={lay.figures[i].color ?? ''} onChange={(e) => change({ ...draft, layout: { ...lay, figures: lay.figures.map((x, j) => (j === i ? { ...x, color: (e.target.value || undefined) as typeof x.color } : x)) } }, true)} className={`${field} w-24`}>
@@ -262,8 +267,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
 
           <StepHeading n={2} where="In Google Colab" title="render the grey video" id={`blender-step2-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
-            <li>First time only: click <strong className="font-medium text-neutral-100">Download render notebook</strong>, open it in Google Colab (File, Upload notebook) and run its first cell once.</li>
-            <li>Click <strong className="font-medium text-neutral-100">Copy SHOTS block</strong> below (it covers this scene only). In Colab, paste it over the <code className="text-neutral-200">SHOTS</code> list in the render cell, choose a GPU runtime and run the cell.</li>
+            <li>First time only: click <strong className="font-medium text-neutral-100">Download render notebook</strong>, open it in Google Colab (File, Upload notebook) and run its setup cell once.</li>
+            <li>Click <strong className="font-medium text-neutral-100">Copy SHOTS block</strong> below (it covers this scene only). In Colab, paste it over the <code className="text-neutral-200">SHOTS</code> list in the settings and SHOTS cell, choose a GPU runtime (Cycles only), then run that cell and the render cell below it.</li>
             <li>It shows this scene's middle frame first. If the heads are cut off or the figures overlap, press Stop and change the numbers above. Otherwise leave it running.</li>
             <li>When it finishes, <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> is in your Drive, in <code className="text-neutral-200">BlenderRenders/shots</code>. Download it.</li>
           </ol>
@@ -275,6 +280,12 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           <StepHeading n={3} where="In Google Flow" title="generate the scene" id={`blender-step3-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
             <li>In Flow, add <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> as a <strong className="font-medium text-neutral-100">reference video</strong> (Omni models). Add a character's anchor image too if you want their look: crop one view (the front view) from the character sheet, because a sheet with several views can make Flow draw several copies of the character.</li>
+            {refs.length > 0 && (
+              <li>
+                {naming === 'order' ? 'Attach the images in this order (the prompt refers to them as the first, second and so on; the grey video can go anywhere): ' : 'Attach the images, then in the prompt box turn the first mention of each name into a chip (retype the @ and pick the image): '}
+                {naming === 'order' ? refs.map((r, i) => `${i + 1}. ${r.name} (${r.label})`).join('; ') : refs.map((r) => `@${r.name} (${r.label})`).join('; ')}.
+              </li>
+            )}
             <li>Click <strong className="font-medium text-neutral-100">Copy prompt</strong> below and paste it into Flow's prompt box.</li>
             <li>Press Generate yourself, then check the clip and tick the checklist.</li>
           </ol>
@@ -282,6 +293,11 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           <p className="text-xs text-neutral-400">
             This prompt replaces the text prompt for this scene. Flow generates from the reference video, so the app no longer sends the text prompt on its own for this scene (that would pay for the scene twice).
           </p>
+
+          <OmniPanel scene={scene} draft={draft} prompt={prompt} footer={footer} style={style} naming={naming} onChange={change} />
+
+          <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />
+          <ResultLog scene={scene} draft={draft} footer={footer} style={style} naming={naming} onChange={change} />
         </div>
       )}
     </section>

@@ -43,6 +43,10 @@ export interface Project {
   sceneLength?: 'quick' | 'balanced' | 'long' | 'auto';
   /** Look text added to the end of every Blender reference prompt, the same on every scene (style, light, atmosphere). No lens words: they count against the two camera/lens cues. */
   referenceFooter?: string;
+  /** The finish every reference-video prompt rebuilds the grey video in, e.g. "stylised dark fantasy, painterly live action". Said once in each prompt's first paragraph. Optional. */
+  targetStyle?: string;
+  /** How reference prompts point at the images attached in Flow: 'order' (the default; no @, "the second attached image") or 'chips' (@Name bound on its first mention). */
+  imageNaming?: 'order' | 'chips';
   treatment: Treatment | null;
 }
 

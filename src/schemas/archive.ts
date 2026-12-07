@@ -50,6 +50,14 @@ const stagingSchema = z.object({
   sceneAsset: z.string().optional(),
   render: z.object({ arc: z.string(), distance: z.string(), height: z.string() }).optional(),
   layout: layoutSchema.optional(),
+  results: z
+    .array(z.object({ id: z.string(), at: z.string(), verdict: z.enum(['worked', 'partly', 'failed']), note: z.string(), renderer: z.enum(['cycles', 'workbench']).optional(), setup: z.string(), prompt: z.string() }))
+    .max(40)
+    .optional(),
+  generations: z
+    .array(z.object({ interaction: z.string(), at: z.string(), resolution: z.enum(['360p', '720p', '1080p', '4k']), seconds: z.number(), cost: z.number(), edit: z.boolean().optional() }))
+    .max(30)
+    .optional(),
 });
 
 const storedSceneSchema = sceneSchema.extend({
@@ -83,6 +91,8 @@ const projectSchema = z.object({
   tagSpelling: z.enum(['instrumental', 'labeled', 'own']).optional(),
   sceneLength: z.enum(['quick', 'balanced', 'long', 'auto']).optional(),
   referenceFooter: z.string().max(2000).optional(),
+  targetStyle: z.string().max(1000).optional(),
+  imageNaming: z.enum(['order', 'chips']).optional(),
 });
 
 const runSchema = z.object({

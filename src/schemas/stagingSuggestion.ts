@@ -93,6 +93,22 @@ export const STAGING_TOOL = {
             shade: { type: 'number', description: 'Its own grey, 0.05 to 0.95 (objects are 0.5). Use about 0.2 for a figure that stands in front of a big flat object, so the two are not one grey shape. Leave out when a colour is given: the colour wins.' },
             rise: { ...vec(2), description: 'Seconds: start and end of rising out of the ground.' },
             nod: { ...vec(3), description: 'Seconds start and end, then degrees the head tips forward and back.' },
+            acts: {
+              type: 'array',
+              maxItems: 8,
+              description: 'Timed actions, only when the scene text asks for one (a head turn, a lean, a shake of the head). look: the head turns toward (x, y) and holds. turn: the whole body turns toward (x, y) and holds. lean: the body tips forward by degrees (negative back) and holds. nod, shake: the head moves and comes back. Times are seconds inside the clip, at least 0.8 s long. Not yet tested in Flow, so use few.',
+              items: {
+                type: 'object',
+                required: ['kind', 'start', 'end'],
+                properties: {
+                  kind: { type: 'string', enum: ['look', 'turn', 'lean', 'nod', 'shake'] },
+                  start: { type: 'number' },
+                  end: { type: 'number' },
+                  toward: { ...vec(2), description: 'For look and turn: the direction as x and y. The camera is at negative y, so (0, -1) faces it.' },
+                  degrees: { type: 'number', description: 'For lean, nod and shake: degrees, about 10 to 25.' },
+                },
+              },
+            },
           },
         },
       },

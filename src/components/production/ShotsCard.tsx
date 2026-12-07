@@ -1,3 +1,4 @@
+import { DEFAULT_NAMING, type ImageNaming } from '../../lib/referencePrompt';
 import { useState } from 'react';
 import { useProjectStore } from '../../store/projectStore';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +17,9 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
   const navigate = useNavigate();
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
   const patch = useProjectStore((s) => s.patch);
-  const shots = shotsFor(scenes, footer);
+  const style = useProjectStore((s) => s.project?.targetStyle ?? '');
+  const naming: ImageNaming = useProjectStore((s) => s.project?.imageNaming) ?? DEFAULT_NAMING;
+  const shots = shotsFor(scenes, footer, style, naming);
   if (!shots.length) return null;
   const ready = shots.filter((s) => !s.missing.length).length;
   const block = shotsBlock(scenes) ?? '';
@@ -58,6 +61,33 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
         />
         <span className="mt-0.5 block text-neutral-500">Written once for the whole project and added to the end of every scene's prompt, so the look stays the same from scene to scene. Describe the finish in positive words and leave out lens words (35mm, bokeh): they count against the two camera and lens effects a prompt should have.</span>
       </label>
+      <label className="mt-3 block text-xs text-neutral-300">
+        Target style for every reference prompt (optional)
+        <textarea
+          rows={2}
+          aria-label="Target style for every reference prompt"
+          value={style}
+          onChange={(e) => patch({ targetStyle: e.target.value })}
+          placeholder="stylised dark-fantasy live action, painterly and cinematic, not a cartoon and not photoreal documentary"
+          className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500"
+        />
+        <span className="mt-0.5 block text-neutral-500">Written once for the whole project. Each prompt's first paragraph then says the grey video is only a guide to the blocking, shapes and camera, to be rebuilt in this style. It also goes to Claude when it suggests a set, so each scene's look stays inside it. Say what the finish is (live action, 3D animation, cel animation, painterly), not lighting or lens words.</span>
+      </label>
+      <fieldset className="mt-3 text-xs text-neutral-300">
+        <legend className="font-medium text-neutral-200">How the prompts point at your images</legend>
+        <label className="mt-1 flex items-start gap-2">
+          <input type="radio" name="image-naming" checked={naming === 'order'} onChange={() => patch({ imageNaming: 'order' })} className="mt-0.5" />
+          <span>
+            <span className="text-neutral-100">By attach order, no @</span>: "the second attached image is Dev". You attach the images in the order the scene panel lists, and paste the prompt as it is.
+          </span>
+        </label>
+        <label className="mt-1 flex items-start gap-2">
+          <input type="radio" name="image-naming" checked={naming === 'chips'} onChange={() => patch({ imageNaming: 'chips' })} className="mt-0.5" />
+          <span>
+            <span className="text-neutral-100">By @Name chips</span>: the first mention of each image is written @Name and the rest use the plain name. A pasted @Name is only text in Flow, so you turn each first mention into a chip by retyping the @ and choosing the image.
+          </span>
+        </label>
+      </fieldset>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void download()} disabled={ready === 0} className={btn}>Download shot prompts (.zip)</button>
         <span className="text-xs text-neutral-400">The prompt files for your reference-video extension, one per ready scene.</span>
@@ -65,7 +95,7 @@ export default function ShotsCard({ scenes, projectName, projectId }: { scenes: 
       <details className="mt-3 rounded border border-neutral-800 p-2">
         <summary className="cursor-pointer text-xs font-medium text-neutral-200">Optional: render all {shots.length} scene{shots.length === 1 ? '' : 's'} in one go</summary>
         <p className="mt-2 text-xs text-neutral-400">
-          Skip this if you are doing one scene at a time: each scene's own panel has the same steps for just that scene. To do every scene together: download the notebook and open it in Colab, paste the SHOTS block for all scenes over the list in its render cell, and run it. It renders every <code className="text-neutral-200">shotN.mp4</code> listed above. The prompt files go with the videos into your reference-video extension.
+          Skip this if you are doing one scene at a time: each scene's own panel has the same steps for just that scene. To do every scene together: download the notebook and open it in Colab, paste the SHOTS block for all scenes over the list in its settings and SHOTS cell, then run that cell and the render cell below it. It renders every <code className="text-neutral-200">shotN.mp4</code> listed above. The prompt files go with the videos into your reference-video extension.
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <CopyButton text={block} label={`Copy SHOTS block (all ${shots.length})`} ariaLabel={`Copy SHOTS block for all ${shots.length} scenes`} />

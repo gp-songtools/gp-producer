@@ -1,4 +1,4 @@
-import type { Scene, Staging } from '../types/blueprint';
+import type { LayoutCamera, Scene, Staging } from '../types/blueprint';
 import { renderShotFor } from './export/shotsBlock';
 import { STANDARD_SET } from './renderSet';
 import { buildFileTag } from './ledger/fileTag';
@@ -33,6 +33,31 @@ export const atName = (s: string | undefined): string => {
   return t ? `@${t}` : '';
 };
 
+/** How the prompt points at the images attached in Flow: by their attach order ('order', no @) or by @Name chips bound on their first mention ('chips'). */
+export type ImageNaming = 'order' | 'chips';
+export const DEFAULT_NAMING: ImageNaming = 'order';
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+const ordinal = (i: number) => ORDINALS[i] ?? `${i + 1}th`;
+
+/** One image to attach in Flow with this scene's grey video. */
+export interface ImageRef {
+  kind: 'scene' | 'character' | 'prop';
+  /** The name typed for it, without @. */
+  name: string;
+  /** What it is, for the list shown to the user. */
+  label: string;
+}
+
+/** The images this scene uses, in the order to attach them: the scene image, then the characters, then the props. */
+export function imageRefs(st: Staging): ImageRef[] {
+  const out: ImageRef[] = [];
+  const scene = atName(st.sceneAsset).slice(1);
+  if (scene) out.push({ kind: 'scene', name: scene, label: 'the scene image' });
+  for (const c of charactersOf(st)) if (atName(c.asset)) out.push({ kind: 'character', name: atName(c.asset).slice(1), label: c.who });
+  for (const o of objectsOf(st)) if (o.asset) out.push({ kind: 'prop', name: o.asset.slice(1), label: o.name });
+  return out;
+}
+
 /** Every object of the set the render uses, with what each becomes (blank when not said yet): the scene's own layout, or else the grey set. */
 export const objectsOf = (st: Staging) =>
   st.layout ? st.layout.objects.map((o) => ({ name: one(o.name), becomes: one(o.becomes), asset: atName(o.asset) })) : STANDARD_SET.map((o, i) => ({ name: o.name, becomes: one(st.objects[i]?.becomes ?? ''), asset: '' }));
@@ -50,6 +75,17 @@ export function stagingMissing(st: Staging): string[] {
 const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}` : xs[0]);
 
 /**
+ * What to say about a straight camera move so Flow stops where the clay stops. A bare "pushes in toward X" let Flow keep
+ * going until X filled the frame (tests 20 and 21); naming the size of the move, its ease and its end point fixed it (test 22).
+ */
+export const cameraEnd = (c: LayoutCamera): string => {
+  const metres = Math.hypot(c.end[0] - c.start[0], c.end[1] - c.start[1], c.end[2] - c.start[2]);
+  const size = metres < 0.2 ? 'a very small move' : `one move of only about ${metres < 10 ? Math.round(metres * 2) / 2 : Math.round(metres)} metres`;
+  const ease = c.ease ? ', easing in at the start and easing to a stop at the end' : '';
+  return `The camera makes ${size}${ease}. It never gets closer than at the end of the reference video, does not zoom in, and does not keep moving after the reference ends: the last frame shows what the reference's last frame shows.`;
+};
+
+/**
  * The prompt that goes with a Blender reference video: what to keep from the reference (camera, framing, height,
  * objects, characters' paths) and what to change (materials, light, setting), then the clip length and the file name.
  *
@@ -61,28 +97,54 @@ const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')}
  *
  * Built from what was learned in manual tests (docs/RENDER_PACK.md): Flow keeps the camera path and layout of a
  * reference video but may drift in height, drop an object, or invent what an object is unless the prompt says.
- * `footer` is the project's own look text, written at the end of every prompt exactly as typed.
+ * `footer` is the project's own look text, written at the end of every prompt exactly as typed. `targetStyle` is the project's finish, said once in the first paragraph.
+ * `naming` says how attached images are pointed at (see ImageNaming): by order, or by @Name on the first mention only.
  */
-export function referencePromptFor(scene: Promptable, st: Staging, footer = ''): string {
+export function referencePromptFor(scene: Promptable, st: Staging, footer = '', targetStyle = '', naming: ImageNaming = DEFAULT_NAMING): string {
   const intro: string[] = ['Restyle this reference video.'];
+  const style = one(targetStyle);
+  if (style) intro.push(`It is only a guide to the blocking, the shapes and the camera: rebuild everything in this style: ${stop(style)}`);
   const camera = one(st.camera);
   intro.push(camera ? `Keep the camera movement, speed and framing exactly as in the reference: ${stop(camera)}` : 'Keep the camera movement, speed and framing exactly as in the reference.');
+  const move = st.layout?.camera;
+  if (move) intro.push(cameraEnd(move));
   const angle = one(st.angle);
   if (angle) intro.push(`Hold the same camera height and angle as the reference throughout: ${stop(angle)}`);
 
-  // The character's image in Flow is called by its @name (it kept the ghoul from appearing behind the gate in test 15).
-  const named = (c: { asset: string }) => atName(c.asset);
+  // An image is pointed at by its attach order, or by an @Name chip bound on its first mention and the plain name after (a pasted @Name is only text in Flow).
+  const refs = imageRefs(st);
+  const nth = (kind: ImageRef['kind'], name: string) => ordinal(refs.findIndex((r) => r.kind === kind && r.name === name));
+  const seen = new Set<string>();
+  const mention = (name: string) => {
+    if (naming !== 'chips' || seen.has(name)) return name;
+    seen.add(name);
+    return `@${name}`;
+  };
+  const named = (c: { asset: string }) => atName(c.asset).slice(1);
+  // "Dev, a gaunt man" already begins with the name: write it once. Otherwise the name goes first, then what it becomes.
+  const startsWith = (name: string, what: string) => what.toLowerCase().startsWith(name.toLowerCase());
+  const called = (name: string, what: string) => (startsWith(name, what) ? what : what ? `${name}, ${what}` : name);
+  const withName = (name: string, what: string) => (startsWith(name, what) ? `${mention(name)}${what.slice(name.length)}` : what ? `${mention(name)}, ${what}` : mention(name));
   const chars = charactersOf(st);
-  const place0 = atName(st.sceneAsset);
-  if (place0) intro.push(`The attached scene ${place0} shows the look of the place and anything on a screen in it: keep its lighting, colours and details as in that image.`);
-  const jobs = chars.filter((c) => named(c)).map((c) => `${named(c)} is ${c.becomes || c.who}`);
-  if (jobs.length) intro.push(`The attached character ${jobs.length === 1 ? 'image is' : 'images are'}: ${jobs.join('; ')}.`);
+  const place0 = atName(st.sceneAsset).slice(1);
+  if (place0) {
+    if (naming === 'chips') intro.push(`The attached scene ${mention(place0)} shows the look of the place and anything on a screen in it: keep its lighting, colours and details as in that image.`);
+    else intro.push(`The ${nth('scene', place0)} attached image is the scene, ${place0}: it shows the look of the place and anything on a screen in it. Keep its lighting, colours and the person or picture on any screen exactly as in that image.`);
+  }
+  const named_chars = chars.filter((c) => named(c));
+  if (naming === 'chips') {
+    const jobs = named_chars.map((c) => `${mention(named(c))} is ${c.becomes || c.who}`);
+    if (jobs.length) intro.push(`The attached character ${jobs.length === 1 ? 'image is' : 'images are'}: ${jobs.join('; ')}.`);
+  } else {
+    for (const c of named_chars) intro.push(`The ${nth('character', named(c))} attached image is ${called(named(c), c.becomes || c.who)}.`);
+    for (const o of objectsOf(st)) if (o.asset) intro.push(`The ${nth('prop', o.asset.slice(1))} attached image is ${called(o.asset.slice(1), o.becomes || o.name)}.`);
+  }
 
   const place: string[] = [];
   const objects = objectsOf(st);
   if (objects.length) {
     // A prop with its own image in Flow is called by its @name; every other object is described in plain words.
-    const list = objects.map((o) => (o.asset ? `${o.name} is ${o.asset}${o.becomes ? `, ${o.becomes}` : ''}` : o.becomes ? `${o.name} is ${o.becomes}` : o.name));
+    const list = objects.map((o) => (o.asset ? `${o.name} is ${mention(o.asset.slice(1))}${o.becomes ? `, ${o.becomes}` : ''}` : o.becomes ? `${o.name} is ${o.becomes}` : o.name));
     const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}` : list[0];
     place.push(`${objects.length === 1 ? 'The object in the reference must remain in place' : `All ${objects.length} objects in the reference must remain in place`}: ${joined}.`);
   }
@@ -103,9 +165,9 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = ''):
     if (colour) {
       // A coloured stand-in is swapped out, never described as a "red character": the colour must not become a look (tests 17 and 18: no bleed).
       if (!colours.includes(colour)) colours.push(colour);
-      const into = asset ? `${asset}${c.becomes ? `, ${c.becomes}` : ''}` : c.becomes || 'the character';
+      const into = asset ? withName(asset, c.becomes) : c.becomes || 'the character';
       people.push(`Replace the solid ${colour} placeholder figure, ${c.who}, with ${into}, keeping its exact position and movement from the video. The character ${stop(motion)}`);
-    } else if (asset) people.push(`${upper(c.who)} is ${asset}${c.becomes ? `, ${c.becomes},` : ''} who ${stop(motion)}`);
+    } else if (asset) people.push(`${upper(c.who)} is ${withName(asset, c.becomes)}${c.becomes ? ',' : ''} who ${stop(motion)}`);
     else if (c.becomes) people.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
     else people.push(`${upper(c.who)} ${stop(motion)}`);
   });
@@ -169,7 +231,7 @@ export function stagingNotes(st: Staging): string[] {
     out.push(`The prompt asks for ${cues.length} camera or lens effects (${cues.join(', ')}). More than two may make Flow split the difference between them and soften or warp the shapes; keep one or two.`);
   }
   // Flow takes at most 6 reference images per prompt (tester); each @Name is one of them.
-  const images = [atName(st.sceneAsset), ...charactersOf(st).map((c) => atName(c.asset)), ...objectsOf(st).map((o) => o.asset)].filter(Boolean);
+  const images = imageRefs(st).map((r) => r.name);
   if (images.length > 6) out.push(`This scene names ${images.length} images (${images.join(', ')}). Flow takes at most 6 reference images in one prompt, so drop the ones that would not visibly drift, and describe them in words instead.`);
   charactersOf(st).forEach((c, i) => {
     const hit = `${c.who} ${c.motion}`.match(INTERACTION);
@@ -179,4 +241,4 @@ export function stagingNotes(st: Staging): string[] {
 }
 
 /** The prompt, or null when this scene doesn't use a reference video. */
-export const referencePromptIfOn = (scene: Promptable & Pick<Scene, 'staging'>, footer = ''): string | null => (scene.staging?.enabled ? referencePromptFor(scene, scene.staging, footer) : null);
+export const referencePromptIfOn = (scene: Promptable & Pick<Scene, 'staging'>, footer = '', targetStyle = '', naming: ImageNaming = DEFAULT_NAMING): string | null => (scene.staging?.enabled ? referencePromptFor(scene, scene.staging, footer, targetStyle, naming) : null);

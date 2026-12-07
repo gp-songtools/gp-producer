@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Staging } from '../../types/blueprint';
 import { STANDARD_SET } from '../renderSet';
-import { emptyStaging, imageRefs, lensCues, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withSet } from '../referencePrompt';
+import { emptyStaging, imageRefs, lensCues, referencePromptFor, referencePromptIfOn, stagingMissing, stagingNotes, withContinuity, withSet } from '../referencePrompt';
 
 const scene = { scene: 3, section: 'Verse 1', base_sec: 10, start_sec: 20, end_sec: 30 };
 const full: Staging = {
@@ -319,3 +319,15 @@ describe('pointing at the attached images', () => {
 
 
 
+
+describe('withContinuity', () => {
+  it('adds one sentence about the extra image to the first paragraph only, by its position', () => {
+    const p = 'Restyle this reference video. Keep the camera.\n\nAll 2 objects must remain in place.\n\nAudio: none.';
+    const out = withContinuity(p, 2);
+    const [first, ...rest] = out.split('\n\n');
+    expect(first).toContain('The third attached image is the last frame of the previous shot');
+    expect(first).toContain('The camera and the layout still come from the reference video.');
+    expect(rest).toEqual(['All 2 objects must remain in place.', 'Audio: none.']);
+    expect(withContinuity(p, 0).split('\n\n')[0]).toContain('The first attached image is the last frame');
+  });
+});

@@ -39,6 +39,17 @@ export const DEFAULT_NAMING: ImageNaming = 'order';
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
 const ordinal = (i: number) => ORDINALS[i] ?? `${i + 1}th`;
 
+/**
+ * Adds one sentence to the first paragraph for an extra attached image that is the last frame of the previous shot, so a scene can start
+ * from how the last one ended. `index` is its position among the attached images (0 is the first). The reference video still sets the
+ * camera and the layout. Untested: an experiment (docs/USER_GUIDE.md).
+ */
+export function withContinuity(prompt: string, index: number): string {
+  const [first, ...rest] = prompt.split('\n\n');
+  const sentence = `The ${ordinal(index)} attached image is the last frame of the previous shot: it shows how this shot should begin, with the same look, lighting and people as in that frame. The camera and the layout still come from the reference video.`;
+  return [`${first} ${sentence}`, ...rest].join('\n\n');
+}
+
 /** One image to attach in Flow with this scene's grey video. */
 export interface ImageRef {
   kind: 'scene' | 'character' | 'prop';

@@ -5,7 +5,7 @@ import { autoPick, pickOptions } from '../../lib/blueprintImages';
 import { latestImages } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
 import { lastFrame, trimFrom, videoSeconds } from '../../lib/lastFrame';
-import { imageRefs, type ImageNaming } from '../../lib/referencePrompt';
+import { imageRefs, withContinuity, type ImageNaming } from '../../lib/referencePrompt';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
 import { omniKey, useOmniStore } from '../../store/omniStore';
 import { useProjectStore } from '../../store/projectStore';
@@ -30,6 +30,10 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const out = useOmniStore((s) => s.outputs.get(omniKey(projectId, scene.scene)));
   const store = useOmniStore.getState;
   const anchors = useProjectStore((s) => s.anchors);
+  const allScenes = useProjectStore((s) => s.scenes);
+  const prev = [...allScenes].filter((x) => x.scene < scene.scene).sort((a, b) => b.scene - a.scene)[0];
+  const prevFrame = useOmniStore((s) => (prev ? s.frames.get(omniKey(projectId, prev.scene)) : undefined));
+  const [useFrame, setUseFrame] = useState(false);
   const [library, setLibrary] = useState<Map<ImageOwner, ImageRecord>>(new Map());
   useEffect(() => {
     let live = true;
@@ -110,18 +114,21 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
     ctrl.current = c;
     try {
       const followUp = opts.edit && out ? out.interactionId : undefined;
+      const continuity = !followUp && useFrame && !!prevFrame;
       const r = await generateOmni({
         apiKey: geminiKey,
         resolution: opts.resolution,
         seconds,
-        prompt: followUp ? opts.edit! : sent,
+        prompt: followUp ? opts.edit! : continuity ? withContinuity(sent, images.length) : sent,
         video: followUp ? undefined : grey,
-        images: followUp ? undefined : (images as File[]),
+        images: followUp ? undefined : continuity ? [...(images as File[]), prevFrame!] : (images as File[]),
         previousInteractionId: followUp,
         signal: c.signal,
       });
       const g: Generation = { interaction: r.interactionId, at: new Date().toISOString(), resolution: opts.resolution, seconds, cost: omniCost(opts.resolution, seconds), ...(followUp ? { edit: true } : {}) };
       store().setOutput(projectId, scene.scene, { video: r.video, interactionId: r.interactionId, generation: g });
+      // Keep this result's last frame for the next scene's continuity image (best effort).
+      void lastFrame(r.video).then((f) => store().setFrame(projectId, scene.scene, f)).catch(() => undefined);
       onChange({ ...draft, generations: [...(draft.generations ?? []), g].slice(-30) }, true);
       setEdit('');
     } catch (e) {
@@ -182,6 +189,18 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
           </fieldset>
         )}
 
+        {prev && (
+          <div className="space-y-1 rounded border border-neutral-800 p-2">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={useFrame && !!prevFrame} disabled={!prevFrame} onChange={(e) => setUseFrame(e.target.checked)} />
+              Start from the last frame of scene {prev.scene} (experiment)
+            </label>
+            <p className="text-neutral-500">
+              {prevFrame ? `Attaches scene ${prev.scene}'s last frame as one more image, after the others, and adds one sentence to the prompt.` : `Nothing yet for scene ${prev.scene}: generate it here, or pick a frame from its Flow result.`}
+            </p>
+            <input type="file" accept="image/*" aria-label={`Last frame of scene ${prev.scene}`} onChange={(e) => { const f = e.target.files?.[0] ?? null; store().setFrame(projectId, prev.scene, f); if (f) setUseFrame(true); }} className={field} />
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1">
             Quality

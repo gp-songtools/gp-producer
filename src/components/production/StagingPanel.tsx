@@ -14,6 +14,7 @@ import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
 import CameraFields from './CameraFields';
+import ClayPanel from './ClayPanel';
 import FigureFields from './FigureFields';
 import SetNumbers from './SetNumbers';
 import TopDownMap from './TopDownMap';
@@ -310,6 +311,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             This prompt replaces the text prompt for this scene. Flow generates from the reference video, so the app no longer sends the text prompt on its own for this scene (that would pay for the scene twice).
           </p>
 
+          <ClayPanel scene={scene} draft={draft} />
           <OmniPanel scene={scene} draft={draft} prompt={prompt} footer={footer} style={style} naming={naming} onChange={change} />
 
           <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />

@@ -41,7 +41,7 @@ function KeyField({ id, text, value, onSave }: { id: string; text: string; value
 }
 
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { anthropicKey, geminiKey, settings, persistent, setAnthropicKey, setGeminiKey, updateSettings, forgetKeys } =
+  const { anthropicKey, geminiKey, githubKey, settings, persistent, setAnthropicKey, setGeminiKey, setGithubKey, updateSettings, forgetKeys } =
     useSettingsStore();
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const onboardingHidden = useOnboardingStore((s) => checklistHidden(s));
@@ -91,9 +91,13 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <h3 className="text-sm font-semibold">API keys</h3>
           <KeyField id="anthropic-key" text="Anthropic API key" value={anthropicKey} onSave={setAnthropicKey} />
           <KeyField id="gemini-key" text="Gemini API key" value={geminiKey} onSave={setGeminiKey} />
+          <KeyField id="github-key" text="GitHub token, optional: only for the clay render on GitHub (experiment)" value={githubKey} onSave={setGithubKey} />
+          <p className="text-xs text-neutral-400">
+            Make a fine-grained token for this one repository with only <strong>Actions: read and write</strong> and <strong>Contents: read</strong>. It stays in this browser and goes only to GitHub.
+          </p>
           <button
             type="button"
-            onClick={() => window.confirm('Remove both API keys from this browser?') && forgetKeys()}
+            onClick={() => window.confirm('Remove the API keys and the GitHub token from this browser?') && forgetKeys()}
             className="rounded border border-red-800 px-3 py-1 text-xs text-red-300 hover:bg-red-950"
           >
             Forget keys

@@ -5,11 +5,14 @@ import { DEFAULT_BRIEF_MODEL, DEFAULT_MODELS, DEFAULT_SETTINGS, sanitizeSettings
 interface SettingsState {
   anthropicKey: string;
   geminiKey: string;
+  /** A fine-grained GitHub token for the optional clay render on GitHub (experiment). Browser only. */
+  githubKey: string;
   settings: Settings;
   /** False when localStorage is blocked: keys then live in memory for this tab only. */
   persistent: boolean;
   setAnthropicKey: (k: string) => void;
   setGeminiKey: (k: string) => void;
+  setGithubKey: (k: string) => void;
   updateSettings: (patch: Partial<Omit<Settings, 'models'>> & { models?: Partial<Settings['models']> }) => void;
   resetModels: () => void;
   forgetKeys: () => void;
@@ -30,6 +33,7 @@ function readSettings(): Settings {
 const read = () => ({
   anthropicKey: storageGet(STORAGE_KEYS.anthropic) ?? '',
   geminiKey: storageGet(STORAGE_KEYS.gemini) ?? '',
+  githubKey: storageGet(STORAGE_KEYS.github) ?? '',
   settings: readSettings(),
   persistent: storageAvailable(),
 });
@@ -51,6 +55,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     saveKey(STORAGE_KEYS.gemini, v);
     set({ geminiKey: v });
   },
+  setGithubKey: (k) => {
+    const v = k.trim();
+    saveKey(STORAGE_KEYS.github, v);
+    set({ githubKey: v });
+  },
   updateSettings: (patch) => {
     const cur = get().settings;
     const next = sanitizeSettings({ ...cur, ...patch, models: { ...cur.models, ...patch.models } });
@@ -61,7 +70,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   forgetKeys: () => {
     storageRemove(STORAGE_KEYS.anthropic);
     storageRemove(STORAGE_KEYS.gemini);
-    set({ anthropicKey: '', geminiKey: '' });
+    storageRemove(STORAGE_KEYS.github);
+    set({ anthropicKey: '', geminiKey: '', githubKey: '' });
   },
   reload: () => set(read()),
 }));

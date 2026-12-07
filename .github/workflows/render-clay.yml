@@ -1,0 +1,99 @@
+name: Render clay
+
+# Renders the grey "clay" video for a SHOTS block on a GitHub machine (CPU, Blender's Workbench engine, about a minute a shot) with the same
+# render code as the Colab notebook (scripts/clay_render.py reads docs/templates/render-shots.ipynb). Started from the app with a token, or by
+# hand from the Actions tab. The videos are pushed to the single-commit branch `clay-renders`, replacing what was there, so the app can fetch them
+# and the repository does not grow. An experiment: nothing else uses it.
+run-name: Render clay ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A short id for this run (the app makes one up)
+        required: true
+        default: manual
+      shots:
+        description: The SHOTS = [...] block (Copy SHOTS block in the app)
+        required: true
+      engine:
+        description: WORKBENCH (about a minute a shot, CPU) or CYCLES (slow on a CPU)
+        default: WORKBENCH
+      fast:
+        description: true for 960x540, false for 1280x720
+        default: 'true'
+      fps:
+        description: Frames per second
+        default: '24'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-clay
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Check the inputs
+        env:
+          TAG: ${{ inputs.tag }}
+          ENGINE: ${{ inputs.engine }}
+          FPS: ${{ inputs.fps }}
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9_-]{1,40}$ ]] || { echo "tag must be letters, digits, - or _ (40 at most)"; exit 1; }
+          [[ "$ENGINE" =~ ^(WORKBENCH|CYCLES)$ ]] || { echo "engine must be WORKBENCH or CYCLES"; exit 1; }
+          [[ "$FPS" =~ ^[0-9]{1,2}$ ]] || { echo "fps must be a number"; exit 1; }
+
+      - name: Blender 4.2.0 (cached)
+        id: blender
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender-4.2.0-linux-x64
+          key: blender-4.2.0-linux-x64
+
+      - name: Download Blender
+        if: steps.blender.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz
+          sudo tar -xf /tmp/blender.tar.xz -C /opt
+          rm /tmp/blender.tar.xz
+
+      - name: Libraries Blender and its virtual screen need
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libsm6 ffmpeg
+
+      - name: Render
+        env:
+          SHOTS_TEXT: ${{ inputs.shots }}
+          ENGINE: ${{ inputs.engine }}
+          FAST: ${{ inputs.fast }}
+          FPS: ${{ inputs.fps }}
+        run: |
+          printf '%s\n' "$SHOTS_TEXT" > "$RUNNER_TEMP/shots.txt"
+          python3 scripts/clay_render.py --shots "$RUNNER_TEMP/shots.txt" --out "$RUNNER_TEMP/out" --blender /opt/blender-4.2.0-linux-x64 \
+            --work "$RUNNER_TEMP/work" --engine "$ENGINE" --fast "$FAST" --fps "$FPS"
+
+      - name: Publish the videos on the clay-renders branch
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out="$RUNNER_TEMP/publish"
+          mkdir -p "$out/$TAG"
+          cp "$RUNNER_TEMP"/out/*.mp4 "$out/$TAG/"
+          cd "$out"
+          git init -q -b clay-renders
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Clay renders for $TAG"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" clay-renders

@@ -136,7 +136,8 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = '', 
     const jobs = named_chars.map((c) => `${mention(named(c))} is ${c.becomes || c.who}`);
     if (jobs.length) intro.push(`The attached character ${jobs.length === 1 ? 'image is' : 'images are'}: ${jobs.join('; ')}.`);
   } else {
-    for (const c of named_chars) intro.push(`The ${nth('character', named(c))} attached image is ${called(named(c), c.becomes || c.who)}.`);
+    // The image says what the character looks like and nothing else: where they stand and what they do come from the reference video.
+    for (const c of named_chars) intro.push(`The ${nth('character', named(c))} attached image is ${named(c)}: it shows only what ${named(c)} looks like, not where ${named(c)} is or what ${named(c)} does. ${named(c)} appears only where the placeholder figure is in the reference video.`);
     for (const o of objectsOf(st)) if (o.asset) intro.push(`The ${nth('prop', o.asset.slice(1))} attached image is ${called(o.asset.slice(1), o.becomes || o.name)}.`);
   }
 
@@ -147,6 +148,8 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = '', 
     const list = objects.map((o) => (o.asset ? `${o.name} is ${mention(o.asset.slice(1))}${o.becomes ? `, ${o.becomes}` : ''}` : o.becomes ? `${o.name} is ${o.becomes}` : o.name));
     const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')}, and ${list[list.length - 1]}` : list[0];
     place.push(`${objects.length === 1 ? 'The object in the reference must remain in place' : `All ${objects.length} objects in the reference must remain in place`}: ${joined}.`);
+    // With a moving camera an object seems to change size or shift (parallax); the model can add drift of its own on top (tests 22 to 26).
+    if (move) place.push(objects.length === 1 ? 'It does not move, change size or drift on its own: it only looks larger or smaller because the camera moves, as in the reference video.' : 'None of them moves, changes size or drifts on its own: they only look larger or smaller because the camera moves, as in the reference video.');
   }
 
   // What a figure does when nothing else is said: walks across the frame the way its render numbers say, as straight as the tests that held.
@@ -171,6 +174,11 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = '', 
     else if (c.becomes) people.push(`${upper(c.who)} is ${c.becomes} who ${stop(motion)}`);
     else people.push(`${upper(c.who)} ${stop(motion)}`);
   });
+  // Tests 24 and 25: a close portrait of a character sometimes added a second copy of them. Said once, from the number of figures.
+  if (chars.length) {
+    const who = chars.map((c) => named(c) || c.who);
+    people.push(chars.length === 1 ? `There is exactly one person in the video, ${who[0]}: no one else appears and no one is added.` : `Exactly ${chars.length} people appear in the video: ${orList(who).replace(/\bor\b/, 'and')}. No one else appears, no one is added, and no one appears twice.`);
+  }
   if (colours.length) people.push(`There is no ${orList(colours)} colour cast anywhere in the scene.`);
 
   // Tests 7 to 9 all said this, and the crossing held. Written only when two figures really walk in opposite directions.

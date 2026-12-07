@@ -287,11 +287,25 @@ describe('pointing at the attached images', () => {
     expect(p).not.toContain('@');
     const first = p.split('\n\n')[0];
     expect(first).toContain('The first attached image is the scene, Room: it shows the look of the place and anything on a screen in it. Keep its lighting, colours and the person or picture on any screen exactly as in that image.');
-    expect(first).toContain('The second attached image is Dev, a tired man in a green hoodie.');
+    expect(first).toContain('The second attached image is Dev: it shows only what Dev looks like, not where Dev is or what Dev does. Dev appears only where the placeholder figure is in the reference video.');
     expect(first).not.toContain('Dev, Dev');
     expect(first).toContain('The third attached image is Lantern, a brass lantern.');
     expect(p).toContain('with Dev, a tired man in a green hoodie, keeping its exact position');
     expect(p).not.toContain('Dev, Dev');
+  });
+  it('says how many people appear, once, from the number of characters', () => {
+    const p = referencePromptFor(sc, st);
+    expect(p).toContain('There is exactly one person in the video, Dev: no one else appears and no one is added.');
+    expect(p.match(/exactly one person/g)).toHaveLength(1);
+    const two = { ...st, characters: [...st.characters, { ...st.characters[0], asset: '@Ann', who: 'the second figure' }] };
+    expect(referencePromptFor(sc, two)).toContain('Exactly 2 people appear in the video: Dev and Ann. No one else appears, no one is added, and no one appears twice.');
+    expect(referencePromptFor(sc, { ...st, characters: [] })).not.toContain('people appear');
+  });
+  it('says objects do not drift on their own only when the camera moves', () => {
+    const moving = { ...st, layout: { ...(st.layout ?? ({} as NonNullable<typeof st.layout>)), camera: { start: [0, -3, 1], end: [0, -1.7, 1], target: [0, 1.5, 1] } } } as typeof st;
+    const p = referencePromptFor(sc, moving);
+    expect(p).toMatch(/(None of them moves|It does not move), change/);
+    expect(referencePromptFor(sc, st)).not.toContain('drift on its own');
   });
   it('with chips writes @Name only on the first mention and the plain name after', () => {
     const p = referencePromptFor(sc, st, '', '', 'chips');

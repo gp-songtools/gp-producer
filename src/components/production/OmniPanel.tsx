@@ -4,7 +4,7 @@ import { generateOmni, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, omniCost, t
 import { autoPick, pickOptions } from '../../lib/blueprintImages';
 import { latestImages } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
-import { lastFrame, trimFrom, videoSeconds } from '../../lib/lastFrame';
+import { lastFrame, trimExact, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, withContinuity, type ImageNaming } from '../../lib/referencePrompt';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
 import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
@@ -68,7 +68,20 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
     // If the answer is the grey clip followed by the new one, skip the grey part.
     if (out && grey) {
       let live = true;
-      void Promise.all([videoSeconds(out.video), videoSeconds(grey)]).then(([a, b]) => live && b > 0 && a > b + 1 && setLead(Math.round((a - b) * 10) / 10));
+      // The new part starts where the grey clip ends. Cut it out at once, so only the generation is shown and kept.
+      void Promise.all([videoSeconds(out.video), videoSeconds(grey)]).then(async ([a, b]) => {
+        if (!live || !(b > 0 && a > b + 1)) return;
+        setLead(Math.round(b * 10) / 10);
+        setTrimming(true);
+        try {
+          const cut = await trimExact(out.video, b);
+          if (live) store().setOutput(projectId, scene.scene, { ...out, video: cut });
+        } catch {
+          // The buttons below still offer the cut by hand.
+        } finally {
+          setTrimming(false);
+        }
+      });
       return () => {
         live = false;
         if (playUrl.current) URL.revokeObjectURL(playUrl.current);
@@ -243,7 +256,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         </details>
         {missing.length > 0 && <p className="text-neutral-500">Still needed: {missing.join('; ')}.</p>}
         {busy && <p role="status">Generating. A 360p clip takes about half a minute; higher quality takes longer. Stopping the wait does not cancel it at Google, so it can still be charged.</p>}
-        {lead > 0 && out && <p role="status" className="text-amber-300">The answer is your grey clip followed by the new one ({lead} s). The player starts at the new part. Downloading only the new part re-records it in the browser, so it can be a .webm.</p>}
+        {lead > 0 && out && <p role="status" className="text-amber-300">The answer came back as your grey clip ({lead} s) followed by the new one. {trimming ? 'Cutting the new part out…' : 'The cut did not work here: the player starts at the new part, and Download only the new part tries again.'}</p>}
         {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}</p>}
 
         {out && (
@@ -252,8 +265,8 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => downloadBlob(out.video, `shot${scene.scene}_omni_${out.generation.resolution}.mp4`, projectId)} className={small}>{lead ? 'Download the whole file' : 'Download'}</button>
               {lead > 0 && (
-                <button type="button" disabled={trimming} onClick={() => { setTrimming(true); void trimFrom(out.video, lead).then((b) => downloadBlob(b, `shot${scene.scene}_omni_new.${b.type.includes('mp4') ? 'mp4' : 'webm'}`, projectId)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not cut the video.')).finally(() => setTrimming(false)); }} className={small}>
-                  {trimming ? 'Cutting (plays in real time)…' : 'Download only the new part'}
+                <button type="button" disabled={trimming} onClick={() => { setTrimming(true); void trimExact(out.video, lead).then((b) => downloadBlob(b, `shot${scene.scene}_omni_new.${b.type.includes('mp4') ? 'mp4' : 'webm'}`, projectId)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not cut the video.')).finally(() => setTrimming(false)); }} className={small}>
+                  {trimming ? 'Cutting…' : 'Download only the new part'}
                 </button>
               )}
               <button type="button" onClick={() => void lastFrame(out.video).then((b) => downloadBlob(b, `shot${scene.scene}_lastframe.png`)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not save the frame.'))} className={small}>Save the last frame (PNG)</button>

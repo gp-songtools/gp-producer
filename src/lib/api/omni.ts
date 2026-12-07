@@ -33,6 +33,11 @@ export interface OmniRequest {
   video?: Blob;
   /** Reference images, in the order the prompt names them. */
   images?: Blob[];
+  /**
+   * What the model is asked to do with the uploaded video. Google's docs say to try plain prompting first and list `edit` and `extend` as values.
+   * We name `edit` so it cannot decide to continue the clip after its end (the grey clip then came back followed by the new one). Not used on a follow-up.
+   */
+  task?: 'edit' | 'extend';
   /** Edit the result of an earlier generation instead of uploading again. */
   previousInteractionId?: string;
   /** Also tell the model how long the clip should be. Off by default: in edit mode that made it add the new clip after the grey one. */
@@ -89,6 +94,7 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
     body.previous_interaction_id = o.previousInteractionId;
     body.input = o.prompt;
   } else {
+    body.generation_config = { video_config: { task: o.task ?? 'edit' } };
     const content: unknown[] = [await filePart('video', o.video!, 'video/mp4')];
     for (const img of o.images ?? []) content.push(await filePart('image', img, 'image/png'));
     content.push({ type: 'text', text: o.prompt });

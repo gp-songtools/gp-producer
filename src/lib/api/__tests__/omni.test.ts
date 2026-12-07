@@ -45,6 +45,7 @@ describe('generateOmni', () => {
     expect(c.url).not.toContain('AIza');
     expect(c.body.model).toBe('gemini-omni-1.2-flash');
     expect(c.body.response_format).toEqual({ type: 'video', resolution: '360p' });
+    expect(c.body.generation_config).toEqual({ video_config: { task: 'edit' } });
     expect(c.body.input[0].type).toBe('user_input');
     expect(c.body.input[0].content.map((p: { type: string }) => p.type)).toEqual(['video', 'image', 'image', 'text']);
     expect(c.body.input[0].content[3].text).toBe('Restyle this reference video.');
@@ -56,6 +57,7 @@ describe('generateOmni', () => {
     expect(r.interactionId).toBe('v1_next');
     expect(f.calls[0].body.previous_interaction_id).toBe('v1_abc');
     expect(f.calls[0].body.input).toBe('Make the lamp warmer.');
+    expect(f.calls[0].body.generation_config).toBeUndefined();
   });
 
   it('asks for the result by address above 360p, waits until the file is ACTIVE, then downloads it', async () => {

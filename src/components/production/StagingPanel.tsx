@@ -14,6 +14,7 @@ import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
 import CameraFields from './CameraFields';
+import FigureFields from './FigureFields';
 import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
@@ -197,6 +198,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                 <button type="button" aria-label={`Remove figure ${i + 1}`} onClick={() => change({ ...draft, characters: draft.characters.filter((_, j) => j !== i), ...(lay ? { layout: { ...lay, figures: lay.figures.filter((_, j) => j !== i) } } : {}) }, true)} className={small}>Remove</button>
               </div>
               {lay?.figures[i] ? (
+                <>
                 <p className="text-xs text-neutral-400">
                   From the set: {lay.figures[i].path ? `walks in from (${lay.figures[i].path![0].join(', ')}) to (${lay.figures[i].path![lay.figures[i].path!.length - 1].join(', ')})${lay.figures[i].t ? ` between ${lay.figures[i].t![0]} and ${lay.figures[i].t![1]} s` : ''}` : lay.figures[i].span === 0 ? `stands at (${lay.figures[i].x0 ?? 0}, ${lay.figures[i].y})` : `walks ${lay.figures[i].span} m in lane ${lay.figures[i].y}`}
                   {lay.figures[i].hat ? ', top hat' : ''}{lay.figures[i].rise ? `, rises ${lay.figures[i].rise![0]} to ${lay.figures[i].rise![1]} s` : ''}{lay.figures[i].nod ? `, nods ${lay.figures[i].nod![0]} to ${lay.figures[i].nod![1]} s` : ''}{(lay.figures[i].acts ?? []).map((a) => `, ${a.kind}s ${a.start} to ${a.end} s`).join('')}.
@@ -216,6 +218,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                     }} placeholder={autoGrey?.figures[i] !== undefined ? String(autoGrey.figures[i]) : '0.5'} className={`${field} w-14`} />
                   </label>
                 </p>
+                <FigureFields n={i + 1} figure={lay.figures[i]} clip={scene.base_sec} onChange={(f) => change({ ...draft, layout: { ...lay, figures: lay.figures.map((x, j) => (j === i ? f : x)) } }, true)} />
+                </>
               ) : (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <label className="text-xs text-neutral-400">

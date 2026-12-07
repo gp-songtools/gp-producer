@@ -7,6 +7,7 @@ import { downloadBlob } from '../../lib/download';
 import { lastFrame, trimFrom, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, withContinuity, type ImageNaming } from '../../lib/referencePrompt';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
+import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
 import { omniKey, useOmniStore } from '../../store/omniStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -25,6 +26,8 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 export default function OmniPanel({ scene, draft, prompt, footer, style, naming, onChange }: { scene: Scene; draft: Staging; prompt: string; footer: string; style: string; naming: ImageNaming; onChange: (next: Staging, saveNow?: boolean) => void }) {
   const projectId = useProjectStore((s) => s.project?.id) ?? '';
   const geminiKey = useSettingsStore((s) => s.geminiKey);
+  const keptClays = useClayStore((s) => s.saved.get(clayKey(projectId, scene.scene))) ?? [];
+  const keptUse = useClayStore((s) => s.using.get(clayKey(projectId, scene.scene)));
   const grey = useOmniStore((s) => s.grey.get(omniKey(projectId, scene.scene)));
   const files = useOmniStore((s) => s.images);
   const out = useOmniStore((s) => s.outputs.get(omniKey(projectId, scene.scene)));
@@ -161,8 +164,17 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
 
         <label className="block">
           The grey video you rendered ({`shot${scene.scene}.mp4`}, silent, under about 10 MB)
-          <input type="file" accept="video/mp4" aria-label="Grey video" onChange={(e) => store().setGrey(projectId, scene.scene, e.target.files?.[0] ?? null)} className={`${field} mt-1`} />
+          <input type="file" accept="video/mp4" aria-label="Grey video" onChange={(e) => { const f = e.target.files?.[0]; if (f) void useClayStore.getState().save(projectId, scene.scene, 'file', f, f.name); else store().setGrey(projectId, scene.scene, null); }} className={`${field} mt-1`} />
         </label>
+        {keptClays.length > 0 && (
+          <select aria-label="Kept grey video" value={keptUse ?? ''} onChange={(e) => e.target.value && void useClayStore.getState().use(projectId, scene.scene, e.target.value as 'browser' | 'github' | 'file')} className={field}>
+            {!keptUse && <option value="">Use a kept grey video…</option>}
+            {keptClays.map((r) => (
+              <option key={r.source} value={r.source}>{CLAY_LABEL[r.source]}, {new Date(r.createdAt).toLocaleString()}</option>
+            ))}
+          </select>
+        )}
+        <span className="block text-neutral-500">{grey ? `Using: ${grey.name}. Videos made in the browser or on GitHub (the section above) are kept and chosen there.` : 'No grey video yet: pick a file, or make one in the section above.'}</span>
         {refs.length > 0 && (
           <fieldset className="space-y-1">
             <legend className="text-neutral-300">Images, in the order the prompt names them{naming === 'chips' ? ' (the prompt is set to use @Name chips, which do nothing here: switch to attach order above)' : ''}</legend>

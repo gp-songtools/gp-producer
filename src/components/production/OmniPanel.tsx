@@ -32,6 +32,8 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const [error, setError] = useState('');
   const [edit, setEdit] = useState('');
   const [note, setNote] = useState('');
+  const [edited, setEdited] = useState<string | null>(null);
+  const sent = edited ?? prompt;
   const [rated, setRated] = useState<RenderResult['verdict'] | null>(null);
   const ctrl = useRef<AbortController | null>(null);
   const playUrl = useRef('');
@@ -76,7 +78,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         apiKey: geminiKey,
         resolution: opts.resolution,
         seconds,
-        prompt: followUp ? opts.edit! : prompt,
+        prompt: followUp ? opts.edit! : sent,
         video: followUp ? undefined : grey,
         images: followUp ? undefined : (images as File[]),
         previousInteractionId: followUp,
@@ -150,6 +152,14 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
             </button>
           )}
         </div>
+        <details className="rounded border border-neutral-800 p-2">
+          <summary className="cursor-pointer text-neutral-300">{edited === null ? 'Edit the prompt before sending (optional)' : 'Prompt edited for this send'}</summary>
+          <div className="mt-2 space-y-1">
+            <textarea rows={10} aria-label="Prompt to send" value={sent} onChange={(e) => setEdited(e.target.value)} className={field} />
+            <p className="text-neutral-500">Only what is in this box is sent. Try adding: "Every person stays exactly where they are in the reference video, in the same place in the frame, for the whole clip." The scene's own prompt is not changed.</p>
+            {edited !== null && <button type="button" onClick={() => setEdited(null)} className={small}>Use the app's prompt again</button>}
+          </div>
+        </details>
         {missing.length > 0 && <p className="text-neutral-500">Still needed: {missing.join('; ')}.</p>}
         {busy && <p role="status">Generating. A 360p clip takes about half a minute; higher quality takes longer. Stopping the wait does not cancel it at Google, so it can still be charged.</p>}
         {lead > 0 && out && <p role="status" className="text-amber-300">The answer is your grey clip followed by the new one ({lead} s). The player starts at the new part. Downloading only the new part re-records it in the browser, so it can be a .webm.</p>}

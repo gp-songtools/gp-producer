@@ -35,6 +35,8 @@ export interface OmniRequest {
   images?: Blob[];
   /** Edit the result of an earlier generation instead of uploading again. */
   previousInteractionId?: string;
+  /** Also tell the model how long the clip should be. Off by default: in edit mode that made it add the new clip after the grey one. */
+  sendDuration?: boolean;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   sleep?: Sleep;
@@ -82,7 +84,7 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
   }
 
   const delivery = o.resolution === '360p' ? {} : { delivery: 'uri' };
-  const body: Record<string, unknown> = { model: OMNI_MODEL, response_format: { type: 'video', resolution: o.resolution, duration: `${o.seconds}s`, ...delivery } };
+  const body: Record<string, unknown> = { model: OMNI_MODEL, response_format: { type: 'video', resolution: o.resolution, ...(o.sendDuration ? { duration: `${o.seconds}s` } : {}), ...delivery } };
   if (followUp) {
     body.previous_interaction_id = o.previousInteractionId;
     body.input = o.prompt;

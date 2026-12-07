@@ -58,6 +58,7 @@ const stagingSchema = z.object({
     .array(z.object({ interaction: z.string(), at: z.string(), resolution: z.enum(['360p', '720p', '1080p', '4k']), seconds: z.number(), cost: z.number(), edit: z.boolean().optional() }))
     .max(30)
     .optional(),
+  imagePicks: z.record(z.string(), z.string()).optional(),
 });
 
 const storedSceneSchema = sceneSchema.extend({

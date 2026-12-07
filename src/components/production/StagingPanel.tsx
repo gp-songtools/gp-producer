@@ -15,6 +15,7 @@ import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
 import CameraFields from './CameraFields';
 import FigureFields from './FigureFields';
+import SetNumbers from './SetNumbers';
 import TopDownMap from './TopDownMap';
 import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
@@ -133,6 +134,10 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               <details className="rounded border border-neutral-800 p-2">
                 <summary className="cursor-pointer text-xs text-neutral-300">See the set from above (a map of these numbers)</summary>
                 <div className="mt-2"><TopDownMap layout={lay} /></div>
+              </details>
+              <details className="rounded border border-neutral-800 p-2">
+                <summary className="cursor-pointer text-xs text-neutral-300">Position and size of the objects, and move several together</summary>
+                <div className="mt-2"><SetNumbers layout={lay} onChange={(next) => change({ ...draft, layout: next }, true)} /></div>
               </details>
             </>
           ) : (

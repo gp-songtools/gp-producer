@@ -157,13 +157,15 @@ export interface FigureAct {
   degrees?: number;
 }
 
-/** A straight camera move: from, to, looking at (and optionally to) a point. */
+/** A camera move: from, to, looking at (and optionally to) a point; straight, or around the look point with `arc`. */
 export interface LayoutCamera {
   start: Vec3;
   end: Vec3;
   target: Vec3;
   target_end?: Vec3;
   ease?: boolean;
+  /** Degrees the camera travels around the point it looks at, instead of a straight line (lib/cameraPath.ts). Positive moves it to its own right. */
+  arc?: number;
 }
 
 /** The scene's own set, camera path and figure behaviours. Without one the app uses the grey rooftop set (lib/renderSet.ts). */

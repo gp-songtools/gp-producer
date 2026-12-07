@@ -180,7 +180,7 @@ function figureLine(f: RenderFigure): string {
 }
 
 const cameraLine = (c: LayoutCamera) =>
-  `camera=dict(start=${tup(c.start)}, end=${tup(c.end)}, target=${tup(c.target)}${c.target_end ? `, target_end=${tup(c.target_end)}` : ''}${c.ease ? ', ease=True' : ''}),`;
+  `camera=dict(start=${tup(c.start)}, end=${tup(c.end)}, target=${tup(c.target)}${c.target_end ? `, target_end=${tup(c.target_end)}` : ''}${c.ease ? ', ease=True' : ''}${c.arc ? `, arc=${py(c.arc)}` : ''}),`;
 
 function objectLine(o: LayoutObject): string {
   const name = comment(o.name);

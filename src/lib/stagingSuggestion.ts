@@ -1,6 +1,7 @@
 import type { LayoutObject, Staging, StagingLayout, Vec3 } from '../types/blueprint';
 import type { StagingSuggestion } from '../schemas/stagingSuggestion';
 import { corners } from './geometry';
+import { cameraPose, easeOf, settleArc } from './cameraPath';
 import { distToPath, pathLength, restingPlace, walkLength, walkSeconds } from './figurePath';
 
 /** The staging with a suggestion applied: the words, the figures' who and motion, and the layout of the set. Switched on; the user's choice of enabled is kept. */
@@ -8,7 +9,7 @@ export function applySuggestion(st: Staging, s: StagingSuggestion): Staging {
   // Only the user types an @Name (it must match an image uploaded in Flow), so any @ Claude wrote is dropped and an object's image name is never taken from it.
   const noAt = (t: string) => t.replace(/@/g, '');
   const layout: StagingLayout = {
-    camera: s.camera,
+    camera: s.camera ? settleArc(s.camera) : undefined,
     lens: s.lens,
     sky: s.sky,
     objects: s.objects.map(({ asset: _a, ...o }) => ({ ...o, name: noAt(o.name), becomes: noAt(o.becomes) })),
@@ -77,7 +78,7 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
   layout.figures.forEach((f, i) => {
     if (f.rise) out.push(`Figure ${i + 1} rises out of the ground. In tests 11 to 15 every rise disturbed the whole image where the figure came into view; figures that walked in from the edge of the frame (tests 16 to 19) did not. Walking in is the safer choice.`);
   });
-  out.push(...frameProblems(layout, seconds), ...objectFrameProblems(layout, seconds), ...floating(layout.objects));
+  out.push(...frameProblems(layout, seconds), ...objectFrameProblems(layout, seconds), ...cameraBlocked(layout, seconds), ...floating(layout.objects));
   layout.figures.forEach((f, i) => {
     if (f.rise && (f.rise[0] < 0 || f.rise[1] > seconds || f.rise[0] >= f.rise[1])) out.push(`Figure ${i + 1}: the rise (${f.rise[0]} to ${f.rise[1]} s) does not fit inside the ${seconds} s clip.`);
     for (const a of f.acts ?? []) {
@@ -92,7 +93,6 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
 
 const SENSOR_W = 36;
 const SENSOR_H = (36 * 9) / 16;
-const smooth = (u: number) => u * u * (3 - 2 * u);
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -100,16 +100,12 @@ const unit = (a: Vec3): Vec3 => {
   const l = Math.hypot(...a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
-const mix = (a: Vec3, b: Vec3, e: number): Vec3 => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e];
 
 /** A function that turns a point in the set into a place on the picture at time t of the camera move (or null behind the camera). x and y run from -1 to 1 across the picture. */
 export function projector(layout: StagingLayout, seconds: number, t: number): (p: Vec3) => { x: number; y: number; depth: number } | null {
   // An orbit around the set has no path to follow: use a typical high camera looking at the middle.
   const c = layout.camera ?? { start: [0, -16, 8] as Vec3, end: [0, -16, 8] as Vec3, target: [0, 0, 1] as Vec3 };
-  const u = Math.min(1, Math.max(0, t / seconds));
-  const e = c.ease ? smooth(u) : u;
-  const pos = mix(c.start, c.end, e);
-  const target = mix(c.target, c.target_end ?? c.target, e);
+  const { pos, target } = cameraPose(c, easeOf(c, t / seconds));
   const f = unit(sub(target, pos));
   const right = unit(cross(f, [0, 0, 1]));
   const up = cross(right, f);
@@ -164,7 +160,10 @@ function frameProblems(layout: StagingLayout, seconds: number): string[] {
 function objectFrameProblems(layout: StagingLayout, seconds: number): string[] {
   if (!layout.camera) return [];
   const hits = new Map<number, string[]>();
-  for (const [t, when] of [[0, 'at the start'], [seconds, 'at the end']] as [number, string][]) {
+  const moments: [number, string][] = [[0, 'at the start of'], [seconds, 'at the end of']];
+  // An arc swings the picture across the set, so the middle of the move is checked as well.
+  if (layout.camera.arc) moments.splice(1, 0, ...[0.25, 0.5, 0.75].map((k): [number, string] => [seconds * k, `${Math.round(seconds * k * 10) / 10} s into`]));
+  for (const [t, when] of moments) {
     const project = projector(layout, seconds, t);
     layout.objects.forEach((o, i) => {
       const pts = corners({ lo: [o.loc[0] - o.scale[0], o.loc[1] - o.scale[1], o.loc[2] - o.scale[2]], hi: [o.loc[0] + o.scale[0], o.loc[1] + o.scale[1], o.loc[2] + o.scale[2]], rot: o.rot }).map(project);
@@ -179,7 +178,59 @@ function objectFrameProblems(layout: StagingLayout, seconds: number): string[] {
     });
   }
   const out: string[] = [];
-  for (const [i, whens] of hits) out.push(`${layout.objects[i].name} is cut by the edge of the picture ${whens.join(' and ')} of the camera move. Fine for scenery, but if it matters (a TV with something on it, a sign), move it or the camera so it is all in the picture.`);
+  for (const [i, whens] of hits) out.push(`${layout.objects[i].name} is cut by the edge of the picture ${listed(whens)} the camera move. Fine for scenery, but if it matters (a TV with something on it, a sign), move it or the camera so it is all in the picture.`);
+  return out.slice(0, 4);
+}
+
+/** "a", "a and b", "a, b and c". */
+const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/** Whether a point is inside an object's box (its rotation about z counted; a sphere, cylinder or cone is taken as its box). */
+function inside(o: LayoutObject, p: Vec3, margin = 0): boolean {
+  const a = (-(o.rot?.[2] ?? 0) * Math.PI) / 180;
+  const dx = p[0] - o.loc[0];
+  const dy = p[1] - o.loc[1];
+  const lx = dx * Math.cos(a) - dy * Math.sin(a);
+  const ly = dx * Math.sin(a) + dy * Math.cos(a);
+  return Math.abs(lx) <= o.scale[0] + margin && Math.abs(ly) <= o.scale[1] + margin && Math.abs(p[2] - o.loc[2]) <= o.scale[2] + margin;
+}
+
+/**
+ * A camera that goes through an object (a wall it orbits past) shows the inside of a grey box, and an object between the camera and what it
+ * looks at hides the subject. Both matter most for an arc in a room, where the walls behind the camera at the start are in front of it later.
+ * Checked at 13 moments of the move; tilted objects are skipped.
+ */
+function cameraBlocked(layout: StagingLayout, seconds: number): string[] {
+  const c = layout.camera;
+  if (!c) return [];
+  const steps = 12;
+  const through = new Map<number, number>();
+  const blocks = new Map<number, number>();
+  for (let k = 0; k <= steps; k++) {
+    const t = (seconds * k) / steps;
+    const { pos, target } = cameraPose(c, easeOf(c, k / steps));
+    layout.objects.forEach((o, i) => {
+      if (o.rot && (o.rot[0] || o.rot[1])) return;
+      if (inside(o, pos, 0.15)) {
+        if (!through.has(i)) through.set(i, t);
+        return;
+      }
+      if (inside(o, target)) return; // the object being looked at
+      // Samples along the line of sight, leaving out the first 0.3 m and the last 0.4 m (the subject itself).
+      const len = Math.hypot(target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]);
+      for (let d = 0.3; d < len - 0.4; d += 0.1) {
+        const u = d / len;
+        if (inside(o, [pos[0] + (target[0] - pos[0]) * u, pos[1] + (target[1] - pos[1]) * u, pos[2] + (target[2] - pos[2]) * u])) {
+          if (!blocks.has(i)) blocks.set(i, t);
+          break;
+        }
+      }
+    });
+  }
+  const at = (t: number) => `${Math.round(t * 10) / 10} s`;
+  const out: string[] = [];
+  for (const [i, t] of through) out.push(`The camera goes through ${layout.objects[i].name} at about ${at(t)}. Move or shorten it, or change the camera path, so the camera stays clear of it.`);
+  for (const [i, t] of blocks) if (!through.has(i)) out.push(`${layout.objects[i].name} stands between the camera and what it looks at from about ${at(t)}, hiding it. Move it, lower it, or leave it out on that side of the set.`);
   return out.slice(0, 4);
 }
 

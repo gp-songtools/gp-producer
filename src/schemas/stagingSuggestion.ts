@@ -39,8 +39,15 @@ export const STAGING_TOOL = {
         type: 'object',
         required: ['start', 'end', 'target'],
         additionalProperties: false,
-        properties: { start: vec(3), end: vec(3), target: vec(3), target_end: vec(3), ease: { type: 'boolean' } },
-        description: 'Straight camera move in metres: x, y, z with z up. Start at negative y looking along +y. Equal start and end for a locked-off camera.',
+        properties: {
+          start: vec(3),
+          end: vec(3),
+          target: vec(3),
+          target_end: vec(3),
+          ease: { type: 'boolean' },
+          arc: { type: 'number', description: 'Degrees the camera travels around target instead of a straight line; positive moves it to its own right (anticlockwise seen from above). With arc, end gives only the final floor distance from target and the height. Leave out for a straight move.' },
+        },
+        description: 'Camera move in metres: x, y, z with z up. Start at negative y looking along +y. A straight move from start to end, equal start and end for a locked-off camera, or an arc around target with arc.',
       },
       objects: {
         type: 'array',

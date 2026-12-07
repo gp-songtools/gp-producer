@@ -24,7 +24,7 @@ export default function TopDownMap({ layout }: { layout: StagingLayout }) {
   };
   const gridX = Array.from({ length: maxX - minX + 1 }, (_, i) => minX + i);
   const gridY = Array.from({ length: maxY - minY + 1 }, (_, i) => minY + i);
-  const summary = `Top-down map of the set: ${layout.objects.length} objects, ${layout.figures.length} figures${t.camera ? `, camera from (${t.camera.start.join(', ')}) to (${t.camera.end.join(', ')})` : ''}.`;
+  const summary = `Top-down map of the set: ${layout.objects.length} objects, ${layout.figures.length} figures${t.camera ? `, camera from (${t.camera.start.map((v) => v.toFixed(1)).join(', ')}) ${t.camera.arc ? `around a ${Math.abs(t.camera.arc)}-degree arc ` : ''}to (${t.camera.end.map((v) => v.toFixed(1)).join(', ')})` : ''}.`;
 
   return (
     <figure className="space-y-1">
@@ -44,7 +44,7 @@ export default function TopDownMap({ layout }: { layout: StagingLayout }) {
         {t.camera && (
           <>
             <polygon points={pts(cone(t.camera.start, t.camera.target, t.camera.halfFov))} fill="#38bdf8" fillOpacity={0.05} stroke="#38bdf8" strokeOpacity={0.25} strokeDasharray="3 3" />
-            <polygon points={pts(cone(t.camera.end, t.camera.target, t.camera.halfFov))} fill="#38bdf8" fillOpacity={0.1} stroke="#38bdf8" strokeOpacity={0.6} />
+            <polygon points={pts(cone(t.camera.end, t.camera.targetEnd, t.camera.halfFov))} fill="#38bdf8" fillOpacity={0.1} stroke="#38bdf8" strokeOpacity={0.6} />
           </>
         )}
         {t.shapes.map((s, i) => {
@@ -62,7 +62,7 @@ export default function TopDownMap({ layout }: { layout: StagingLayout }) {
         })}
         {t.camera && (
           <>
-            <line x1={X(t.camera.start[0])} y1={Y(t.camera.start[1])} x2={X(t.camera.end[0])} y2={Y(t.camera.end[1])} stroke="#38bdf8" strokeWidth={2.5} />
+            <polyline points={pts(t.camera.path)} fill="none" stroke="#38bdf8" strokeWidth={2.5} />
             <circle cx={X(t.camera.start[0])} cy={Y(t.camera.start[1])} r={4} fill="#0a0a0a" stroke="#38bdf8" strokeWidth={2} />
             <circle cx={X(t.camera.end[0])} cy={Y(t.camera.end[1])} r={5} fill="#38bdf8" />
             <path d={`M${X(t.camera.target[0]) - 5},${Y(t.camera.target[1])} h10 M${X(t.camera.target[0])},${Y(t.camera.target[1]) - 5} v10`} stroke="#38bdf8" strokeWidth={1.5} />
@@ -70,7 +70,7 @@ export default function TopDownMap({ layout }: { layout: StagingLayout }) {
         )}
       </svg>
       <figcaption className="text-xs text-neutral-500">
-        From above, the camera at the bottom looking up the page. Each square is 1 metre; x runs across, y runs away from the camera. Blue: the camera path (open dot = start, solid dot = end, + = what it looks at) and what it sees at the start (dashed) and the end at a {t.camera ? t.camera.lens : 35} mm lens. Grey: objects. Yellow: figures (number), with a line for the way a standing one faces. Hover a shape for its name.
+        From above, the camera at the bottom looking up the page. Each square is 1 metre; x runs across, y runs away from the camera. Blue: the camera path (open dot = start, solid dot = end, + = what it looks at; a curve is an arc around it) and what it sees at the start (dashed) and the end at a {t.camera ? t.camera.lens : 35} mm lens. Grey: objects. Yellow: figures (number), with a line for the way a standing one faces. Hover a shape for its name.
       </figcaption>
     </figure>
   );

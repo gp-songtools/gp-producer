@@ -13,6 +13,7 @@ import { FIGURE_COLOR_NAMES } from '../../lib/figureColors';
 import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
+import CameraFields from './CameraFields';
 import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
@@ -124,9 +125,10 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             <input type="text" value={draft.angle} onChange={(e) => change({ ...draft, angle: e.target.value })} onBlur={commit} placeholder="elevated, looking down about 30 degrees, no horizon visible" className={`${field} mt-1`} />
           </label>
           {lay?.camera ? (
-            <p className="rounded border border-neutral-800 p-2 text-xs text-neutral-300">
-              Camera path from the set: from ({lay.camera.start.join(', ')}) to ({lay.camera.end.join(', ')}), looking at ({lay.camera.target.join(', ')}), lens {lay.lens ?? 35} mm.
-            </p>
+            <>
+              <CameraFields camera={lay.camera} onChange={(camera) => change({ ...draft, layout: { ...lay, camera } }, true)} />
+              <p className="text-xs text-neutral-500">Lens {lay.lens ?? 35} mm.</p>
+            </>
           ) : (
           <fieldset className="rounded border border-neutral-800 p-2">
             <legend className="px-1 text-xs text-neutral-300">Render numbers for the camera (optional; blank uses the value shown)</legend>

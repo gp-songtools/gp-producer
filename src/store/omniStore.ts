@@ -15,9 +15,12 @@ interface OmniState {
   grey: Map<string, File>;
   images: Map<string, File>;
   outputs: Map<string, OmniOutput>;
+  /** The last frame of a scene's newest result, or a frame picked by hand, to start the next scene from. */
+  frames: Map<string, Blob>;
   setGrey: (projectId: string, scene: number, file: File | null) => void;
   setImage: (projectId: string, scene: number, name: string, file: File | null) => void;
   setOutput: (projectId: string, scene: number, out: OmniOutput | null) => void;
+  setFrame: (projectId: string, scene: number, frame: Blob | null) => void;
 }
 
 const k = (projectId: string, scene: number, name = '') => `${projectId}:${scene}:${name}`;
@@ -32,9 +35,11 @@ export const useOmniStore = create<OmniState>((set) => ({
   grey: new Map(),
   images: new Map(),
   outputs: new Map(),
+  frames: new Map(),
   setGrey: (p, s, f) => set((st) => ({ grey: put(st.grey, k(p, s), f) })),
   setImage: (p, s, n, f) => set((st) => ({ images: put(st.images, k(p, s, n), f) })),
   setOutput: (p, s, o) => set((st) => ({ outputs: put(st.outputs, k(p, s), o) })),
+  setFrame: (p, s, f) => set((st) => ({ frames: put(st.frames, k(p, s), f) })),
 }));
 
 export const omniKey = k;

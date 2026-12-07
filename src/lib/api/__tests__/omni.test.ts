@@ -44,7 +44,7 @@ describe('generateOmni', () => {
     expect((c.init.headers as Record<string, string>)['x-goog-api-key']).toBe('AIza-secret');
     expect(c.url).not.toContain('AIza');
     expect(c.body.model).toBe('gemini-omni-1.2-flash');
-    expect(c.body.response_format).toEqual({ type: 'video', resolution: '360p', duration: '8s' });
+    expect(c.body.response_format).toEqual({ type: 'video', resolution: '360p' });
     expect(c.body.input[0].type).toBe('user_input');
     expect(c.body.input[0].content.map((p: { type: string }) => p.type)).toEqual(['video', 'image', 'image', 'text']);
     expect(c.body.input[0].content[3].text).toBe('Restyle this reference video.');
@@ -61,7 +61,7 @@ describe('generateOmni', () => {
   it('asks for the result by address above 360p, waits until the file is ACTIVE, then downloads it', async () => {
     const f = mockFetch([uriVideo(), json({ state: 'PROCESSING' }), json({ state: 'ACTIVE' }), new Response('BIGVIDEO')]);
     const r = await generateOmni(base(f, { resolution: '720p' }));
-    expect(f.calls[0].body.response_format).toEqual({ type: 'video', resolution: '720p', duration: '8s', delivery: 'uri' });
+    expect(f.calls[0].body.response_format).toEqual({ type: 'video', resolution: '720p', delivery: 'uri' });
     expect(f.calls[1].url).toBe('https://generativelanguage.googleapis.com/v1beta/files/zzz');
     expect(f.calls[3].url).toBe('https://generativelanguage.googleapis.com/v1beta/files/zzz:download?alt=media');
     expect(await r.video.text()).toBe('BIGVIDEO');

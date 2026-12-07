@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../../lib/api/errors';
 import { generateOmni, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, omniCost, type OmniResolution } from '../../lib/api/omni';
 import { downloadBlob } from '../../lib/download';
-import { lastFrame } from '../../lib/lastFrame';
+import { lastFrame, trimFrom, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, type ImageNaming } from '../../lib/referencePrompt';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
 import { omniKey, useOmniStore } from '../../store/omniStore';
@@ -36,11 +36,23 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const ctrl = useRef<AbortController | null>(null);
   const playUrl = useRef('');
   const [src, setSrc] = useState('');
+  const [lead, setLead] = useState(0);
+  const [trimming, setTrimming] = useState(false);
   useEffect(() => () => ctrl.current?.abort(), []);
   useEffect(() => {
     if (playUrl.current) URL.revokeObjectURL(playUrl.current);
     playUrl.current = out ? URL.createObjectURL(out.video) : '';
     setSrc(playUrl.current);
+    setLead(0);
+    // If the answer is the grey clip followed by the new one, skip the grey part.
+    if (out && grey) {
+      let live = true;
+      void Promise.all([videoSeconds(out.video), videoSeconds(grey)]).then(([a, b]) => live && b > 0 && a > b + 1 && setLead(Math.round((a - b) * 10) / 10));
+      return () => {
+        live = false;
+        if (playUrl.current) URL.revokeObjectURL(playUrl.current);
+      };
+    }
     return () => {
       if (playUrl.current) URL.revokeObjectURL(playUrl.current);
     };
@@ -140,13 +152,19 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         </div>
         {missing.length > 0 && <p className="text-neutral-500">Still needed: {missing.join('; ')}.</p>}
         {busy && <p role="status">Generating. A 360p clip takes about half a minute; higher quality takes longer. Stopping the wait does not cancel it at Google, so it can still be charged.</p>}
+        {lead > 0 && out && <p role="status" className="text-amber-300">The answer is your grey clip followed by the new one ({lead} s). The player starts at the new part. Downloading only the new part re-records it in the browser, so it can be a .webm.</p>}
         {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}</p>}
 
         {out && (
           <div className="space-y-2">
-            <video src={src} controls className="w-full rounded border border-neutral-800" aria-label="Generated video" />
+            <video src={lead ? `${src}#t=${lead}` : src} controls className="w-full rounded border border-neutral-800" aria-label="Generated video" />
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => downloadBlob(out.video, `shot${scene.scene}_omni_${out.generation.resolution}.mp4`, projectId)} className={small}>Download</button>
+              <button type="button" onClick={() => downloadBlob(out.video, `shot${scene.scene}_omni_${out.generation.resolution}.mp4`, projectId)} className={small}>{lead ? 'Download the whole file' : 'Download'}</button>
+              {lead > 0 && (
+                <button type="button" disabled={trimming} onClick={() => { setTrimming(true); void trimFrom(out.video, lead).then((b) => downloadBlob(b, `shot${scene.scene}_omni_new.${b.type.includes('mp4') ? 'mp4' : 'webm'}`, projectId)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not cut the video.')).finally(() => setTrimming(false)); }} className={small}>
+                  {trimming ? 'Cutting (plays in real time)…' : 'Download only the new part'}
+                </button>
+              )}
               <button type="button" onClick={() => void lastFrame(out.video).then((b) => downloadBlob(b, `shot${scene.scene}_lastframe.png`)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not save the frame.'))} className={small}>Save the last frame (PNG)</button>
               {out.generation.resolution === '360p' && (
                 <button type="button" disabled={busy || missing.length > 0 || !!out.generation.edit} onClick={() => void run({ resolution: '720p' })} className={small}>

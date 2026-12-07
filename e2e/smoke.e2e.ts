@@ -112,8 +112,11 @@ test.describe('the full path', () => {
     // (the Blueprint tab's scene cards have headings with the same words, so wait for the deck itself: level 2 and its address)
     await expect(page).toHaveURL(/\/production\/1$/);
     await expect(page.getByRole('heading', { level: 2, name: 'Scene 01: Intro' })).toBeVisible();
-    await page.keyboard.press('ArrowRight');
-    await expect(page).toHaveURL(/\/production\/2$/);
+    // The deck's key handler attaches just after the heading is drawn, so a key pressed in that instant (a slow machine) is ignored: press again until the scene changes.
+    await expect(async () => {
+      await page.keyboard.press('ArrowRight');
+      await expect(page).toHaveURL(/\/production\/2$/, { timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
     await expect(page.getByRole('heading', { level: 2, name: 'Scene 02: Verse 1' })).toBeVisible();
     const fileTag = page.getByRole('region', { name: 'File tag' }); // (the Clip files card lists tags too)
     await expect(fileTag.getByText('02_Verse1_12-28.mp4')).toBeVisible();
@@ -240,8 +243,10 @@ test.describe('the full path', () => {
     await page.reload();
     await page.getByRole('link', { name: /Production/ }).first().click();
     await expect(page.getByRole('heading', { level: 2, name: 'Scene 01: Intro' })).toBeVisible(); // the deck is drawn once the project has loaded
-    await page.keyboard.press('ArrowRight');
-    await expect(page).toHaveURL(/\/production\/2$/);
+    await expect(async () => {
+      await page.keyboard.press('ArrowRight');
+      await expect(page).toHaveURL(/\/production\/2$/, { timeout: 1500 });
+    }).toPass({ timeout: 10_000 });
     await expect(page.getByLabel(/File tag applied/)).toBeChecked();
 
     await go(page, '/');

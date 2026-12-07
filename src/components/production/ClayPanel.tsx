@@ -73,7 +73,7 @@ export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Stagi
       setBStatus(`Done in ${Math.round((Date.now() - t0) / 1000)} s. It is saved below and now used for Gemini.`);
     } catch (e) {
       setBStatus('');
-      if (!isAbort(e)) setBError(e instanceof Error ? e.message : String(e));
+      if (!isAbort(e)) setBError(staleMessage(e) ?? (e instanceof Error ? e.message : String(e)));
     } finally {
       bCtrl.current = null;
       setBBusy(false);
@@ -144,4 +144,12 @@ function SavedClay({ record, used, onUse, onDelete, onDownload }: { record: Clay
       </div>
     </div>
   );
+}
+
+/** A page left open across an update asks for a file that no longer exists: say so plainly. */
+export function staleMessage(e: unknown): string | null {
+  const m = e instanceof Error ? e.message : String(e);
+  return /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(m)
+    ? 'This page was opened before the app was updated, so it can no longer load the renderer. Reload it with Ctrl+Shift+R and try again. Your scene and your kept videos are saved.'
+    : null;
 }

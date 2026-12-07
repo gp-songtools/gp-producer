@@ -213,6 +213,20 @@ export interface Staging {
   layout?: StagingLayout;
   /** What came out of Flow, as the user judged it, newest last. Fed back to Claude when it suggests a set (lib/resultsLog.ts). */
   results?: RenderResult[];
+  /** Each time this scene's grey video was sent to the Gemini API, newest last. Only the facts; the video itself is never kept. */
+  generations?: Generation[];
+}
+
+/** One paid Omni generation: enough to follow it up with an edit and to know what it cost. */
+export interface Generation {
+  interaction: string;
+  at: string;
+  resolution: '360p' | '720p' | '1080p' | '4k';
+  seconds: number;
+  /** Dollars, estimated from the per-second price. */
+  cost: number;
+  /** True for a follow-up edit of an earlier generation. */
+  edit?: boolean;
 }
 
 /** One generation in Flow from this scene's reference video, and how it went. Written by the user; the setup and prompt are copied at the moment it is saved. */

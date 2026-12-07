@@ -53,6 +53,6 @@ export function lessonsFor(scenes: Pick<Scene, 'scene' | 'section' | 'staging'>[
     .sort((a, b) => b.r.at.localeCompare(a.r.at))
     .slice(0, MAX_LESSONS);
   return all
-    .map(({ s, r }) => `- Scene ${s.scene}${s.scene === currentScene ? ' (this scene, earlier try)' : ''} (${s.section}), ${r.verdict.toUpperCase()}${r.renderer ? `, ${r.renderer} render` : ''}. Setup: ${r.setup}. Result: ${clip(r.note.replace(/\s+/g, ' '), 400) || '(no note)'}`)
+    .map(({ s, r }) => `- Scene ${s.scene}${s.scene === currentScene ? ' (this scene, earlier try)' : ''} (${s.section}), ${r.verdict.toUpperCase()}${r.renderer ? `, ${r.renderer} render` : ''}. Setup: ${r.setup}. Result: ${clip(r.note.replace(/\s+/g, ' '), 240) || '(no note)'}`)
     .join('\n');
 }

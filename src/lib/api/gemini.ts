@@ -76,7 +76,7 @@ function friendlyGeminiError(status: number, apiStatus: string, message: string,
   }
 }
 
-async function errorFromResponse(res: Response, model?: string): Promise<ApiError> {
+export async function errorFromResponse(res: Response, model?: string): Promise<ApiError> {
   let apiStatus = '';
   let message = res.statusText;
   try {

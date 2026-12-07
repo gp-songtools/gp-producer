@@ -54,6 +54,10 @@ const stagingSchema = z.object({
     .array(z.object({ id: z.string(), at: z.string(), verdict: z.enum(['worked', 'partly', 'failed']), note: z.string(), renderer: z.enum(['cycles', 'workbench']).optional(), setup: z.string(), prompt: z.string() }))
     .max(40)
     .optional(),
+  generations: z
+    .array(z.object({ interaction: z.string(), at: z.string(), resolution: z.enum(['360p', '720p', '1080p', '4k']), seconds: z.number(), cost: z.number(), edit: z.boolean().optional() }))
+    .max(30)
+    .optional(),
 });
 
 const storedSceneSchema = sceneSchema.extend({

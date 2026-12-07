@@ -13,6 +13,7 @@ import { FIGURE_COLOR_NAMES } from '../../lib/figureColors';
 import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
 import PromptPanel from './PromptPanel';
+import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
 
@@ -292,6 +293,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           <p className="text-xs text-neutral-400">
             This prompt replaces the text prompt for this scene. Flow generates from the reference video, so the app no longer sends the text prompt on its own for this scene (that would pay for the scene twice).
           </p>
+
+          <OmniPanel scene={scene} draft={draft} prompt={prompt} footer={footer} style={style} naming={naming} onChange={change} />
 
           <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />
           <ResultLog scene={scene} draft={draft} footer={footer} style={style} naming={naming} onChange={change} />

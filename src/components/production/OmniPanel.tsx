@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../../lib/api/errors';
 import { generateOmni, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, omniCost, type OmniResolution } from '../../lib/api/omni';
+import { autoPick, pickOptions } from '../../lib/blueprintImages';
+import { latestImages } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
 import { lastFrame, trimFrom, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, type ImageNaming } from '../../lib/referencePrompt';
@@ -9,6 +11,7 @@ import { omniKey, useOmniStore } from '../../store/omniStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Generation, RenderResult, Scene, Staging } from '../../types/blueprint';
+import type { ImageOwner, ImageRecord } from '../../types/project';
 
 const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
@@ -26,6 +29,15 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const files = useOmniStore((s) => s.images);
   const out = useOmniStore((s) => s.outputs.get(omniKey(projectId, scene.scene)));
   const store = useOmniStore.getState;
+  const anchors = useProjectStore((s) => s.anchors);
+  const [library, setLibrary] = useState<Map<ImageOwner, ImageRecord>>(new Map());
+  useEffect(() => {
+    let live = true;
+    if (projectId) void latestImages(projectId).then((m) => live && setLibrary(m)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, anchors]);
   const refs = imageRefs(draft);
   const [resolution, setResolution] = useState<OmniResolution>('360p');
   const [busy, setBusy] = useState(false);
@@ -64,6 +76,30 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const lengthOk = Number.isInteger(seconds) && seconds >= OMNI_MIN_SEC && seconds <= OMNI_MAX_SEC;
   const images = refs.map((r) => files.get(omniKey(projectId, scene.scene, r.name)));
   const missing = [!geminiKey && 'a Gemini API key (Settings)', !grey && 'the grey video', ...refs.filter((_, i) => !images[i]).map((r) => `the image for ${r.name}`)].filter(Boolean) as string[];
+
+  const fileFrom = (rec: ImageRecord, name: string) => new File([rec.blob], `${name}.${rec.mime.includes('jpeg') ? 'jpg' : rec.mime.includes('webp') ? 'webp' : 'png'}`, { type: rec.mime });
+  const optionsFor = (r: (typeof refs)[number]) => pickOptions(r.kind, anchors, scene.scene, library);
+  // Fill every empty slot from the project's own images: the choice saved for it, else the anchor with the same name.
+  const refKey = refs.map((r) => `${r.kind}:${r.name}`).join('|');
+  useEffect(() => {
+    for (const r of refs) {
+      if (store().images.get(omniKey(projectId, scene.scene, r.name))) continue;
+      const opts = pickOptions(r.kind, anchors, scene.scene, library);
+      const saved = draft.imagePicks?.[r.name];
+      const hit = opts.find((o) => o.owner === saved) ?? (saved ? undefined : autoPick(r.name, opts));
+      const rec = hit && library.get(hit.owner);
+      if (rec) store().setImage(projectId, scene.scene, r.name, fileFrom(rec, r.name));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refKey, library, anchors, projectId, scene.scene]);
+  const choose = (name: string, owner: string) => {
+    const picks = { ...(draft.imagePicks ?? {}) };
+    if (owner) picks[name] = owner;
+    else delete picks[name];
+    const rec = owner ? library.get(owner as ImageOwner) : undefined;
+    store().setImage(projectId, scene.scene, name, rec ? fileFrom(rec, name) : null);
+    onChange({ ...draft, imagePicks: Object.keys(picks).length ? picks : undefined }, true);
+  };
 
   const run = async (opts: { resolution: OmniResolution; edit?: string }) => {
     if (busy) return;
@@ -123,12 +159,26 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         {refs.length > 0 && (
           <fieldset className="space-y-1">
             <legend className="text-neutral-300">Images, in the order the prompt names them{naming === 'chips' ? ' (the prompt is set to use @Name chips, which do nothing here: switch to attach order above)' : ''}</legend>
-            {refs.map((r, i) => (
-              <label key={r.name} className="block">
-                {i + 1}. {r.name} ({r.label})
-                <input type="file" accept="image/*" aria-label={`Image for ${r.name}`} onChange={(e) => store().setImage(projectId, scene.scene, r.name, e.target.files?.[0] ?? null)} className={`${field} mt-1`} />
-              </label>
-            ))}
+            {refs.map((r, i) => {
+              const opts = optionsFor(r);
+              const picked = draft.imagePicks?.[r.name] ?? '';
+              const have = images[i];
+              return (
+                <div key={r.name} className="space-y-1">
+                  <span className="block">{i + 1}. {r.name} ({r.label})</span>
+                  {opts.length > 0 && (
+                    <select aria-label={`Project image for ${r.name}`} value={opts.some((o) => o.owner === picked) ? picked : ''} onChange={(e) => choose(r.name, e.target.value)} className={field}>
+                      <option value="">Choose a file below, or use one from this project…</option>
+                      {opts.map((o) => (
+                        <option key={o.owner} value={o.owner}>{o.label}</option>
+                      ))}
+                    </select>
+                  )}
+                  <input type="file" accept="image/*" aria-label={`Image for ${r.name}`} onChange={(e) => { store().setImage(projectId, scene.scene, r.name, e.target.files?.[0] ?? null); if (picked) { const picks = { ...(draft.imagePicks ?? {}) }; delete picks[r.name]; onChange({ ...draft, imagePicks: Object.keys(picks).length ? picks : undefined }, true); } }} className={field} />
+                  <span className="block text-neutral-500">{have ? `Using: ${have.name}` : 'No image yet.'}</span>
+                </div>
+              );
+            })}
           </fieldset>
         )}
 

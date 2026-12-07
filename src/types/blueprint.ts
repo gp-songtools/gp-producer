@@ -215,6 +215,8 @@ export interface Staging {
   results?: RenderResult[];
   /** Each time this scene's grey video was sent to the Gemini API, newest last. Only the facts; the video itself is never kept. */
   generations?: Generation[];
+  /** Which of the project's own images fills each slot of the Gemini panel, by slot name (e.g. "Dev" -> "anchor:character"). */
+  imagePicks?: Record<string, string>;
 }
 
 /** One paid Omni generation: enough to follow it up with an edit and to know what it cost. */

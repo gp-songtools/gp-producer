@@ -14,7 +14,7 @@ import { useImageStore } from '../../store/imageStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Generation, Scene } from '../../types/blueprint';
-import { anchorOwner, sceneOwner, type StoredAnchor } from '../../types/project';
+import { anchorOwner, sceneOwner, sheetOwner, type StoredAnchor } from '../../types/project';
 
 const small = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -34,7 +34,8 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
     () =>
       anchors
         .filter((a) => a.category === 'character' && scene.anchor_ids.includes(a.id))
-        .map((a) => ({ id: a.id, name: flowName(a.name), image: imagesForOwner(images, anchorOwner(a.id))[0] }))
+        // The character sheet first when there is one: plain background, so nothing of another place comes with the face.
+        .map((a) => ({ id: a.id, name: flowName(a.name), sheet: !!imagesForOwner(images, sheetOwner(a.id))[0], image: imagesForOwner(images, sheetOwner(a.id))[0] ?? imagesForOwner(images, anchorOwner(a.id))[0] }))
         .filter((p) => p.image),
     [anchors, images, scene.anchor_ids],
   );
@@ -121,7 +122,7 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
             {people.map((p) => (
               <label key={p.id} className="flex items-center gap-2">
                 <input type="checkbox" checked={!skip.has(p.id)} onChange={(e) => setSkip((cur) => { const n = new Set(cur); if (e.target.checked) n.delete(p.id); else n.add(p.id); return n; })} />
-                Send {p.name}&rsquo;s image, so the clip keeps that look
+                Send {p.name}&rsquo;s {p.sheet ? 'character sheet' : 'image'}, so the clip keeps that look{p.sheet ? '' : ' (if the place changes to the background of this image, untick it or make a character sheet on the Blueprint tab)'}
               </label>
             ))}
           </div>

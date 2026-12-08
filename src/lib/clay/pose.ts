@@ -130,3 +130,25 @@ export function cameraAt(shot: RenderShot, frames: number, fr: number): { pos: V
   const a = ((-45 + shot.orbit_deg * u) * Math.PI) / 180;
   return { pos: [shot.radius * Math.cos(a), shot.radius * Math.sin(a), shot.height], target: [0, 0, 1] };
 }
+
+/** The frame (1 to the last) that shows second t of the shot. */
+export const frameAt = (shot: RenderShot, t: number, fps = 24): number => {
+  const frames = Math.max(1, Math.round(shot.seconds * fps));
+  return Math.min(frames, Math.max(1, Math.round(t * fps) + 1));
+};
+
+/**
+ * Where the camera is, what it looks at and where each figure stands at second t of the shot: the same sums as the clay render, so a map
+ * marker sits exactly where the rendered frame was taken. Figures are given as x, y and the way the body faces (radians, 0 is +x).
+ */
+export function shotAt(shot: RenderShot, t: number, fps = 24): { pos: Vec3; target: Vec3; figures: { x: number; y: number; yaw: number }[] } {
+  const frames = Math.max(1, Math.round(shot.seconds * fps));
+  const fr = frameAt(shot, t, fps);
+  const cam = cameraAt(shot, frames, fr);
+  const last = (frames - 1) / fps;
+  const figures = shot.figures.map((f) => {
+    const p = figureMotion(f, last)((fr - 1) / fps);
+    return { x: p.x, y: p.y, yaw: p.yaw };
+  });
+  return { ...cam, figures };
+}

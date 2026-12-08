@@ -19,7 +19,7 @@ import CameraFields from './CameraFields';
 import ClayPanel from './ClayPanel';
 import FigureFields from './FigureFields';
 import SetNumbers from './SetNumbers';
-import TopDownMap from './TopDownMap';
+import SetView from './SetView';
 import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
@@ -149,7 +149,12 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           {lay ? (
             <>
               {lay.camera ? (
-                <CameraFields camera={lay.camera} onChange={(camera) => change({ ...draft, layout: { ...lay, camera } }, true)} />
+                <CameraFields
+                  camera={lay.camera}
+                  onChange={(camera) => change({ ...draft, layout: { ...lay, camera } }, true)}
+                  lens={lay.lens}
+                  onLens={(mm) => change({ ...draft, layout: (({ lens: _l, ...rest }) => (mm === undefined ? rest : { ...rest, lens: mm }))(lay) }, true)}
+                />
               ) : (
                 <p className="text-xs text-neutral-400">
                   This set has no camera path, so the clay uses a high camera 16 m from the middle.{' '}
@@ -159,10 +164,10 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
                   (a locked camera 5 m back at eye level, to edit below).
                 </p>
               )}
-              <p className="text-xs text-neutral-500">Lens {lay.lens ?? 35} mm.</p>
-              <details className="rounded border border-neutral-800 p-2">
-                <summary className="cursor-pointer text-xs text-neutral-300">See the set from above (a map of these numbers)</summary>
-                <div className="mt-2"><TopDownMap layout={lay} /></div>
+              {!lay.camera && <p className="text-xs text-neutral-500">Lens {lay.lens ?? 35} mm.</p>}
+              <details open className="rounded border border-neutral-800 p-2">
+                <summary className="cursor-pointer text-xs text-neutral-300">See the set: a map from above, or the clay render, second by second</summary>
+                <div className="mt-2"><SetView layout={lay} shot={effective} sceneNo={scene.scene} /></div>
               </details>
               <details className="rounded border border-neutral-800 p-2">
                 <summary className="cursor-pointer text-xs text-neutral-300">Position and size of the objects, and move several together</summary>

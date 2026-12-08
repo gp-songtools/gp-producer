@@ -42,6 +42,7 @@ describe('anchorDownloadName', () => {
 describe('isDeckKey', () => {
   const k = (key: string, tagName = 'BODY', mods = {}) => ({ key, target: { tagName } as unknown as EventTarget, ctrlKey: false, metaKey: false, altKey: false, ...mods });
   it('accepts arrows on the page', () => expect(isDeckKey(k('ArrowRight'))).toBe(true));
+  it('leaves an arrow already used (stepping through a shot on the map) alone', () => expect(isDeckKey({ ...k('ArrowRight'), defaultPrevented: true })).toBe(false));
   it('ignores other keys, fields and modified arrows', () => {
     expect(isDeckKey(k('a'))).toBe(false);
     expect(isDeckKey(k('ArrowLeft', 'TEXTAREA'))).toBe(false);

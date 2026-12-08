@@ -98,6 +98,39 @@ test('a clay model of the environment, used by every scene that calls for it, an
   await page.goto(`${base}/production/1`);
   await expect(page.getByText(/Object 2: the TV \(cube at 2\.5, -0\.5, 0\.5\)/)).toBeVisible();
 
+  // The camera's lens and where it looks at the end, next to the other camera numbers; kept after a reload.
+  await page.getByLabel('Camera lens in mm').fill('20');
+  await page.getByLabel('Camera lens in mm').blur();
+  await expect(page.getByLabel('Camera looking at (end) x')).toHaveAttribute('placeholder', '0');
+  for (const [axis, v] of [['x', '0.2'], ['y', '2.5'], ['z', '1']]) await page.getByLabel(`Camera looking at (end) ${axis}`).fill(v);
+  await page.getByLabel('Camera looking at (end) z').blur();
+  // At the last second the camera looks at the new end point.
+  for (let i = 0; i < 12; i++) await page.getByRole('button', { name: 'One second forward' }).click();
+  await expect(page.locator('[data-time]')).toHaveText('12 s of 12 s');
+  await expect(page.getByText('looking at (0.20, 2.50, 1.00)')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Camera lens in mm')).toHaveValue('20');
+  await expect(page.getByLabel('Camera looking at (end) y')).toHaveValue('2.5');
+
+  // Step through the shot a second at a time, on the map and on the clay render.
+  const time = page.locator('[data-time]');
+  await expect(time).toHaveText('0 s of 12 s');
+  await page.getByRole('button', { name: 'One second forward' }).click();
+  await expect(time).toHaveText('1 s of 12 s');
+  const setMap = page.getByRole('img', { name: /^Top-down map of the set/ });
+  await expect(setMap.locator('[data-now]')).toHaveCount(1);
+  await setMap.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(time).toHaveText('2 s of 12 s');
+  await page.getByRole('button', { name: 'Render', exact: true }).click();
+  const frame = page.getByRole('img', { name: 'Scene 1 clay frame at 2 s' });
+  await expect(frame).toHaveAttribute('data-frame', '49');
+  await frame.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('img', { name: 'Scene 1 clay frame at 1 s' })).toHaveAttribute('data-frame', '25');
+  await page.getByRole('button', { name: 'One second back' }).click();
+  await expect(page.getByRole('button', { name: 'One second back' })).toBeDisabled();
+
   // Removing the model: the scenes keep the furniture as their own.
   await page.goto(`${base}/blueprint`);
   await page.getByRole('region', { name: 'Environment clay model' }).getByRole('button', { name: 'Remove the clay model' }).click();

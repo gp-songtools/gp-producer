@@ -4,6 +4,8 @@ import { topDownOf } from '../../lib/topDown';
 import type { StagingLayout } from '../../types/blueprint';
 
 const W = 560;
+/** A figure's footprint on the map, metres (as lib/topDown.ts draws it). */
+const FIG_R = 0.3;
 const mapBtn = 'rounded border border-neutral-700 px-2 py-0.5 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 
 /**
@@ -11,8 +13,21 @@ const mapBtn = 'rounded border border-neutral-700 px-2 py-0.5 text-xs hover:bg-n
  * every object's footprint, and the figures. The camera is at the bottom looking up the page: x is across, y is away from the camera.
  * The squares of the grid are one metre. Redrawn live as the numbers change, so a change can be seen before the clay is rendered.
  */
-/** `labels`: write each object's name on it (for a clay model, where there is no camera and the names are the point). */
-export default function TopDownMap({ layout, labels = false }: { layout: StagingLayout; labels?: boolean }) {
+/** The camera and figures at one moment of the shot, to mark on the map. */
+export interface MapMoment {
+  pos: readonly number[];
+  target: readonly number[];
+  figures: { x: number; y: number; yaw: number }[];
+  /** For the label, e.g. "3 s". */
+  label: string;
+}
+
+/**
+ * `labels`: write each object's name on it (for a clay model, where there is no camera and the names are the point).
+ * `now`: mark where the camera and figures are at one moment. `onStep`: the left and right arrow keys step that moment back and forward
+ * (up and down still move the map).
+ */
+export default function TopDownMap({ layout, labels = false, now, onStep }: { layout: StagingLayout; labels?: boolean; now?: MapMoment; onStep?: (by: number) => void }) {
   const t = topDownOf(layout);
   const { minX, maxX, minY, maxY } = t.bounds;
   const m = Math.min(70, W / (maxX - minX));
@@ -51,6 +66,11 @@ export default function TopDownMap({ layout, labels = false }: { layout: Staging
   }, []);
   const zoomBy = (f: number) => setView((v) => zoomAt(v, f, 0.5, 0.5, Wv, H));
   const onKey = (e: React.KeyboardEvent) => {
+    if (onStep && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      onStep(e.key === 'ArrowLeft' ? -1 : 1);
+      return;
+    }
     const moves: Record<string, [number, number]> = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.15], ArrowDown: [0, 0.15] };
     if (moves[e.key]) {
       e.preventDefault();
@@ -136,9 +156,22 @@ export default function TopDownMap({ layout, labels = false }: { layout: Staging
             <path d={`M${X(t.camera.target[0]) - 5 * k},${Y(t.camera.target[1])} h${10 * k} M${X(t.camera.target[0])},${Y(t.camera.target[1]) - 5 * k} v${10 * k}`} stroke="#38bdf8" strokeWidth={1.5} />
           </>
         )}
+        {now && t.camera && (
+          <g data-now>
+            <polygon points={pts(cone([now.pos[0], now.pos[1]], [now.target[0], now.target[1]], t.camera.halfFov))} fill="#f472b6" fillOpacity={0.12} stroke="#f472b6" strokeOpacity={0.8} />
+            {now.figures.map((f, i) => (
+              <g key={i}>
+                <circle cx={X(f.x)} cy={Y(f.y)} r={FIG_R * m} fill="none" stroke="#f472b6" strokeWidth={2} />
+                <line x1={X(f.x)} y1={Y(f.y)} x2={X(f.x + Math.cos(f.yaw) * 0.6)} y2={Y(f.y + Math.sin(f.yaw) * 0.6)} stroke="#f472b6" strokeWidth={2} />
+              </g>
+            ))}
+            <circle cx={X(now.pos[0])} cy={Y(now.pos[1])} r={6 * k} fill="#f472b6" stroke="#0a0a0a" strokeWidth={1.5} />
+            <text x={X(now.pos[0]) + 8 * k} y={Y(now.pos[1]) + 4 * k} fontSize={11 * k} fill="#f472b6" stroke="#0a0a0a" strokeWidth={2.5} paintOrder="stroke">{now.label}</text>
+          </g>
+        )}
       </svg>
       <figcaption className="text-xs text-neutral-500">
-        {!t.camera ? 'From above, with the main view looking up the page. Each square is 1 metre; x runs across, y runs away from the main view. Grey: objects, with their names.' : <>From above, the camera at the bottom looking up the page. Each square is 1 metre; x runs across, y runs away from the camera. Blue: the camera path (open dot = start, solid dot = end, + = what it looks at; a curve is an arc around it) and what it sees at the start (dashed) and the end at a {t.camera ? t.camera.lens : 35} mm lens. Grey: objects. Yellow: figures (number), with a line for the way a standing one faces. Hover a shape for its name.</>}
+        {!t.camera ? 'From above, with the main view looking up the page. Each square is 1 metre; x runs across, y runs away from the main view. Grey: objects, with their names.' : <>From above, the camera at the bottom looking up the page. Each square is 1 metre; x runs across, y runs away from the camera. Blue: the camera path (open dot = start, solid dot = end, + = what it looks at; a curve is an arc around it) and what it sees at the start (dashed) and the end at a {t.camera ? t.camera.lens : 35} mm lens. Grey: objects. Yellow: figures (number), with a line for the way a standing one faces. Hover a shape for its name.{now ? ' Pink: the camera, what it sees and the figures at the second shown.' : ''}</>}
       </figcaption>
     </figure>
   );

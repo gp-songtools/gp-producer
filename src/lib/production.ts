@@ -40,9 +40,9 @@ export function anchorDownloadName(anchorName: string, img: Pick<ImageRecord, 'm
   return `${slugSection(anchorName)}_ref.${extForMime(img.mime)}`;
 }
 
-/** True when the key event should drive the deck (not typing in a field, no modifier held). */
-export function isDeckKey(e: { key: string; target: EventTarget | null; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): boolean {
-  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+/** True when the key event should drive the deck (not typing in a field, no modifier held, not already used by a map or picture that steps through a shot). */
+export function isDeckKey(e: { key: string; target: EventTarget | null; ctrlKey: boolean; metaKey: boolean; altKey: boolean; defaultPrevented?: boolean }): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return false;
   const el = e.target as { tagName?: string; isContentEditable?: boolean } | null;
   const tag = el?.tagName?.toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return false;

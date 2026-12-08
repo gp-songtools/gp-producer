@@ -6,6 +6,7 @@ import { latestImages } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
 import { lastFrame, trimExact, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, withContinuity, type ImageNaming } from '../../lib/referencePrompt';
+import { refusalHelp, riskyWords, saferWords } from '../../lib/filterWords';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
 import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
 import { omniKey, useOmniStore } from '../../store/omniStore';
@@ -53,6 +54,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const [note, setNote] = useState('');
   const [edited, setEdited] = useState<string | null>(null);
   const sent = edited ?? prompt;
+  const risky = riskyWords(sent);
   const [rated, setRated] = useState<RenderResult['verdict'] | null>(null);
   const ctrl = useRef<AbortController | null>(null);
   const playUrl = useRef('');
@@ -226,6 +228,15 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
             <input type="file" accept="image/*" aria-label={`Last frame of scene ${prev.scene}`} onChange={(e) => { const f = e.target.files?.[0] ?? null; store().setFrame(projectId, prev.scene, f); if (f) setUseFrame(true); }} className={field} />
           </div>
         )}
+        {risky.length > 0 && (
+          <div role="status" className="space-y-1 rounded border border-amber-800/60 bg-amber-950/20 p-2 text-amber-200">
+            <p>
+              The prompt has news, politics or government words ({risky.join(', ')}). Google refused scene 4 for wording like this, even with an invented character, and accepted it with show-business words (test 34).
+            </p>
+            <button type="button" onClick={() => setEdited(saferWords(sent))} className={small}>Swap them for show-business words</button>
+            <span className="ml-2 text-amber-200/70">The swap goes into "Edit the prompt before sending" below, where you can check it.</span>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1">
             Quality
@@ -257,7 +268,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         {missing.length > 0 && <p className="text-neutral-500">Still needed: {missing.join('; ')}.</p>}
         {busy && <p role="status">Generating. A 360p clip takes about half a minute; higher quality takes longer. Stopping the wait does not cancel it at Google, so it can still be charged.</p>}
         {lead > 0 && out && <p role="status" className="text-amber-300">The answer came back as your grey clip ({lead} s) followed by the new one. {trimming ? 'Cutting the new part out…' : 'The cut did not work here: the player starts at the new part, and Download only the new part tries again.'}</p>}
-        {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}</p>}
+        {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}{refusalHelp(error) && <span className="mt-1 block text-red-100/80">{refusalHelp(error)}</span>}</p>}
 
         {out && (
           <div className="space-y-2">

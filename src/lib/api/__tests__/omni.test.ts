@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../errors';
-import { generateOmni, omniCost, type OmniRequest } from '../omni';
+import { fetchOmniResult, generateOmni, omniCost, type OmniRequest } from '../omni';
 import { noSleep } from './fixtures';
 
 const json = (body: unknown, init: ResponseInit = { status: 200 }) => new Response(JSON.stringify(body), { ...init, headers: { 'content-type': 'application/json' } });
@@ -87,5 +87,24 @@ describe('generateOmni', () => {
     await expect(generateOmni(base(f, { video: undefined }))).rejects.toThrow('Choose the grey video');
     await expect(generateOmni(base(f, { video: new Blob([new Uint8Array(12 * 1024 * 1024)]) }))).rejects.toThrow('more than a single request');
     expect(f.calls).toHaveLength(0);
+  });
+});
+
+describe('fetchOmniResult (getting a lost video back by its saved id)', () => {
+  it('reads the interaction with a GET and returns the inline video', async () => {
+    const { impl, calls } = mockFetch([inlineVideo('v1_old')]);
+    const blob = await fetchOmniResult('KEY', 'v1_old', impl);
+    expect(await blob.text()).toBe('MP4DATA');
+    expect(calls[0].url).toMatch(/\/interactions\/v1_old$/);
+    expect(calls[0].init.method).toBeUndefined();
+  });
+  it('downloads a result by address', async () => {
+    const { impl, calls } = mockFetch([uriVideo('v1_u'), new Response('BYTES')]);
+    expect(await (await fetchOmniResult('KEY', 'v1_u', impl)).text()).toBe('BYTES');
+    expect(calls[1].url).toContain('/files/zzz:download');
+  });
+  it('says so when Google no longer has it', async () => {
+    const { impl } = mockFetch([json({ error: { code: 404, message: 'not found', status: 'NOT_FOUND' } }, { status: 404 })]);
+    await expect(fetchOmniResult('KEY', 'v1_gone', impl)).rejects.toBeInstanceOf(ApiError);
   });
 });

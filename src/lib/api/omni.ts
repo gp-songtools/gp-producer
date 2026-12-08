@@ -161,3 +161,29 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
     o.signal?.removeEventListener('abort', onAbort);
   }
 }
+
+/**
+ * Fetches a result Google still keeps, by the interaction id the app saved on the scene. A read, so it costs nothing. Throws ApiError when
+ * Google no longer has it (it keeps interactions for a limited time) or the answer has no video.
+ */
+export async function fetchOmniResult(apiKey: string, interactionId: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
+  const headers = { 'x-goog-api-key': apiKey };
+  let res: Response;
+  try {
+    res = await fetchImpl(`${GEMINI_BASE}/interactions/${encodeURIComponent(interactionId)}`, { headers });
+  } catch {
+    throw new ApiError(GEMINI_NETWORK_MESSAGE, null, 'network');
+  }
+  if (!res.ok) throw await errorFromResponse(res, OMNI_MODEL);
+  const video = findVideo(await res.json());
+  if (!video) throw new ApiError('Google still has this generation but no video in it.', res.status, 'no_video');
+  if (video.data) return base64ToBlob(video.data, video.mime_type || 'video/mp4');
+  let dl: Response;
+  try {
+    dl = await fetchImpl(video.uri!, { headers });
+  } catch {
+    throw new ApiError(GEMINI_NETWORK_MESSAGE, null, 'network');
+  }
+  if (!dl.ok) throw await errorFromResponse(dl);
+  return dl.blob();
+}

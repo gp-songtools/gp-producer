@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../../lib/api/errors';
-import { generateOmni, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, omniCost, type OmniResolution } from '../../lib/api/omni';
+import { fetchOmniResult, generateOmni, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, omniCost, type OmniResolution } from '../../lib/api/omni';
 import { autoPick, pickOptions } from '../../lib/blueprintImages';
 import { latestImages } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
 import { lastFrame, trimExact, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, withContinuity, type ImageNaming } from '../../lib/referencePrompt';
 import { refusalHelp, riskyWords, saferWords } from '../../lib/filterWords';
+import { deleteResult, listResults, putResult, type ResultRecord } from '../../lib/db';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
 import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
 import { omniKey, useOmniStore } from '../../store/omniStore';
@@ -33,6 +34,43 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const files = useOmniStore((s) => s.images);
   const out = useOmniStore((s) => s.outputs.get(omniKey(projectId, scene.scene)));
   const store = useOmniStore.getState;
+  // Every video made here is kept in this browser (before, a refresh lost them all). The newest comes back after a reload.
+  const [kept, setKept] = useState<ResultRecord[]>([]);
+  const reloadKept = async (showNewest = false) => {
+    try {
+      const list = await listResults(projectId, scene.scene);
+      setKept(list);
+      if (showNewest && list[0] && !store().outputs.get(omniKey(projectId, scene.scene))) store().setOutput(projectId, scene.scene, { video: list[0].blob, interactionId: list[0].id, generation: list[0].generation });
+    } catch {
+      // Storage unavailable (a private window): results then only live in this tab.
+    }
+  };
+  useEffect(() => {
+    if (projectId) void reloadKept(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, scene.scene]);
+  // Generations made before videos were kept: their ids are saved on the scene, and Google may still have them.
+  const lost = (draft.generations ?? []).filter((g) => !kept.some((r) => r.id === g.interaction));
+  const [recovering, setRecovering] = useState('');
+  const recover = async () => {
+    if (!geminiKey) return;
+    let got = 0;
+    const gone: string[] = [];
+    for (const [i, g] of lost.entries()) {
+      setRecovering(`Asking Google for ${i + 1} of ${lost.length}…`);
+      try {
+        const blob = await fetchOmniResult(geminiKey, g.interaction);
+        await putResult({ id: g.interaction, projectId, scene: scene.scene, blob, generation: g, createdAt: Date.parse(g.at) || Date.now() });
+        got++;
+      } catch (e) {
+        gone.push(`${new Date(g.at).toLocaleString()}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    await reloadKept(true);
+    setRecovering(`${got} of ${lost.length} brought back.${gone.length ? ` Google no longer has the rest (${gone.join('; ')}).` : ''}`);
+  };
+  const keep = (video: Blob, interactionId: string, generation: Generation) =>
+    void putResult({ id: interactionId, projectId, scene: scene.scene, blob: video, generation, createdAt: Date.parse(generation.at) || Date.now() }).then(() => reloadKept()).catch(() => undefined);
   const anchors = useProjectStore((s) => s.anchors);
   const allScenes = useProjectStore((s) => s.scenes);
   const prev = [...allScenes].filter((x) => x.scene < scene.scene).sort((a, b) => b.scene - a.scene)[0];
@@ -78,6 +116,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         try {
           const cut = await trimExact(out.video, b);
           if (live) store().setOutput(projectId, scene.scene, { ...out, video: cut });
+          keep(cut, out.interactionId, out.generation);
         } catch {
           // The buttons below still offer the cut by hand.
         } finally {
@@ -145,6 +184,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
       });
       const g: Generation = { interaction: r.interactionId, at: new Date().toISOString(), resolution: opts.resolution, seconds, cost: omniCost(opts.resolution, seconds), ...(followUp ? { edit: true } : {}) };
       store().setOutput(projectId, scene.scene, { video: r.video, interactionId: r.interactionId, generation: g });
+      keep(r.video, r.interactionId, g);
       // Keep this result's last frame for the next scene's continuity image (best effort).
       void lastFrame(r.video).then((f) => store().setFrame(projectId, scene.scene, f)).catch(() => undefined);
       onChange({ ...draft, generations: [...(draft.generations ?? []), g].slice(-30) }, true);
@@ -270,6 +310,15 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         {lead > 0 && out && <p role="status" className="text-amber-300">The answer came back as your grey clip ({lead} s) followed by the new one. {trimming ? 'Cutting the new part out…' : 'The cut did not work here: the player starts at the new part, and Download only the new part tries again.'}</p>}
         {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}{refusalHelp(error) && <span className="mt-1 block text-red-100/80">{refusalHelp(error)}</span>}</p>}
 
+        {lost.length > 0 && (
+          <div className="space-y-1 rounded border border-sky-800/60 bg-sky-950/20 p-2 text-sky-100">
+            <p>
+              {lost.length} video{lost.length === 1 ? ' was' : 's were'} made here before the app kept them, so a refresh lost {lost.length === 1 ? 'it' : 'them'}. Google may still have {lost.length === 1 ? 'it' : 'them'}: asking is free and generates nothing.
+            </p>
+            <button type="button" disabled={!!recovering && recovering.startsWith('Asking') || !geminiKey} onClick={() => void recover()} className={small}>Get {lost.length === 1 ? 'it' : 'them'} back from Google</button>
+            {recovering && <p role="status">{recovering}</p>}
+          </div>
+        )}
         {out && (
           <div className="space-y-2">
             <video src={lead ? `${src}#t=${lead}` : src} controls className="w-full rounded border border-neutral-800" aria-label="Generated video" />
@@ -287,6 +336,24 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
                 </button>
               )}
             </div>
+            {kept.length > 0 && (
+              <details className="rounded border border-neutral-800 p-2">
+                <summary className="cursor-pointer text-neutral-300">Videos kept for this scene ({kept.length})</summary>
+                <p className="mt-1 text-neutral-500">Every video made here is kept in this browser, so a refresh does not lose it. They are not in the project backup file: download the ones you want to keep for good.</p>
+                <ul className="mt-1 space-y-1">
+                  {kept.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center gap-2">
+                      <span className={r.id === out.interactionId ? 'text-neutral-100' : ''}>
+                        {new Date(r.generation.at).toLocaleString()}, {r.generation.resolution}{r.generation.edit ? ', an edit' : ''}{r.id === out.interactionId ? ' (shown above)' : ''}
+                      </span>
+                      {r.id !== out.interactionId && <button type="button" onClick={() => store().setOutput(projectId, scene.scene, { video: r.blob, interactionId: r.id, generation: r.generation })} className={small}>Show</button>}
+                      <button type="button" onClick={() => downloadBlob(r.blob, `shot${scene.scene}_omni_${r.generation.resolution}_${r.generation.at.slice(0, 16).replace(/[-:T]/g, '')}.mp4`, projectId)} className={small}>Download</button>
+                      <button type="button" onClick={() => { if (window.confirm('Delete this kept video from this browser? Download it first if you want it.')) void deleteResult(r.id).then(() => reloadKept()); }} className={small}>Delete</button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             <label className="block">
               Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution, seconds))}; the camera may move a little)
               <input type="text" aria-label="Change something in the video" value={edit} onChange={(e) => setEdit(e.target.value)} placeholder="Make the lamp light a little warmer." className={`${field} mt-1`} />

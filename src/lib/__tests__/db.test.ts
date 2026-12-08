@@ -232,3 +232,15 @@ describe('older image versions (for freeing space)', () => {
     expect((await db.olderImageVersions()).count).toBe(0);
   });
 });
+
+describe('kept Gemini results', () => {
+  it('keeps every result of a scene, newest first, and deletes one', async () => {
+    const g = (at: string) => ({ interaction: at, at, resolution: '360p' as const, seconds: 7, cost: 0.16 });
+    await db.putResult({ id: 'a', projectId: 'p', scene: 3, blob: new Blob(['A']), generation: g('2026-12-07T10:00:00Z'), createdAt: 1 });
+    await db.putResult({ id: 'b', projectId: 'p', scene: 3, blob: new Blob(['B']), generation: g('2026-12-07T11:00:00Z'), createdAt: 2 });
+    await db.putResult({ id: 'c', projectId: 'p', scene: 4, blob: new Blob(['C']), generation: g('2026-12-07T12:00:00Z'), createdAt: 3 });
+    expect((await db.listResults('p', 3)).map((r) => r.id)).toEqual(['b', 'a']);
+    await db.deleteResult('b');
+    expect((await db.listResults('p', 3)).map((r) => r.id)).toEqual(['a']);
+  });
+});

@@ -1,10 +1,10 @@
 import { openDB, type IDBPDatabase, type IDBPTransaction } from 'idb';
-import type { BlueprintAnchor, Scene } from '../types/blueprint';
+import type { BlueprintAnchor, Generation, Scene } from '../types/blueprint';
 import { newProject, type ImageOwner, type ImageRecord, type Project, type RunRecord, type StoredAnchor, type StoredScene } from '../types/project';
 
 // Namespaced so it can't collide with other apps on the same github.io origin.
 const DB_NAME = 'gp-producer';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
@@ -23,6 +23,7 @@ function db(): Promise<IDBPDatabase> {
       d.createObjectStore('meta', { keyPath: 'key' });
       }
       if (oldVersion < 2) d.createObjectStore('clays', { keyPath: ['projectId', 'scene', 'source'] }).createIndex('projectId', 'projectId');
+      if (oldVersion < 3) d.createObjectStore('results', { keyPath: 'id' }).createIndex('projectId', 'projectId');
     },
   });
   return dbPromise;
@@ -34,7 +35,7 @@ export async function _resetDbForTests(): Promise<void> {
   dbPromise = null;
 }
 
-const PER_PROJECT_STORES = ['anchors', 'scenes', 'images', 'runs', 'clays'] as const;
+const PER_PROJECT_STORES = ['anchors', 'scenes', 'images', 'runs', 'clays', 'results'] as const;
 
 /** A grey (clay) video kept for a scene so a reload does not lose it. One per scene and way of making it. */
 export type ClaySource = 'browser' | 'github' | 'file';
@@ -58,6 +59,30 @@ export async function listClays(projectId: string, scene: number): Promise<ClayR
 
 export async function deleteClay(projectId: string, scene: number, source: ClaySource): Promise<void> {
   await (await db()).delete('clays', [projectId, scene, source]);
+}
+
+/** A video made with the Gemini API, kept so a reload does not lose it (before this, a refresh lost every result). Keyed by Google's interaction id. */
+export interface ResultRecord {
+  id: string;
+  projectId: string;
+  scene: number;
+  blob: Blob;
+  generation: Generation;
+  createdAt: number;
+}
+
+export async function putResult(r: ResultRecord): Promise<void> {
+  await (await db()).put('results', r);
+}
+
+/** A scene's kept results, newest first. */
+export async function listResults(projectId: string, scene: number): Promise<ResultRecord[]> {
+  const all = (await (await db()).getAllFromIndex('results', 'projectId', projectId)) as ResultRecord[];
+  return all.filter((r) => r.scene === scene).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteResult(id: string): Promise<void> {
+  await (await db()).delete('results', id);
 }
 
 const useKey = (projectId: string, scene: number) => `clayUse:${projectId}:${scene}`;

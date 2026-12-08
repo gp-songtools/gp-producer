@@ -24,7 +24,7 @@ import OmniPanel from './OmniPanel';
 import ResultLog from './ResultLog';
 import SuggestSetPanel from './SuggestSetPanel';
 import PlacePanel from './PlacePanel';
-import { toggleShared } from '../../lib/places';
+import { placeForScene, toggleShared } from '../../lib/places';
 
 const field = 'w-full rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
@@ -92,6 +92,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
     if (saveNow) commit();
   };
 
+  const place = useProjectStore((s) => placeForScene(scene.anchor_ids, s.project?.places));
   const missing = stagingMissing(draft);
   const lay = draft.layout;
   const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
@@ -122,6 +123,12 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           </span>
         </span>
       </label>
+      {place && (
+        <p role="note" data-clay-model className="mt-2 rounded border border-accent/40 bg-neutral-950/40 p-2 text-xs text-neutral-300">
+          <strong className="font-semibold text-neutral-100">Clay model: {place.name}</strong> ({place.objects.length} objects). This scene calls for {place.name}, so its grey set and grey video stand in that model.
+          {!draft.enabled && ' Tick the box above to see it here, set the camera and make the grey video.'}
+        </p>
+      )}
 
       {draft.enabled && (
         <div className="mt-3 space-y-4">

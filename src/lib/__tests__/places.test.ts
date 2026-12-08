@@ -57,23 +57,32 @@ describe('shared sets', () => {
     expect(placeForScene(['apt'], undefined)).toBeUndefined();
   });
 
-  it('brings a scene with a set up to date with its environment model, and leaves a scene with no set alone', () => {
+  it('brings a scene with a set up to date with its environment model, and gives a scene with no set the model with a starting camera', () => {
     const st = (l?: StagingLayout): Staging => ({ enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', ...(l ? { layout: l } : {}) });
     const moved = { ...apt, objects: [obj('the couch', 5)] };
     // A scene with its own set, newly in a modelled environment: the model comes first, its own objects stay.
-    expect(syncStaging(st(lay([obj('the bucket', 1)])), moved).layout!.objects.map((o) => `${o.name}@${o.loc[0]}`)).toEqual(['the couch@5', 'the bucket@1']);
-    expect(syncStaging(st(usePlace(lay([]), apt)), moved).layout!.objects.map((o) => o.loc[0])).toEqual([5]);
+    expect(syncStaging(st(lay([obj('the bucket', 1)])), moved)!.layout!.objects.map((o) => `${o.name}@${o.loc[0]}`)).toEqual(['the couch@5', 'the bucket@1']);
+    expect(syncStaging(st(usePlace(lay([]), apt)), moved)!.layout!.objects.map((o) => o.loc[0])).toEqual([5]);
     const same = st(usePlace(lay([]), moved));
     expect(syncStaging(same, moved)).toBe(same);
-    const none = st();
-    expect(syncStaging(none, moved)).toBe(none);
+    const none = { ...st(), characters: [{ who: 'Dev', becomes: 'Dev', motion: 'walks in' }] };
+    const given = syncStaging(none, moved)!;
+    expect(given.layout!.place).toBe('apt');
+    expect(given.layout!.objects.map((o) => o.name)).toEqual(['the couch']);
+    expect(given.layout!.camera!.start).toEqual(given.layout!.camera!.end);
+    expect(given.characters).toEqual(none.characters);
+    const fresh = syncStaging(undefined, moved)!;
+    expect(fresh.enabled).toBe(false);
+    expect(fresh.layout!.place).toBe('apt');
+    expect(syncStaging(undefined, undefined)).toBeUndefined();
+    expect(syncStaging(st(), undefined)).toEqual(st());
     const plain = st(lay([obj('the bucket', 1)]));
     expect(syncStaging(plain, undefined)).toBe(plain);
   });
 
   it('when the model goes away, the scene keeps its furniture as its own', () => {
     const st: Staging = { enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', layout: usePlace(lay([obj('the bucket', 1)]), apt) };
-    const out = syncStaging(st, undefined).layout!;
+    const out = syncStaging(st, undefined)!.layout!;
     expect(out.place).toBeUndefined();
     expect(out.objects.map((o) => [o.name, o.fromPlace])).toEqual([['the couch', undefined], ['the TV', undefined], ['the bucket', undefined]]);
     expect(keepAsOwn(usePlace(lay([]), apt)).objects).toEqual(apt.objects);

@@ -101,6 +101,13 @@ export default function EnvironmentClay({ anchor }: { anchor: StoredAnchor }) {
         <strong className="font-semibold text-neutral-100">Clay model.</strong> The grey 3D model of this place: the furniture stands in the same spot in every scene that calls for {anchor.name}
         {here.length ? ` (scene${here.length === 1 ? '' : 's'} ${here.map((s) => s.scene).join(', ')})` : ''}. Each scene adds only its camera, its figures and props of its own.
       </p>
+      {place && (
+        <p role="note" data-clay-scenes className="text-xs text-neutral-400">
+          {here.length
+            ? `Saved. Used by scene${here.length === 1 ? '' : 's'} ${here.map((s) => s.scene).join(', ')}: on the Production tab, each shows "Clay model: ${anchor.name}" in its Blender section.`
+            : `Saved, but no scene calls for ${anchor.name} yet, so no scene uses it. A scene uses it when ${anchor.name} is one of its anchors.`}
+        </p>
+      )}
 
       {place && layout && (
         <>

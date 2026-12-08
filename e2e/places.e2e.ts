@@ -39,6 +39,7 @@ test('a clay model of the environment, used by every scene that calls for it, an
   const model3d = clay.getByRole('application', { name: /^Environment clay model, in 3D\./ });
   await expect(model3d).toBeVisible();
   await expect(clay).toContainText('3 objects.');
+  await expect(clay.locator('[data-clay-scenes]')).toHaveText('Saved. Used by scenes 1, 2, 3: on the Production tab, each shows "Clay model: Environment" in its Blender section.');
   // Move around inside it: walk in, step forward with the keyboard, and the eye position changes.
   const eye = clay.locator('[data-eye]');
   const before = await eye.textContent();
@@ -88,7 +89,15 @@ test('a clay model of the environment, used by every scene that calls for it, an
   // Scene 2 now stands in the model: no picking; its own oversized couch is gone.
   await page.goto(`${base}/production/2`);
   const model2 = page.getByLabel('Environment clay model').first();
-  await expect(model2).toContainText('Uses the clay model of Environment (2 objects in fixed places), plus 0 objects of its own. Scenes 1, 2 use it.');
+  await expect(model2).toContainText('Uses the clay model of Environment (2 objects in fixed places), plus 0 objects of its own. Scenes 1, 2, 3 use it.');
+  await expect(page.locator('[data-clay-model]')).toContainText('Clay model: Environment (2 objects).');
+
+  // Scene 3 had no set: it gets the model with a still camera, with its Blender box still unticked.
+  await page.goto(`${base}/production/3`);
+  await expect(page.locator('[data-clay-model]')).toContainText('Clay model: Environment (2 objects). This scene calls for Environment, so its grey set and grey video stand in that model. Tick the box above');
+  await page.getByLabel('This scene starts from a Blender reference video').check();
+  await expect(page.getByLabel('Environment clay model').first()).toContainText('Uses the clay model of Environment (2 objects in fixed places)');
+  await page.goto(`${base}/production/2`);
 
   // Moving the TV in scene 2 moves it in scene 1 too.
   await page.getByText('Position and size of the objects, and move several together').click();

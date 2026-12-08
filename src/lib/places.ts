@@ -91,12 +91,12 @@ export const stagingInPlace = (place: Place): Staging => ({ enabled: false, came
 
 /**
  * A staging brought up to date with the clay model of its environment (the same object when nothing changes). A scene in a modelled
- * environment that has no set of its own yet gets the model with a starting camera; one with no staging at all gets a switched-off staging.
+ * environment that has no set of its own yet gets the model with a starting camera; one with no staging at all gets a switched-off staging. Its figures are kept.
  */
 export function syncStaging(st: Staging | undefined, place: Place | undefined): Staging | undefined {
   if (!st) return place ? stagingInPlace(place) : st;
   const lay = st.layout;
-  if (!lay) return place ? { ...st, characters: st.layout ? st.characters : [], layout: startingLayout(place) } : st;
+  if (!lay) return place ? { ...st, layout: startingLayout(place) } : st;
   if (!place) return lay.place ? { ...st, layout: keepAsOwn(lay) } : st;
   const next = usePlace(lay, place);
   return JSON.stringify(next) === JSON.stringify(lay) ? st : { ...st, layout: next };

@@ -10,7 +10,8 @@ import { checklistHidden, useOnboardingStore } from '../../store/onboardingStore
 import { useStorageStore } from '../../store/storageStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import GeminiModels from './GeminiModels';
-import { checkRunpod } from '../../lib/api/runpod';
+import { checkRelay, checkRunpod } from '../../lib/api/runpod';
+import relayScript from '../../lib/runpodRelayWorker.js?raw';
 
 const input = 'w-full rounded border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm outline-none focus:border-accent';
 const label = 'block text-xs font-medium text-neutral-400 mb-1';
@@ -65,6 +66,66 @@ function RunpodCheck({ runpodKey }: { runpodKey: string }) {
       <button type="button" disabled={busy} onClick={() => void check()} className="rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:opacity-40">
         {busy ? 'Checking…' : 'Check RunPod'}
       </button>
+      {result && <p role={result.bad ? 'alert' : 'status'} className={`text-xs ${result.bad ? 'text-red-300' : 'text-emerald-300'}`}>{result.text}</p>}
+    </div>
+  );
+}
+
+/**
+ * The download relay: the user's own Cloudflare Worker that fetches RunPod's finished videos for the app, because RunPod's video
+ * server refuses web pages. The script is copied from here and pasted into Cloudflare.
+ */
+function RunpodRelayField() {
+  const relay = useSettingsStore((s) => s.runpodRelay);
+  const setRelay = useSettingsStore((s) => s.setRunpodRelay);
+  const [draft, setDraft] = useState(relay);
+  const [result, setResult] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setDraft(relay), [relay]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(relayScript);
+      setResult({ text: 'Copied the relay script. Paste it into a new Cloudflare Worker (steps in Help, Lip-sync on RunPod).' });
+    } catch {
+      setResult({ text: 'The browser would not copy it. The script is in Help, Lip-sync on RunPod.', bad: true });
+    }
+  };
+  const check = async () => {
+    setBusy(true);
+    setResult(null);
+    const r = await checkRelay(draft);
+    setResult(
+      r === 'ok'
+        ? { text: 'Your relay answered: finished RunPod videos will now come into the app by themselves.' }
+        : r === 'address'
+          ? { text: 'Use the Worker\'s workers.dev address, starting with https:// (for example https://gp-runpod-relay.yourname.workers.dev).', bad: true }
+          : r === 'wrong'
+            ? { text: 'Something answered at that address, but not the GP Producer relay. Paste the relay script into the Worker and deploy it again.', bad: true }
+            : { text: 'The relay could not be reached. Check the address, and that the Worker is deployed.', bad: true },
+    );
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-1">
+      <label htmlFor="runpod-relay" className={label}>RunPod download relay, optional: your Cloudflare Worker's address, so finished videos come into the app by themselves</label>
+      <input
+        id="runpod-relay"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => draft.trim() !== relay && setRelay(draft)}
+        placeholder="https://gp-runpod-relay.yourname.workers.dev"
+        autoComplete="off"
+        spellCheck={false}
+        className={input}
+      />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => void copy()} className="rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">
+          Copy the relay script
+        </button>
+        <button type="button" disabled={busy || !draft.trim()} onClick={() => void check()} className="rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:opacity-40">
+          {busy ? 'Checking…' : 'Check relay'}
+        </button>
+      </div>
       {result && <p role={result.bad ? 'alert' : 'status'} className={`text-xs ${result.bad ? 'text-red-300' : 'text-emerald-300'}`}>{result.text}</p>}
     </div>
   );
@@ -129,6 +190,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <KeyField id="gemini-key" text="Gemini API key" value={geminiKey} onSave={setGeminiKey} />
           <KeyField id="runpod-key" text="RunPod API key, optional: for Lip-sync on RunPod (about $0.25 a scene)" value={runpodKey} onSave={setRunpodKey} />
           <RunpodCheck runpodKey={runpodKey} />
+          <RunpodRelayField />
           <KeyField id="github-key" text="GitHub token, optional: only for the clay render on GitHub (experiment)" value={githubKey} onSave={setGithubKey} />
           <p className="text-xs text-neutral-400">
             Make a fine-grained token for this one repository with only <strong>Actions: read and write</strong> and <strong>Contents: read</strong>. It stays in this browser and goes only to GitHub.

@@ -21,6 +21,8 @@ export interface RunpodSceneDone {
 /** Sends the scene to RunPod and makes the result its clip. A refused download throws RunpodBlockedError with the video's link. */
 export async function lipSyncSceneOnRunpod(opts: {
   key: string;
+  /** The user's Cloudflare Worker that downloads the video (RunPod's server refuses web pages). */
+  relay?: string;
   projectId: string;
   scene: SceneForRunpod;
   picture: Blob;
@@ -55,16 +57,21 @@ export async function lipSyncSceneOnRunpod(opts: {
   say('Downloading the video…');
   let blob: Blob;
   try {
-    blob = await fetchRunpodVideo(result.videoUrl);
+    blob = await fetchRunpodVideo(result.videoUrl, fetch, opts.relay);
   } catch (e) {
     if (e instanceof RunpodBlockedError) throw e;
     throw new RunpodBlockedError(`${e instanceof Error ? e.message : String(e)}`, result.videoUrl);
   }
-  const id = `runpod-${Date.now()}-${opts.scene.scene}`;
-  const g: Generation = { interaction: id, at: new Date().toISOString(), resolution: '720p', seconds: Math.round((opts.scene.end_sec - opts.scene.start_sec) * 10) / 10, cost, fromFrame: true, lipSynced: 'runpod' };
-  await putResult({ id, projectId: opts.projectId, scene: opts.scene.scene, blob, generation: g, createdAt: Date.now() }).catch(() => undefined);
-  await takeAsClip(opts.projectId, opts.scene, blob);
+  await keepRunpodVideo(opts.projectId, opts.scene, blob, cost);
   return { blob, cost, seconds: result.seconds, leftOnDrive };
+}
+
+/** Keeps a RunPod result with the scene's videos, marked lip-synced, and makes it the scene's clip. */
+export async function keepRunpodVideo(projectId: string, scene: SceneForRunpod, blob: Blob, cost = RUNPOD_COST): Promise<void> {
+  const id = `runpod-${Date.now()}-${scene.scene}`;
+  const g: Generation = { interaction: id, at: new Date().toISOString(), resolution: '720p', seconds: Math.round((scene.end_sec - scene.start_sec) * 10) / 10, cost, fromFrame: true, lipSynced: 'runpod' };
+  await putResult({ id, projectId, scene: scene.scene, blob, generation: g, createdAt: Date.now() }).catch(() => undefined);
+  await takeAsClip(projectId, scene, blob);
 }
 
 /**

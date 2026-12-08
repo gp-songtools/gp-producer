@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkRunpod, fetchRunpodVideo, findVideoUrl, RunpodBlockedError, runpodLipSync, RUNPOD_LIPSYNC } from '../runpod';
+import { checkRelay, checkRunpod, fetchRunpodVideo, findVideoUrl, relayBase, RunpodBlockedError, runpodLipSync, RUNPOD_LIPSYNC } from '../runpod';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -52,5 +52,35 @@ describe('RunPod lip sync', () => {
     expect(e.url).toBe('https://out/v.mp4');
     const b = await fetchRunpodVideo('https://out/v.mp4', (async () => new Response(new Blob(['MP4']))) as typeof fetch);
     expect(b.type).toBe('video/mp4');
+  });
+});
+
+describe('the download relay (the user\'s Cloudflare Worker)', () => {
+  it('only takes a https workers.dev address', () => {
+    expect(relayBase(' https://r.me.workers.dev/ ')).toBe('https://r.me.workers.dev');
+    expect(relayBase('http://r.me.workers.dev')).toBe('');
+    expect(relayBase('https://example.com')).toBe('');
+    expect(relayBase('')).toBe('');
+  });
+
+  it('checks that the address is the GP Producer relay', async () => {
+    expect(await checkRelay('https://r.me.workers.dev', async () => json({ relay: 'gp-producer-runpod', ok: true }))).toBe('ok');
+    expect(await checkRelay('https://r.me.workers.dev', async () => json({ hello: 1 }))).toBe('wrong');
+    expect(await checkRelay('https://r.me.workers.dev', async () => { throw new TypeError('Failed to fetch'); })).toBe('blocked');
+    expect(await checkRelay('nonsense')).toBe('address');
+  });
+
+  it('downloads through the relay, and falls back to the link when the relay fails', async () => {
+    const urls: string[] = [];
+    const ok = (async (u: string) => (urls.push(u), new Response(new Blob(['MP4'], { type: 'video/mp4' })))) as typeof fetch;
+    const b = await fetchRunpodVideo('https://image.runpod.ai/x/result.mp4', ok, 'https://r.me.workers.dev');
+    expect(b.type).toBe('video/mp4');
+    expect(urls).toEqual([`https://r.me.workers.dev/?url=${encodeURIComponent('https://image.runpod.ai/x/result.mp4')}`]);
+    const down = (async (u: string) => {
+      throw new TypeError(u);
+    }) as typeof fetch;
+    const e = await fetchRunpodVideo('https://image.runpod.ai/x/result.mp4', down, 'https://r.me.workers.dev').catch((x) => x);
+    expect(e).toBeInstanceOf(RunpodBlockedError);
+    expect(e.message).toMatch(/relay could not be reached/);
   });
 });

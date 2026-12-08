@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   gemini: 'gpp.geminiKey',
   github: 'gpp.githubKey',
   runpod: 'gpp.runpodKey',
+  runpodRelay: 'gpp.runpodRelay',
   settings: 'gpp.settings',
   audioConsent: 'gpp.audioToGeminiOk',
   onboarding: 'gpp.onboarding',

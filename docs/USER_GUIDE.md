@@ -455,7 +455,65 @@ The quickest way to lip-sync a singing scene: the app sends the scene to RunPod'
 
 **Every scene at once (Post tab).** **Lip-sync all on RunPod** shows how many scenes can go and what it will cost, asks you to confirm, and runs them all at the same time, each with its own status line.
 
-**Saving the video (one step by hand, for now).** RunPod's video server only lets RunPod's own website download its files, so the app can't take the result in by itself. When the run is done, the video plays under the button: save it from the player (the ⋮ menu, then **Download**, or right-click, **Save video as…**), then add the saved file with **Add the lip-synced video**. It becomes the scene's clip, marked lip-synced. RunPod keeps each result for 7 days, and **Open the video** opens it in a new tab. If the Drive files can't be deleted, the message says so; delete the files named `gp-producer-temp-…` from your GP Song Tools folder.
+**Without the download relay.** RunPod's video server only lets RunPod's own website download its files, so the app can't take the result in by itself. When the run is done, the video plays under the button: save it from the player (the ⋮ menu, then **Download**, or right-click, **Save video as…**), then add the saved file with **Add the lip-synced video**. It becomes the scene's clip, marked lip-synced. RunPod keeps each result for 7 days, and **Open the video** opens it in a new tab. If the Drive files can't be deleted, the message says so; delete the files named `gp-producer-temp-…` from your GP Song Tools folder.
+
+**The download relay (makes it fully automatic).** RunPod's video server only lets RunPod's own website download its files, so a web page like this one can't take the finished video in by itself (Colab can, because it isn't a browser). A *relay* is a tiny Cloudflare Worker of your own that fetches the video and hands it to the app. It is free on Cloudflare's free plan, only fetches links on runpod.ai or runpod.io, only answers GP Producer, and keeps nothing. Set it up once:
+
+1. In GP Producer, open **Settings** and click **Copy the relay script** (it is also below).
+2. In the Cloudflare dashboard, go to **Workers & Pages**, click **Create**, start from the **Hello World** Worker, name it `gp-runpod-relay`, and click **Deploy**.
+3. Click **Edit code**, select all the code, paste the relay script over it, and click **Deploy**.
+4. Copy the Worker's address. It looks like `https://gp-runpod-relay.yourname.workers.dev`. It must be the `workers.dev` address: the app only talks to those.
+5. In GP Producer's **Settings**, paste it into **RunPod download relay** and click **Check relay**. "Your relay answered" means it works.
+
+From then on, a finished RunPod video comes straight into the scene. If you already saved a link from an earlier run, paste it into **Already made it? Paste its RunPod link** on the scene and click **Add it as the clip (free)**: nothing runs again, it is only downloaded. If the relay fails during a run, the app falls back to the player, so nothing is lost.
+
+The relay script:
+
+```js
+// GP Producer: RunPod download relay (a Cloudflare Worker).
+// RunPod's video server only lets RunPod's own website download its files, so GP Producer cannot fetch a finished lip-sync video by itself.
+// This Worker fetches it for the app and hands it back. It only fetches https links on runpod.ai or runpod.io, and only answers the
+// GP Producer site. Deploy it once (Cloudflare dashboard: Workers & Pages, Create, Hello World, Edit code, paste this, Deploy), then
+// paste its workers.dev address into GP Producer's Settings.
+
+const ALLOWED_ORIGINS = ['https://gp-songtools.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+
+const isRunpodLink = (u) => u.protocol === 'https:' && /(^|\.)runpod\.(ai|io)$/.test(u.hostname);
+
+export default {
+  async fetch(request) {
+    const origin = request.headers.get('Origin') || '';
+    const allowed = ALLOWED_ORIGINS.includes(origin);
+    const cors = {
+      'Access-Control-Allow-Origin': allowed ? origin : ALLOWED_ORIGINS[0],
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Expose-Headers': 'Content-Length, Content-Type',
+      Vary: 'Origin',
+    };
+    const say = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (request.method !== 'GET') return say(405, { error: 'GET only' });
+    if (!allowed) return say(403, { error: 'This relay only answers GP Producer.' });
+
+    const params = new URL(request.url).searchParams;
+    if (params.has('check')) return say(200, { relay: 'gp-producer-runpod', ok: true });
+    let target;
+    try {
+      target = new URL(params.get('url') || '');
+    } catch {
+      return say(400, { error: 'Give the RunPod video link as ?url=' });
+    }
+    if (!isRunpodLink(target)) return say(400, { error: 'Only RunPod links (runpod.ai, runpod.io) are relayed.' });
+
+    const r = await fetch(target.toString(), { redirect: 'follow' });
+    if (!r.ok) return say(r.status, { error: `RunPod answered ${r.status}` });
+    return new Response(r.body, {
+      status: 200,
+      headers: { ...cors, 'Content-Type': r.headers.get('Content-Type') || 'video/mp4', ...(r.headers.get('Content-Length') ? { 'Content-Length': r.headers.get('Content-Length') } : {}) },
+    });
+  },
+};
+```
 
 ### Exports and backups
 

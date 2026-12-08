@@ -114,5 +114,17 @@ test('the RunPod key in Settings, checked for free', async ({ page }) => {
   await expect(page.getByText('RunPod answered: this browser can use Lip-sync on RunPod. Nothing was charged.')).toBeVisible();
   expect(auth).toBe('Bearer good');
   expect(await page.evaluate(() => localStorage.getItem('gpp.runpodKey'))).toBe('good');
+
+  // The download relay: the user's Cloudflare Worker.
+  await page.route('https://gp-runpod-relay.me.workers.dev/**', (r) => r.fulfill({ json: { relay: 'gp-producer-runpod', ok: true }, headers: { 'Access-Control-Allow-Origin': '*' } }));
+  const relay = page.getByLabel(/RunPod download relay/);
+  await relay.fill('https://example.com');
+  await page.getByRole('button', { name: 'Check relay' }).click();
+  await expect(page.getByText("Use the Worker's workers.dev address")).toBeVisible();
+  await relay.fill('https://gp-runpod-relay.me.workers.dev/');
+  await relay.blur();
+  await page.getByRole('button', { name: 'Check relay' }).click();
+  await expect(page.getByText('Your relay answered: finished RunPod videos will now come into the app by themselves.')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('gpp.runpodRelay'))).toBe('https://gp-runpod-relay.me.workers.dev');
   w.expectNone();
 });

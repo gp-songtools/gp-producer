@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { imagesForOwner } from '../../lib/anchorImages';
-import { RUNPOD_COST, RunpodBlockedError } from '../../lib/api/runpod';
+import { fetchRunpodVideo, relayBase, RUNPOD_COST, RunpodBlockedError } from '../../lib/api/runpod';
 import { sceneWav, type MonoAudio, type Span } from '../../lib/audioSlice';
 import { SongDrive } from '../../lib/drive';
 import { firstFrame } from '../../lib/lastFrame';
-import { lipSyncSceneOnRunpod, scenePicture } from '../../lib/runpodScene';
+import { keepRunpodVideo, lipSyncSceneOnRunpod, scenePicture } from '../../lib/runpodScene';
 import { useClipStore } from '../../store/clipStore';
 import { useImageStore } from '../../store/imageStore';
 import { useProjectStore } from '../../store/projectStore';
@@ -27,7 +27,7 @@ export function RunpodStatusLine({ status }: { status: RunpodStatus }) {
     return (
       <div role="status" className="space-y-1 text-amber-200" data-runpod-result>
         <p>
-          RunPod made the video, but only lets its own website download it. Save it from the player: the ⋮ menu, then <strong>Download</strong> (or right-click, <strong>Save video as…</strong>). Then add the saved file with <strong>Add the lip-synced video</strong>. RunPod keeps it for 7 days.{' '}
+          RunPod made the video, but only lets its own website download it. Save it from the player: the ⋮ menu, then <strong>Download</strong> (or right-click, <strong>Save video as…</strong>). Then add the saved file with <strong>Add the lip-synced video</strong>. RunPod keeps it for 7 days. To have the app bring it in by itself, set up the download relay in Settings.{' '}
           <a href={status.url} target="_blank" rel="noreferrer" className="underline">Open the video</a>
         </p>
         <video src={status.url} controls preload="metadata" className="w-full max-w-sm rounded border border-neutral-700" aria-label="The lip-synced video on RunPod" />
@@ -49,6 +49,8 @@ export const runpodFailure = (e: unknown): RunpodStatus => ({ text: e instanceof
  */
 export default function RunpodLipSync({ scene, projectId, audio, windows }: { scene: Scene; projectId: string; audio: MonoAudio; windows: Span[] }) {
   const key = useSettingsStore((s) => s.runpodKey);
+  const relay = useSettingsStore((s) => s.runpodRelay);
+  const [link, setLink] = useState('');
   const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
   const clip = useClipStore((s) => s.files.get(`${projectId}:${scene.scene}`));
   const [busy, setBusy] = useState(false);
@@ -71,12 +73,32 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
           scene: current(),
           picture,
           wav: sceneWav(audio, scene, windows, 'masked'),
+          relay,
           drive: SongDrive,
           onStatus: (text) => setStatus({ text }),
         });
         setStatus({
           text: `Done in ${done.seconds} s, about $${done.cost.toFixed(2)}. It is now this scene's clip, marked lip-synced: play it above with the song.${done.leftOnDrive.length ? ' Some temporary files named gp-producer-temp-… could not be deleted from your GP Song Tools folder on Drive: delete them by hand.' : ''}`,
         });
+      } catch (e) {
+        setStatus(runpodFailure(e));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+
+  /** Brings in a video RunPod already made (by its link) through the relay, and makes it the scene's clip. Free: nothing runs again. */
+  const fetchMade = (url: string) => {
+    setBusy(true);
+    setStatus({ text: 'Downloading the video through your relay…' });
+    void (async () => {
+      try {
+        if (!/^https:\/\/[^/]*runpod\.(ai|io)\//.test(url)) throw new Error('That is not a RunPod video link (it should start with https://image.runpod.ai/…).');
+        const blob = await fetchRunpodVideo(url, fetch, relay);
+        await keepRunpodVideo(projectId, current(), blob);
+        setLink('');
+        setStatus({ text: "Added. It is now this scene's clip, marked lip-synced: play it above with the song." });
       } catch (e) {
         setStatus(runpodFailure(e));
       } finally {
@@ -101,6 +123,27 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
         {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}
       </button>
       <RunpodStatusLine status={status} />
+      {relayBase(relay) && status?.url && (
+        <button type="button" disabled={busy} onClick={() => fetchMade(status.url!)} className={btn}>
+          Try the download again through the relay
+        </button>
+      )}
+      {relayBase(relay) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`rp-link-${scene.scene}`} className="text-neutral-400">Already made it? Paste its RunPod link:</label>
+          <input
+            id={`rp-link-${scene.scene}`}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://image.runpod.ai/…/result.mp4"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs"
+          />
+          <button type="button" disabled={busy || !link.trim()} onClick={() => fetchMade(link.trim())} className={btn}>
+            Add it as the clip (free)
+          </button>
+        </div>
+      )}
     </div>
   );
 }

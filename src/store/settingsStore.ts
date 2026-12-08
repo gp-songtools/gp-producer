@@ -9,6 +9,8 @@ interface SettingsState {
   githubKey: string;
   /** RunPod API key, for lip-syncing scenes with RunPod's InfiniteTalk service. Browser only. */
   runpodKey: string;
+  /** The address of the user's Cloudflare Worker that downloads RunPod's videos for the app (RunPod's server refuses web pages). */
+  runpodRelay: string;
   settings: Settings;
   /** False when localStorage is blocked: keys then live in memory for this tab only. */
   persistent: boolean;
@@ -16,6 +18,7 @@ interface SettingsState {
   setGeminiKey: (k: string) => void;
   setGithubKey: (k: string) => void;
   setRunpodKey: (k: string) => void;
+  setRunpodRelay: (url: string) => void;
   updateSettings: (patch: Partial<Omit<Settings, 'models'>> & { models?: Partial<Settings['models']> }) => void;
   resetModels: () => void;
   forgetKeys: () => void;
@@ -38,6 +41,7 @@ const read = () => ({
   geminiKey: storageGet(STORAGE_KEYS.gemini) ?? '',
   githubKey: storageGet(STORAGE_KEYS.github) ?? '',
   runpodKey: storageGet(STORAGE_KEYS.runpod) ?? '',
+  runpodRelay: storageGet(STORAGE_KEYS.runpodRelay) ?? '',
   settings: readSettings(),
   persistent: storageAvailable(),
 });
@@ -68,6 +72,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const v = k.trim();
     saveKey(STORAGE_KEYS.runpod, v);
     set({ runpodKey: v });
+  },
+  setRunpodRelay: (url) => {
+    const v = url.trim().replace(/\/+$/, '');
+    saveKey(STORAGE_KEYS.runpodRelay, v);
+    set({ runpodRelay: v });
   },
   updateSettings: (patch) => {
     const cur = get().settings;

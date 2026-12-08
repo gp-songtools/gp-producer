@@ -127,16 +127,58 @@ export async function runpodLipSync(opts: {
   }
 }
 
-/** Downloads the finished video into the browser. Throws RunpodBlockedError when its host does not let web pages read it. */
-export async function fetchRunpodVideo(url: string, f: Fetch = fetch): Promise<Blob> {
+/** The relay's address as typed: trimmed, without a trailing slash; empty when it is not a https workers.dev address. */
+export function relayBase(relay: string | undefined): string {
+  const v = (relay ?? '').trim().replace(/\/+$/, '');
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && u.hostname.endsWith('.workers.dev') ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Asks the relay (the user's Cloudflare Worker) whether it is the GP Producer RunPod relay and answers this page. */
+export async function checkRelay(relay: string, f: Fetch = fetch): Promise<'ok' | 'address' | 'wrong' | 'blocked'> {
+  const base = relayBase(relay);
+  if (!base) return 'address';
+  try {
+    const r = await f(`${base}/?check=1`);
+    const body = (await r.json().catch(() => null)) as { relay?: string } | null;
+    return r.ok && body?.relay === 'gp-producer-runpod' ? 'ok' : 'wrong';
+  } catch {
+    return 'blocked';
+  }
+}
+
+/**
+ * Downloads the finished video. RunPod's video server only lets RunPod's own site read its files (seen 2026-12-08), so with a relay
+ * (the user's Cloudflare Worker) the video comes through it; without one, or if the relay fails, the page tries RunPod directly, and a
+ * refusal throws RunpodBlockedError with the link so the video can be played and saved by hand.
+ */
+export async function fetchRunpodVideo(url: string, f: Fetch = fetch, relay?: string): Promise<Blob> {
+  const base = relayBase(relay);
+  let relayProblem = '';
+  if (base) {
+    try {
+      const r = await f(`${base}/?url=${encodeURIComponent(url)}`);
+      if (r.ok) {
+        const b = await r.blob();
+        return b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' });
+      }
+      relayProblem = ` Your relay answered ${r.status}.`;
+    } catch {
+      relayProblem = ' Your relay could not be reached (check its address in Settings).';
+    }
+  }
   let r: Response;
   try {
     r = await f(url);
   } catch (e) {
-    if (e instanceof TypeError) throw new RunpodBlockedError(`This browser was not allowed to download the finished video. Open it from ${url} (RunPod keeps it for 7 days), save it, and add it with Add the lip-synced video.`, url);
+    if (e instanceof TypeError) throw new RunpodBlockedError(`This browser was not allowed to download the finished video.${relayProblem} Save it from RunPod's link (RunPod keeps it for 7 days) and add it with Add the lip-synced video.`, url);
     throw e;
   }
-  if (!r.ok) throw new Error(`The finished video could not be downloaded (${r.status}). RunPod keeps it for 7 days at ${url}`);
+  if (!r.ok) throw new Error(`The finished video could not be downloaded (${r.status}).${relayProblem} RunPod keeps it for 7 days at ${url}`);
   const b = await r.blob();
   return b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' });
 }

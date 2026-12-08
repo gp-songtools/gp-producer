@@ -58,7 +58,7 @@ export default function Markdown({ blocks }: { blocks: Block[] }) {
               </L>
             );
           }
-          case 'code': return <pre key={i} className="overflow-x-auto rounded border border-neutral-800 bg-neutral-950 p-3 font-mono text-xs text-neutral-200">{b.text}</pre>;
+          case 'code': return <pre key={i} tabIndex={0} className="overflow-x-auto rounded border border-neutral-800 bg-neutral-950 p-3 font-mono text-xs text-neutral-200">{b.text}</pre>;
           case 'quote': return <blockquote key={i} className="rounded border-l-4 border-amber-500/60 bg-amber-950/20 px-3 py-2 text-amber-100"><Inlines items={b.inline} /></blockquote>;
           case 'rule': return <hr key={i} className="border-neutral-800" />;
           case 'table':

@@ -41,6 +41,7 @@ export default function SlicePackPanel({ tags, withheld, backing, spelling }: { 
   }, [project.id, lipKey]);
   void files; // re-render when a clip is added in this tab
   const runpodKey = useSettingsStore((s) => s.runpodKey);
+  const runpodRelay = useSettingsStore((s) => s.runpodRelay);
   const images = useImageStore((s) => s.images);
   const [rp, setRp] = useState<Record<number, RunpodStatus>>({});
   const [rpBusy, setRpBusy] = useState(false);
@@ -68,6 +69,7 @@ export default function SlicePackPanel({ tags, withheld, backing, spelling }: { 
               const windows = vocalWindowsForScene(s, project.lrcLines, tags, backing);
               const done = await lipSyncSceneOnRunpod({
                 key: runpodKey,
+                relay: runpodRelay,
                 projectId: project.id,
                 scene: useProjectStore.getState().scenes.find((x) => x.scene === s.scene) ?? s,
                 picture,

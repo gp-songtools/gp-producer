@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layoutWarnings } from '../stagingSuggestion';
 import { topDownOf } from '../topDown';
 import { setupSummary } from '../resultsLog';
-import { cameraEnd, emptyStaging } from '../referencePrompt';
+import { cameraEnd, emptyStaging, referencePromptFor } from '../referencePrompt';
 import { renderShotFor, shotsBlock } from '../export/shotsBlock';
 import type { Scene } from '../../types/blueprint';
 import { cameraAt } from '../clay/pose';
@@ -78,5 +78,24 @@ describe('a person at the end of an arc (test 33)', () => {
     expect(sits(layoutWarnings(tall, 7, ['the man sits slumped on the chair']))).toBe(true);
     expect(sits(layoutWarnings(tall, 7, ['the man walks in']))).toBe(false);
     expect(sits(layoutWarnings(seated(45, [1.27, -1.27, 1.2]), 7, ['the man sits slumped']))).toBe(false);
+  });
+});
+
+describe('a main person with a crowd behind (scene 4)', () => {
+  const studio = (look: string, extra: StagingLayout['objects'] = []) => ({
+    ...emptyStaging(),
+    enabled: true,
+    look,
+    characters: [{ who: 'the man at the podium', becomes: 'a politician in a navy suit', motion: 'raises a hand', asset: 'Senator' }],
+    layout: { objects: [{ name: 'the gold podium', becomes: 'a gold podium', shape: 'cube' as const, loc: [0, 0, 0.55] as [number, number, number], scale: [0.6, 0.3, 0.55] as [number, number, number] }, ...extra], figures: [{ y: 0.5, span: 0 }] },
+  });
+  it('keeps the audience and crew in the background instead of saying no one else appears', () => {
+    const p = referencePromptFor({ scene: 4, base_sec: 7, section: 'Chorus' } as never, studio('a gilded studio', [{ name: 'the studio audience on the left', becomes: 'a seated studio audience', shape: 'cube', loc: [-4, 3, 0.55], scale: [1.5, 1, 0.55] }, { name: 'the camera crew on the right', becomes: 'camera operators', shape: 'cube', loc: [4, 3, 0.85], scale: [1, 1, 0.85] }]));
+    expect(p).toContain('There is exactly one main person in the video, Senator, in the foreground. The audience and camera crew in the background stay in the background');
+    expect(p).not.toContain('no one else appears');
+  });
+  it('still says exactly one person when the scene has no crowd', () => {
+    const p = referencePromptFor({ scene: 4, base_sec: 7, section: 'Chorus' } as never, studio('a gilded studio, icy cyan light'));
+    expect(p).toContain('There is exactly one person in the video, Senator: no one else appears and no one is added.');
   });
 });

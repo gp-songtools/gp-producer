@@ -59,6 +59,24 @@ export interface ImageRef {
   label: string;
 }
 
+const CROWD = /\b(crowds?|audiences?|crew|camera crews?|camera operators?|spectators|onlookers|passers-by|reporters|press|guests|dancers|extras|people)\b/i;
+
+/**
+ * The background people a scene has on purpose, as the set or the look names them ("audience", "crowd and camera crew"), or '' for none.
+ * Only the set's objects and the look are read: a figure is a main person, and the scene text may mention people who are not there.
+ */
+export function backgroundPeople(st: Staging): string {
+  const texts = [...objectsOf(st).flatMap((o) => [o.name, o.becomes]), st.look];
+  const found: string[] = [];
+  for (const t of texts) for (const m of t.matchAll(new RegExp(CROWD.source, 'gi'))) {
+    const w = m[1].toLowerCase();
+    if (!found.includes(w)) found.push(w);
+  }
+  if (!found.length) return '';
+  const words = found.filter((w) => w !== 'people').slice(0, 2);
+  return words.length ? words.join(' and ') : 'people';
+}
+
 /** The images this scene uses, in the order to attach them: the scene image, then the characters, then the props. */
 export function imageRefs(st: Staging): ImageRef[] {
   const out: ImageRef[] = [];
@@ -191,9 +209,12 @@ export function referencePromptFor(scene: Promptable, st: Staging, footer = '', 
     else people.push(`${upper(c.who)} ${stop(motion)}`);
   });
   // Tests 24 and 25: a close portrait of a character sometimes added a second copy of them. Said once, from the number of figures.
+  // A crowd, an audience or a crew the scene itself has (scene 4: a studio audience and camera crew) must not be removed by that sentence.
   if (chars.length) {
     const who = chars.map((c) => named(c) || c.who);
-    people.push(chars.length === 1 ? `There is exactly one person in the video, ${who[0]}: no one else appears and no one is added.` : `Exactly ${chars.length} people appear in the video: ${orList(who).replace(/\bor\b/, 'and')}. No one else appears, no one is added, and no one appears twice.`);
+    const crowd = backgroundPeople(st);
+    if (crowd) people.push(chars.length === 1 ? `There is exactly one main person in the video, ${who[0]}, in the foreground. The ${crowd} in the background stay in the background, small and out of focus, no one comes forward from them, and no copy of ${who[0]} appears among them.` : `Exactly ${chars.length} main people appear in the foreground: ${orList(who).replace(/\bor\b/, 'and')}. The ${crowd} in the background stay in the background, no one comes forward from them, and no one appears twice.`);
+    else people.push(chars.length === 1 ? `There is exactly one person in the video, ${who[0]}: no one else appears and no one is added.` : `Exactly ${chars.length} people appear in the video: ${orList(who).replace(/\bor\b/, 'and')}. No one else appears, no one is added, and no one appears twice.`);
   }
   if (colours.length) people.push(`There is no ${orList(colours)} colour cast anywhere in the scene.`);
 

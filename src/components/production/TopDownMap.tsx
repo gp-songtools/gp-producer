@@ -8,7 +8,8 @@ const W = 560;
  * every object's footprint, and the figures. The camera is at the bottom looking up the page: x is across, y is away from the camera.
  * The squares of the grid are one metre. Redrawn live as the numbers change, so a change can be seen before the clay is rendered.
  */
-export default function TopDownMap({ layout }: { layout: StagingLayout }) {
+/** `labels`: write each object's name on it (for a clay model, where there is no camera and the names are the point). */
+export default function TopDownMap({ layout, labels = false }: { layout: StagingLayout; labels?: boolean }) {
   const t = topDownOf(layout);
   const { minX, maxX, minY, maxY } = t.bounds;
   const m = Math.min(70, W / (maxX - minX));
@@ -60,6 +61,12 @@ export default function TopDownMap({ layout }: { layout: StagingLayout }) {
             </g>
           );
         })}
+        {labels &&
+          t.shapes.map((s, i) => {
+            if (s.kind !== 'box' && s.kind !== 'ellipse') return null;
+            const [cx, cy] = s.kind === 'box' ? [s.points.reduce((a, p) => a + p[0], 0) / s.points.length, s.points.reduce((a, p) => a + p[1], 0) / s.points.length] : [s.cx, s.cy];
+            return <text key={`l${i}`} x={X(cx)} y={Y(cy) + 3} fontSize={10} textAnchor="middle" fill="#f5f5f5" stroke="#0a0a0a" strokeWidth={2.5} paintOrder="stroke">{s.label.replace(/^the /, '')}</text>;
+          })}
         {t.camera && (
           <>
             <polyline points={pts(t.camera.path)} fill="none" stroke="#38bdf8" strokeWidth={2.5} />
@@ -70,7 +77,7 @@ export default function TopDownMap({ layout }: { layout: StagingLayout }) {
         )}
       </svg>
       <figcaption className="text-xs text-neutral-500">
-        From above, the camera at the bottom looking up the page. Each square is 1 metre; x runs across, y runs away from the camera. Blue: the camera path (open dot = start, solid dot = end, + = what it looks at; a curve is an arc around it) and what it sees at the start (dashed) and the end at a {t.camera ? t.camera.lens : 35} mm lens. Grey: objects. Yellow: figures (number), with a line for the way a standing one faces. Hover a shape for its name.
+        {!t.camera ? 'From above, with the main view looking up the page. Each square is 1 metre; x runs across, y runs away from the main view. Grey: objects, with their names.' : <>From above, the camera at the bottom looking up the page. Each square is 1 metre; x runs across, y runs away from the camera. Blue: the camera path (open dot = start, solid dot = end, + = what it looks at; a curve is an arc around it) and what it sees at the start (dashed) and the end at a {t.camera ? t.camera.lens : 35} mm lens. Grey: objects. Yellow: figures (number), with a line for the way a standing one faces. Hover a shape for its name.</>}
       </figcaption>
     </figure>
   );

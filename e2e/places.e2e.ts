@@ -38,6 +38,15 @@ test('a clay model of the environment, used by every scene that calls for it, an
   await clay.getByRole('button', { name: "Take scene 1's set" }).click();
   await expect(clay.getByRole('img', { name: 'Environment clay model from above' })).toBeVisible();
   await expect(clay).toContainText('3 objects.');
+  // The same model as a map from above, with the names on the shapes.
+  await clay.getByRole('button', { name: 'Map' }).click();
+  await expect(clay.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true');
+  const map = clay.getByRole('img', { name: /^Top-down map of the set: 3 objects, 0 figures\.$/ });
+  await expect(map).toBeVisible();
+  await expect(map.locator('text', { hasText: /^couch$/ })).toHaveCount(1);
+  await expect(clay.getByRole('img', { name: 'Environment clay model from above' })).toHaveCount(0);
+  await clay.getByRole('button', { name: '3D view' }).click();
+  await expect(clay.getByRole('img', { name: 'Environment clay model from above' })).toBeVisible();
   await clay.getByRole('button', { name: 'Remove the bucket from the Environment model' }).click();
   await expect(clay).toContainText('2 objects.');
 

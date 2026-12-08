@@ -29,6 +29,26 @@ function ModelStill({ place, label }: { place: Place; label: string }) {
   );
 }
 
+type View = '3d' | 'map';
+
+/** The model as a 3D picture or as a labelled map from above, with a switch between the two. */
+function ModelView({ place, label, view, onView }: { place: Place; label: string; view: View; onView: (v: View) => void }) {
+  const { camera: _c, ...noCamera } = placeViewLayout(place);
+  void _c;
+  const tab = (v: View, text: string) => (
+    <button type="button" aria-pressed={view === v} onClick={() => onView(v)} className={`${btn} ${view === v ? 'border-accent text-accent' : ''}`}>{text}</button>
+  );
+  return (
+    <div className="space-y-1.5">
+      <div role="group" aria-label={`Show ${label} as`} className="flex gap-1.5">
+        {tab('3d', '3D view')}
+        {tab('map', 'Map')}
+      </div>
+      {view === '3d' ? <ModelStill place={place} label={`${label} from above`} /> : <TopDownMap layout={noCamera} labels />}
+    </div>
+  );
+}
+
 /**
  * The grey clay model of an environment (the apartment): the furniture that stands in the same spot in every scene that calls for this
  * environment. Made once here, by Claude from the environment's description and image, or taken from a scene's set. Every scene with this
@@ -50,6 +70,7 @@ export default function EnvironmentClay({ anchor }: { anchor: StoredAnchor }) {
   useEffect(() => () => ctrl.current?.abort(), []);
 
   const [clearOwn, setClearOwn] = useState(true);
+  const [view, setView] = useState<View>('3d');
   const save = (next: Place | null, replacing = false) =>
     useProjectStore.getState().setPlaces(next ? (place ? places.map((p) => (p.id === next.id ? next : p)) : [...places, next]) : places.filter((p) => p.id !== anchor.id), replacing && clearOwn ? { clearOwnIn: anchor.id } : undefined);
   const asPlace = (objects: LayoutObject[], sky?: number): Place => ({ id: anchor.id, name: anchor.name, objects, ...(sky !== undefined ? { sky } : {}) });
@@ -96,11 +117,7 @@ export default function EnvironmentClay({ anchor }: { anchor: StoredAnchor }) {
 
       {place && layout && (
         <>
-          <ModelStill place={place} label={`${anchor.name} clay model from above`} />
-          <details className="rounded border border-neutral-800 p-2">
-            <summary className="cursor-pointer text-xs text-neutral-300">See it from above (a map)</summary>
-            <div className="mt-2"><TopDownMap layout={layout} /></div>
-          </details>
+          <ModelView place={place} label={`${anchor.name} clay model`} view={view} onView={setView} />
           <fieldset className="space-y-1">
             <legend className="text-xs text-neutral-300">{place.objects.length} objects. Say what each one becomes.</legend>
             {place.objects.map((o, i) => (
@@ -152,7 +169,7 @@ export default function EnvironmentClay({ anchor }: { anchor: StoredAnchor }) {
 
       {proposal && (
         <div role="region" aria-label="Suggested clay model" className="space-y-1.5 rounded border border-accent/50 p-2 text-xs text-neutral-200">
-          <ModelStill place={asPlace(proposal.objects, proposal.sky)} label={`Suggested ${anchor.name} clay model from above`} />
+          <ModelView place={asPlace(proposal.objects, proposal.sky)} label={`Suggested ${anchor.name} clay model`} view={view} onView={setView} />
           <ul className="list-disc pl-5 text-neutral-300">{proposal.objects.map((o, i) => <li key={i}>{o.name}: {o.becomes || 'not said'}</li>)}</ul>
           {proposal.notes && <p className="text-neutral-400">{proposal.notes}</p>}
           <div className="flex flex-wrap gap-2">

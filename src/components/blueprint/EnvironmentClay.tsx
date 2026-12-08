@@ -156,6 +156,9 @@ export default function EnvironmentClay({ anchor }: { anchor: StoredAnchor }) {
 
       {proposal && (
         <div role="region" aria-label="Suggested clay model" className="space-y-1.5 rounded border border-accent/50 p-2 text-xs text-neutral-200">
+          <p role="status" className="rounded border border-amber-700 bg-amber-950/40 px-2 py-1 font-semibold text-amber-200">
+            Not saved yet: click "{place ? 'Use this model instead' : 'Use this model'}" below. Until then no scene uses it, and it is lost if you leave this page.
+          </p>
           <ModelView place={asPlace(proposal.objects, proposal.sky)} label={`Suggested ${anchor.name} clay model`} view={view} onView={setView} />
           <ul className="list-disc pl-5 text-neutral-300">{proposal.objects.map((o, i) => <li key={i}>{o.name}: {o.becomes || 'not said'}</li>)}</ul>
           {proposal.notes && <p className="text-neutral-400">{proposal.notes}</p>}

@@ -4,7 +4,7 @@ import { generateAnchorImage, imagesForOwner, saveUploadedImage, UploadError } f
 import { generateCharacterSheet } from '../lib/characterSheet';
 import * as db from '../lib/db';
 import { runPool } from '../lib/pool';
-import { generateSceneFrame, pickReferences, type AnchorLite, type SceneRef } from '../lib/sceneImages';
+import { changeSceneFrame, generateSceneFrame, pickReferences, type AnchorLite, type SceneRef } from '../lib/sceneImages';
 import { resolveRole, type ModelRoles } from '../lib/settings';
 import { anchorOwner, sceneOwner, sheetOwner, type ImageOwner, type ImageRecord } from '../types/project';
 import { IMAGE_QUOTA_MESSAGE, isQuotaError } from '../lib/storageErrors';
@@ -51,6 +51,10 @@ interface ImageState {
   /** Renders frames for the given scenes (the caller picks which), two at a time, with the Workhorse model. */
   generateFrames: (projectId: string, scenes: SceneRef[], anchors: AnchorLite[]) => Promise<void>;
   uploadAnchor: (projectId: string, anchorId: string, file: File) => Promise<void>;
+  /** A new version of the scene's frame: the current one changed by one instruction ("close his mouth"). */
+  changeFrame: (projectId: string, scene: SceneRef, anchors: AnchorLite[], change: string, role: keyof ModelRoles) => Promise<void>;
+  /** Uses your own picture as the scene's frame (made in the Gemini app, a photo editor, anywhere). */
+  uploadFrame: (projectId: string, sceneNo: number, file: File) => Promise<void>;
   promote: (projectId: string, id: string) => Promise<void>;
   /** Deletes the newest image for an owner, so the previous version (if any) becomes current. */
   removeCurrent: (projectId: string, owner: ImageOwner) => Promise<void>;
@@ -236,6 +240,35 @@ export const useImageStore = create<ImageState>((set, get) => {
     generateFrames: async (projectId, scenes, anchors) => {
       const todo = scenes.filter((s) => get().jobs[sceneOwner(s.scene)]?.status !== 'running');
       await runBatch('frameBatch', todo, (s, signal) => frameJob(projectId, s, anchors, 'workhorse', signal));
+    },
+
+    changeFrame: async (projectId, scene, anchors, change, role) => {
+      const { geminiKey, settings } = useSettingsStore.getState();
+      const model = settings.models[resolveRole(role, settings.draftMode)];
+      try {
+        await runJob(projectId, sceneOwner(scene.scene), async (signal) => {
+          const [frame] = imagesForOwner(get().images, sceneOwner(scene.scene));
+          if (!frame) throw new ApiError('Make or upload a frame first: the change is made to it.', null, 'no_source');
+          const { used } = pickReferences(scene, anchors, get().images, settings.maxAnchorsPerScene);
+          await changeSceneFrame({ projectId, scene, frame, change, refs: used, model, apiKey: geminiKey, signal });
+          bumpUsage(model);
+        });
+      } catch {
+        /* the card shows the error */
+      }
+    },
+
+    uploadFrame: async (projectId, sceneNo, file) => {
+      const owner = sceneOwner(sceneNo);
+      setJob(owner, { status: 'running' });
+      try {
+        await saveUploadedImage({ projectId, owner, kind: 'keyframe', file });
+        await refreshOwner(projectId, owner);
+        setJob(owner, null);
+      } catch (e) {
+        if (isQuotaError(e)) useStorageStore.getState().report(e);
+        setJob(owner, { status: 'error', message: errorMessage(e), kind: errorKind(e) });
+      }
     },
 
     uploadAnchor: async (projectId, anchorId, file) => {

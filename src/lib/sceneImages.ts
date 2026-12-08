@@ -149,3 +149,52 @@ export function scenesNeedingFrames(
     return isStale(frame, s.keyframe_prompt) || refsChanged(frame, pickReferences(s, anchors, images, maxRefs).used);
   });
 }
+
+/** The instruction sent with "Change this frame": change only what is asked, keep the rest of the picture. */
+export function frameChangePrompt(change: string, refNames: string[]): string {
+  const refs = refNames.length ? ` The other attached images show ${refNames.join(', ')}: use them only to get those people and things right.` : '';
+  return `Edit the first attached image, a 16:9 film still. Change only this: ${change.trim()} Keep everything else exactly as it is: the same people with the same faces, hair and clothes, the same framing and camera angle, the same room, the same light and colours, the same film look.${refs} Return one 16:9 image.`;
+}
+
+export interface ChangeFrameOptions extends Omit<GenerateFrameOptions, 'refs'> {
+  /** The frame to change. */
+  frame: ImageRecord;
+  /** What to change, in the user's words. */
+  change: string;
+  refs: GenerateFrameOptions['refs'];
+}
+
+/** A new version of a scene's frame: the current frame changed by one instruction, with the scene's anchors as references. */
+export async function changeSceneFrame(o: ChangeFrameOptions): Promise<ImageRecord> {
+  const generate = o.generate ?? generateImage;
+  const dims = o.dims ?? imageDimensions;
+  const prepare = o.prepare ?? prepareReference;
+  const f = await prepare(o.frame.blob);
+  const refs: ReferenceImage[] = [{ label: 'the frame to edit', mimeType: f.mimeType, data: f.data }];
+  for (const r of o.refs) {
+    const p = await prepareCached(r.image, prepare);
+    refs.push({ label: r.anchor.name, mimeType: p.mimeType, data: p.data });
+  }
+  const img = await generate({ apiKey: o.apiKey, model: o.model, prompt: frameChangePrompt(o.change, o.refs.map((r) => r.anchor.name)), references: refs, aspectRatio: '16:9', imageSize: o.imageSize, signal: o.signal });
+  const { width, height } = await dims(img.blob);
+  const owner = sceneOwner(o.scene.scene);
+  const rec: ImageRecord = {
+    id: crypto.randomUUID(),
+    projectId: o.projectId,
+    ownerKey: owner,
+    kind: 'keyframe',
+    blob: img.blob,
+    mime: img.mimeType,
+    width,
+    height,
+    model: o.model,
+    // The keyframe prompt it still follows, so the frame is not flagged as made from an old prompt.
+    prompt: o.scene.keyframe_prompt,
+    source: 'generated',
+    refImageIds: o.refs.map((r) => r.image.id),
+    createdAt: Date.now(),
+  };
+  await db.putImage(rec);
+  await db.pruneImages(o.projectId, owner, KEEP_VERSIONS);
+  return rec;
+}

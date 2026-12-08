@@ -10,7 +10,7 @@ import { useLightboxStore } from '../../store/lightboxStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Scene } from '../../types/blueprint';
 import { sceneOwner, type StoredAnchor } from '../../types/project';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import AnchorChip from './AnchorChip';
 import ImageError from './ImageError';
 import ImageHistory from './ImageHistory';
@@ -22,7 +22,9 @@ export default function SceneFrame({ scene, anchors, allScenes, projectId }: { s
   const owner = sceneOwner(scene.scene);
   const images = useImageStore((s) => s.images);
   const job = useImageStore((s) => s.jobs[owner]);
-  const { generateFrame, promote, removeCurrent, cancelJob, clearJob } = useImageStore.getState();
+  const { generateFrame, changeFrame, uploadFrame, promote, removeCurrent, cancelJob, clearJob } = useImageStore.getState();
+  const [change, setChange] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
   const geminiKey = useSettingsStore((s) => s.geminiKey);
   const { models, maxAnchorsPerScene, draftMode } = useSettingsStore((s) => s.settings);
   const openLightbox = useLightboxStore((s) => s.open);
@@ -97,7 +99,30 @@ export default function SceneFrame({ scene, anchors, allScenes, projectId }: { s
         {canUpgrade && <button type="button" onClick={() => run('hero')} className={btn} title={`Re-render with ${models.hero}; the current frame stays in history`}>Upgrade to Hero</button>}
         {current && url && <a href={url} download={`${buildFileTag(scene).replace(/\.mp4$/, '')}.${extForMime(current.mime)}`} className={btn}>Download</a>}
         {current && <button type="button" disabled={running} onClick={() => void removeCurrent(projectId, owner)} className={btn}>Remove</button>}
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" aria-label={`Upload a frame for scene ${scene.scene}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadFrame(projectId, scene.scene, f); }} />
+        <button type="button" disabled={running} onClick={() => fileRef.current?.click()} className={btn} title="Use your own picture as this scene's frame (made in the Gemini app, edited elsewhere, anything). The current frame stays in history.">Upload a frame…</button>
       </div>
+      {current && (
+        <div className="no-print mt-2 flex flex-wrap items-center gap-1.5">
+          <input
+            type="text"
+            aria-label={`Change something in scene ${scene.scene}'s frame`}
+            value={change}
+            onChange={(e) => setChange(e.target.value)}
+            placeholder="Change only this, e.g. close his mouth; one TV, not two"
+            className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500"
+          />
+          <button
+            type="button"
+            disabled={running || !geminiKey || !change.trim()}
+            title="Sends this frame with your instruction (and the scene's reference anchors) to the image model chosen above, and keeps everything else. The current frame stays in history."
+            onClick={() => void changeFrame(projectId, { scene: scene.scene, keyframe_prompt: scene.keyframe_prompt, anchor_ids: scene.anchor_ids }, anchors, change, role)}
+            className={btn}
+          >
+            Change this frame
+          </button>
+        </div>
+      )}
 
       {job?.status === 'error' && <ImageError job={job} onRetry={() => run(role)} onDismiss={() => clearJob(owner)} />}
       <ImageHistory older={older} onUse={(id) => void promote(projectId, id)} />

@@ -183,6 +183,8 @@ Each scene card has a frame drawn from its keyframe prompt. The anchors attached
 
 If Gemini refuses an image ("wouldn't make this image"), try again, reword the prompt, or try the Hero model.
 
+**Fixing a frame without starting over.** Under each frame, type what to change in **Change only this** (for example *close his mouth, lips pressed together; one TV, not two*) and click **Change this frame**. The frame goes to the image model chosen beside Regenerate, with the scene's reference anchors, and only that part changes. **Upload a frame…** uses your own picture instead (made in the Gemini app or edited anywhere). Either way the old frame stays in the history below, so you can go back to it.
+
 ### Printing the storyboard
 
 **Print storyboard** (or your browser's print command) prints an overview page with the treatment, anchors and timeline, then one scene per page. Choose "Save as PDF" to make a file.

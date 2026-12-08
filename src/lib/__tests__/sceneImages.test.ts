@@ -168,3 +168,13 @@ describe('outdated frames and batches', () => {
     expect(scenesNeedingFrames(scenes, anchors, imgs(frames), 3, 'outdated')).toEqual([]);
   });
 });
+
+describe('frameChangePrompt', () => {
+  it('asks to change only what was asked and keep the rest, naming the references', async () => {
+    const { frameChangePrompt } = await import('../sceneImages');
+    const p = frameChangePrompt('close his mouth.', ['Dev']);
+    expect(p).toContain('Change only this: close his mouth.');
+    expect(p).toContain('Keep everything else exactly as it is');
+    expect(p).toContain('show Dev');
+  });
+});

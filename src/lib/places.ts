@@ -1,5 +1,4 @@
-import type { LayoutObject, Staging, StagingLayout, Vec3 } from '../types/blueprint';
-import { modelBounds } from './modelView';
+import type { LayoutObject, Staging, StagingLayout } from '../types/blueprint';
 import type { Place } from '../types/project';
 
 /**
@@ -73,30 +72,10 @@ export function toggleShared(lay: StagingLayout, i: number): StagingLayout {
   return { ...lay, objects };
 }
 
-/**
- * Where a scene's camera starts when the scene first gets its environment's model: still, at eye height, just inside the near edge of the
- * model (inside a room's front wall), looking at the middle a little lower down, with a fairly wide lens. A start to change, not a shot.
- */
-export function startingLayout(place: Place): StagingLayout {
-  const { cx, cy, span } = modelBounds(place);
-  const ys = place.objects.map((o) => o.loc[1] - o.scale[1]);
-  const near = ys.length ? Math.min(...ys) : cy - span / 2;
-  const r = (v: number) => Math.round(v * 100) / 100;
-  const at: Vec3 = [r(cx), r(near + 0.45), 1.6];
-  return usePlace({ camera: { start: at, end: at, target: [r(cx), r(cy), 1.2] }, lens: 24, objects: [], figures: [], autoShade: true }, place);
-}
-
-/** The switched-off staging a scene gets when it first stands in a model: no figures yet (Claude's suggestion or the user adds them). */
-export const stagingInPlace = (place: Place): Staging => ({ enabled: false, camera: '', angle: '', objects: [], characters: [], look: '', layout: startingLayout(place) });
-
-/**
- * A staging brought up to date with the clay model of its environment (the same object when nothing changes). A scene in a modelled
- * environment that has no set of its own yet gets the model with a starting camera; one with no staging at all gets a switched-off staging.
- */
-export function syncStaging(st: Staging | undefined, place: Place | undefined): Staging | undefined {
-  if (!st) return place ? stagingInPlace(place) : st;
+/** A staging brought up to date with the clay model of its environment (the same object when nothing changes). A scene with no set of its own yet is left alone. */
+export function syncStaging(st: Staging, place: Place | undefined): Staging {
   const lay = st.layout;
-  if (!lay) return place ? { ...st, characters: st.layout ? st.characters : [], layout: startingLayout(place) } : st;
+  if (!lay) return st;
   if (!place) return lay.place ? { ...st, layout: keepAsOwn(lay) } : st;
   const next = usePlace(lay, place);
   return JSON.stringify(next) === JSON.stringify(lay) ? st : { ...st, layout: next };

@@ -12,8 +12,9 @@ import { placeEditedIn, placeForScene, syncStaging } from '../lib/places';
 function syncScenes<S extends Scene>(scenes: S[], places: Place[] | undefined): { scenes: S[]; changed: S[] } {
   const changed: S[] = [];
   const out = scenes.map((s) => {
+    if (!s.staging) return s;
     const st = syncStaging(s.staging, placeForScene(s.anchor_ids, places));
-    if (st === s.staging || !st) return s;
+    if (st === s.staging) return s;
     const n = { ...s, staging: st };
     changed.push(n);
     return n;
@@ -149,10 +150,8 @@ export const useProjectStore = create<ProjectState>((set, get) => {
     setScenes: async (scenes) => {
       const p = get().project;
       if (!p) return;
-      // Scenes that call for an environment with a clay model stand in it.
-      const synced = syncScenes(scenes, p.places).scenes;
-      set({ scenes: synced.map((s) => ({ ...s, projectId: p.id })) });
-      await save(() => db.replaceScenes(p.id, synced));
+      set({ scenes: scenes.map((s) => ({ ...s, projectId: p.id })) });
+      await save(() => db.replaceScenes(p.id, scenes));
     },
 
     setAnchorUseSheet: async (anchorId, value) => {

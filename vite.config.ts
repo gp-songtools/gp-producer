@@ -29,5 +29,7 @@ const cspPlugin = (): Plugin => ({
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   plugins: [react(), tailwindcss(), cspPlugin()],
+  // The commit the app was built from (GitHub Actions sets GITHUB_SHA), shown in the footer so a stale page is easy to spot.
+  define: { __APP_VERSION__: JSON.stringify((process.env.GITHUB_SHA ?? 'local').slice(0, 7)) },
   test: { environment: 'node', setupFiles: ['./src/test-setup.ts'], exclude: ['node_modules/**', 'dist/**', 'e2e/**'] },
 });

@@ -95,6 +95,7 @@ export default function AppShell() {
         <a href="https://gp-songtools.github.io/toolsmenu/privacy.html" target="_blank" rel="noopener" className="underline hover:text-neutral-100">Privacy &amp; credits</a>
         <a href="https://gp-songtools.github.io/toolsmenu/" target="_blank" rel="noopener" className="underline hover:text-neutral-100">More GP Song Tools</a>
         <a href="https://github.com/gp-songtools/gp-producer" target="_blank" rel="noopener" className="underline hover:text-neutral-100">Source</a>
+        <span title="The change this page was built from. After an update it should match the newest one on GitHub; if not, refresh again in a few minutes." className="text-neutral-500">Version {__APP_VERSION__}</span>
       </footer>
       <SettingsModal open={settingsOpen} onClose={closeSettings} />
       <LightboxHost />

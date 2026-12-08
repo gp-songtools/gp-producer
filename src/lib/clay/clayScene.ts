@@ -9,7 +9,17 @@ type Three = typeof THREE;
 /** The numbers shot8-style SHOTS carry, as a three.js picture. Blender's axes (z up, y away from the camera) are kept inside `world`, which is turned upright. */
 export interface ClayScene {
   render(fr: number): void;
+  /** Draws the set (figures as at the start) from any point, looking at another: for moving around a model by hand. */
+  view(pos: readonly [number, number, number], target: readonly [number, number, number]): void;
+  /** For the interactive viewer: a new picture size. */
+  resize(w: number, h: number): void;
   dispose(): void;
+}
+
+/** Only for the interactive viewer, never for a render: a floor of its own grey and dark outlines, so furniture tops do not melt into the floor. */
+export interface ViewerExtras {
+  ground?: number;
+  edges?: boolean;
 }
 
 const grey = (v: number) => [v, v, v] as const;
@@ -32,7 +42,7 @@ export const DEFAULT_LOOK: Look = { ambient: 0, diffuse: 0.54, light: [-0.27, 0.
  * Blender Workbench render: flat grey objects, a ground plane, a plain sky, simple studio light. It is an experiment; compare with the
  * Colab render before trusting it for a real generation.
  */
-export function buildClayScene(T: Three, canvas: HTMLCanvasElement | OffscreenCanvas, shot: RenderShot, size: { w: number; h: number }, fps: number, look: Look = DEFAULT_LOOK): ClayScene {
+export function buildClayScene(T: Three, canvas: HTMLCanvasElement | OffscreenCanvas, shot: RenderShot, size: { w: number; h: number }, fps: number, look: Look = DEFAULT_LOOK, extras: ViewerExtras = {}): ClayScene {
   T.ColorManagement.enabled = false; // the shader below does the sRGB step itself, as Blender's "Standard" view does
   const renderer = new T.WebGLRenderer({ canvas: canvas as HTMLCanvasElement, antialias: true, preserveDrawingBuffer: true });
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
@@ -66,7 +76,7 @@ export function buildClayScene(T: Three, canvas: HTMLCanvasElement | OffscreenCa
   const geo = <G extends THREE.BufferGeometry>(g: G) => (geoms.push(g), g);
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => new T.Mesh(g, m);
 
-  const ground = mesh(geo(new T.PlaneGeometry(200, 200)), mat(grey(0.5)));
+  const ground = mesh(geo(new T.PlaneGeometry(200, 200)), mat(grey(extras.ground ?? 0.5)));
   world.add(ground);
 
   const objects: LayoutObject[] = shot.objects ?? STANDARD_SET.map((o) => ({ shape: o.shape, loc: [...o.loc] as [number, number, number], scale: [...o.scale] as [number, number, number], name: '', becomes: '' }));
@@ -76,6 +86,11 @@ export function buildClayScene(T: Three, canvas: HTMLCanvasElement | OffscreenCa
     m.position.set(o.loc[0], o.loc[1], o.loc[2]);
     m.scale.set(o.scale[0], o.scale[1], o.scale[2]);
     if (o.rot) m.rotation.set((o.rot[0] * Math.PI) / 180, (o.rot[1] * Math.PI) / 180, (o.rot[2] * Math.PI) / 180, 'ZYX');
+    if (extras.edges) {
+      const lm = new T.LineBasicMaterial({ color: 0x111111 });
+      mats.set(`edges${mats.size}`, lm);
+      m.add(new T.LineSegments(geo(new T.EdgesGeometry(g, 30)), lm));
+    }
     world.add(m);
   }
 
@@ -130,6 +145,19 @@ export function buildClayScene(T: Three, canvas: HTMLCanvasElement | OffscreenCa
       camera.up.set(0, 1, 0);
       camera.lookAt(to3(c.target));
       renderer.render(scene, camera);
+    },
+    view(pos, target) {
+      figs.forEach((f) => apply(f.motion(0), f));
+      camera.position.copy(to3(pos));
+      camera.up.set(0, 1, 0);
+      camera.lookAt(to3(target));
+      renderer.render(scene, camera);
+    },
+    resize(w, h) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.fov = (2 * Math.atan(18 / shot.lens / (w / h)) * 180) / Math.PI;
+      camera.updateProjectionMatrix();
     },
     dispose() {
       geoms.forEach((g) => g.dispose());

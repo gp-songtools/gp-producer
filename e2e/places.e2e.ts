@@ -36,17 +36,33 @@ test('a clay model of the environment, used by every scene that calls for it, an
   await expect(clay).toContainText('every scene that calls for Environment (scenes 1, 2, 3)');
   await expect(page.locator('article[data-anchor="character"]').getByRole('region', { name: /clay model/ })).toHaveCount(0);
   await clay.getByRole('button', { name: "Take scene 1's set" }).click();
-  await expect(clay.getByRole('img', { name: 'Environment clay model from above' })).toBeVisible();
+  const model3d = clay.getByRole('application', { name: /^Environment clay model, in 3D\./ });
+  await expect(model3d).toBeVisible();
   await expect(clay).toContainText('3 objects.');
+  // Move around inside it: walk in, step forward with the keyboard, and the eye position changes.
+  const eye = clay.locator('[data-eye]');
+  const before = await eye.textContent();
+  await model3d.hover();
+  await page.mouse.down();
+  await page.mouse.move(700, 300, { steps: 4 });
+  await page.mouse.up();
+  await expect(eye).not.toHaveText(before!);
+  await clay.getByRole('button', { name: 'Walk inside' }).click();
+  await expect(eye).toContainText('Eye at (0.50, 0.45, 1.60)');
+  await model3d.focus();
+  await page.keyboard.press('w');
+  await expect(eye).not.toContainText('Eye at (0.50, 0.45, 1.60)');
+  await clay.getByRole('button', { name: 'Reset view' }).click();
+  await expect(clay.getByRole('button', { name: 'Look around' })).toHaveAttribute('aria-pressed', 'true');
   // The same model as a map from above, with the names on the shapes.
   await clay.getByRole('button', { name: 'Map' }).click();
   await expect(clay.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true');
   const map = clay.getByRole('img', { name: /^Top-down map of the set: 3 objects, 0 figures\.$/ });
   await expect(map).toBeVisible();
   await expect(map.locator('text', { hasText: /^couch$/ })).toHaveCount(1);
-  await expect(clay.getByRole('img', { name: 'Environment clay model from above' })).toHaveCount(0);
+  await expect(model3d).toHaveCount(0);
   await clay.getByRole('button', { name: '3D view' }).click();
-  await expect(clay.getByRole('img', { name: 'Environment clay model from above' })).toBeVisible();
+  await expect(model3d).toBeVisible();
   await clay.getByRole('button', { name: 'Remove the bucket from the Environment model' }).click();
   await expect(clay).toContainText('2 objects.');
 

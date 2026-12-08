@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useGreyStill } from '../../hooks/useGreyStill';
 import { imagesForOwner } from '../../lib/anchorImages';
 import { ApiError, BlueprintError, isAbort } from '../../lib/api/errors';
 import { suggestEnvironmentClay } from '../../lib/api/environmentFlow';
-import { renderShotFor } from '../../lib/export/shotsBlock';
 import { prepareReference } from '../../lib/image';
 import { placeViewLayout } from '../../lib/places';
-import { emptyStaging } from '../../lib/referencePrompt';
 import { useImageStore } from '../../store/imageStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -14,20 +11,10 @@ import type { LayoutObject } from '../../types/blueprint';
 import { anchorOwner, type Place, type StoredAnchor } from '../../types/project';
 import SetNumbers from '../production/SetNumbers';
 import TopDownMap from '../production/TopDownMap';
+import ModelViewer from './ModelViewer';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 const field = 'rounded border border-neutral-700 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100 placeholder:text-neutral-500';
-
-/** A picture of a clay model on its own, from high above a corner. */
-function ModelStill({ place, label }: { place: Place; label: string }) {
-  const shot = place.objects.length ? renderShotFor({ scene: 0, base_sec: 1 }, { ...emptyStaging(), enabled: true, layout: placeViewLayout(place) }) : null;
-  const { url, error } = useGreyStill(shot);
-  return (
-    <div className="aspect-video w-full overflow-hidden rounded border border-neutral-800 bg-black">
-      {url ? <img src={url} alt={label} className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-[11px] text-neutral-600">{error || (shot ? 'Drawing…' : 'No objects')}</div>}
-    </div>
-  );
-}
 
 type View = '3d' | 'map';
 
@@ -44,7 +31,7 @@ function ModelView({ place, label, view, onView }: { place: Place; label: string
         {tab('3d', '3D view')}
         {tab('map', 'Map')}
       </div>
-      {view === '3d' ? <ModelStill place={place} label={`${label} from above`} /> : <TopDownMap layout={noCamera} labels />}
+      {view === '3d' ? <ModelViewer place={place} label={label} /> : <TopDownMap layout={noCamera} labels />}
     </div>
   );
 }

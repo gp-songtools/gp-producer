@@ -20,3 +20,11 @@ Why: in test 33 the start of the generation matched the room image almost exactl
 ## Lip sync to the real song, scene by scene
 
 Status (2026-12-08): built. Per-scene audio slices masked to where the on-screen singer sings (src/lib/audioSlice.ts), an optional vocal stem on Setup, the clip played muted against its slice, **Add the lip-synced video**, the pack on the Post tab with a LatentSync Colab notebook (docs/templates/lipsync-shots.ipynb), and two one-call Gemini Omni tests (Spike 0: audio as its own part; audio inside an edited video). Waiting on: a run of the two Omni tests with the user's key (Google's docs say both should fail), and a first run of the notebook. A paid lip-sync API in the browser (Sync.so, fal.ai) is not wired: both want the key kept off the browser (a server proxy), which this app does not have.
+
+## Editor timeline export (or an editor MCP)
+
+Place each scene's clip at its start time over the song automatically.
+
+- Simplest: export a timeline file from the app, either FCPXML (Final Cut and Resolve), an EDL (Premiere and Resolve), or a Resolve Python script, with clips named by file tag.
+- Later: look at the community MCPs. DaVinci Resolve's are built on its official scripting API, so they're probably the most solid; some features need the paid Resolve Studio. Premiere's use a plugin. CapCut has only unofficial draft-file projects such as CapCutAPI/VectCutAPI, which may break.
+- Framecut already places clips from Drive, so check whether that's enough first.

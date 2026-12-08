@@ -5,6 +5,7 @@ import type { Effort } from '../settings';
 import { callTool, type ToolCallResult, type Usage } from './anthropic';
 import { BlueprintError, NoToolCallError } from './errors';
 import type { Sleep } from './retry';
+import { dropGroundSlabs, plainProblem } from '../clayInput';
 
 export interface StagingOptions {
   apiKey: string;
@@ -40,10 +41,11 @@ const call = (o: StagingOptions, content: string): Promise<ToolCallResult> =>
 const add = (a: Usage, b: Usage): Usage => ({ input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens });
 
 /** Reads a tool input, or says what is wrong with it in plain lines. */
-export function parseSuggestion(input: unknown): { ok: true; suggestion: StagingSuggestion } | { ok: false; problems: string[] } {
+export function parseSuggestion(raw: unknown): { ok: true; suggestion: StagingSuggestion } | { ok: false; problems: string[] } {
+  const { input, dropped } = dropGroundSlabs(raw);
   const r = stagingSuggestionSchema.safeParse(input);
-  if (r.success) return { ok: true, suggestion: r.data };
-  return { ok: false, problems: r.error.issues.slice(0, 8).map((i) => `${i.path.join('.') || 'input'}: ${i.message}`) };
+  if (r.success) return { ok: true, suggestion: dropped.length ? { ...r.data, notes: [r.data.notes, `Left out ${dropped.join(', ')}: the ground is already there.`].filter(Boolean).join(' ') } : r.data };
+  return { ok: false, problems: r.error.issues.slice(0, 8).map((i) => plainProblem(input, i.path as (string | number)[], i.message)) };
 }
 
 /**

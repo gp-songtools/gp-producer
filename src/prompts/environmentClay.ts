@@ -18,7 +18,7 @@ export function buildEnvironmentSystemPrompt(): string {
 # Units and shapes
 - Metres, z up. Put the middle of the place at x 0, y 0. The main view looks from negative y along +y, so x is left to right on screen and +y is the far side.
 - Shapes are cube, sphere, cylinder and cone. Every shape spans -1 to 1 before scale, so scale is HALF the size: a cube with scale (1, 0.45, 0.4) is 2 x 0.9 x 0.8 m. A cylinder's scale is (radius, radius, half-length) with its axis along z. rot is degrees about x, y, z.
-- The ground is a flat grey plane at z 0. Everything sits on it, so an object's loc z is its half-height. Nothing floats: a wall shelf or a wall TV sits on a cabinet or on the floor.
+- The ground is a flat grey plane at z 0. Everything sits on it, so an object's loc z is its half-height. Nothing floats: a wall shelf or a wall TV sits on a cabinet or on the floor. The ground (the floor of a room, a street, a field) is already there: never add a floor, ground or terrain plane of your own. Every scale value is between 0.02 and 40 (half-sizes in metres).
 
 # What to build
 - Real sizes. Match the place as the description and the image show it: a cramped flat is about 3 to 4 m by 4 to 5 m, not 8 m. A couch is about 2 x 0.9 x 0.8 m, a door 0.9 x 2.1 m, a standard lamp 1.6 m, a bucket 0.3 m. Use the image for where things stand relative to each other (what is left, right, behind), and keep that.

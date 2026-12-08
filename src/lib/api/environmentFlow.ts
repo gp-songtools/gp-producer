@@ -4,6 +4,7 @@ import type { Effort } from '../settings';
 import { callTool, type ContentBlock, type ToolCallResult } from './anthropic';
 import { BlueprintError, NoToolCallError } from './errors';
 import type { Sleep } from './retry';
+import { dropGroundSlabs, plainProblem } from '../clayInput';
 
 export interface EnvironmentClayOptions {
   apiKey: string;
@@ -17,10 +18,15 @@ export interface EnvironmentClayOptions {
   sleep?: Sleep;
 }
 
-export function parseEnvironmentClay(input: unknown): { ok: true; clay: EnvironmentClay } | { ok: false; problems: string[] } {
+export function parseEnvironmentClay(raw: unknown): { ok: true; clay: EnvironmentClay } | { ok: false; problems: string[] } {
+  const { input, dropped } = dropGroundSlabs(raw);
   const r = environmentClaySchema.safeParse(input);
-  if (r.success) return { ok: true, clay: { ...r.data, objects: r.data.objects.map(({ asset: _a, fromPlace: _f, ...o }) => ({ ...o, name: o.name.replace(/@/g, ''), becomes: o.becomes.replace(/@/g, '') })) } };
-  return { ok: false, problems: r.error.issues.slice(0, 8).map((i) => `${i.path.join('.') || 'input'}: ${i.message}`) };
+  if (r.success) {
+    const objects = r.data.objects.map(({ asset: _a, fromPlace: _f, ...o }) => ({ ...o, name: o.name.replace(/@/g, ''), becomes: o.becomes.replace(/@/g, '') }));
+    const note = dropped.length ? `Left out ${dropped.join(', ')}: the ground is already there.` : '';
+    return { ok: true, clay: { ...r.data, objects, notes: [r.data.notes, note].filter(Boolean).join(' ') } };
+  }
+  return { ok: false, problems: r.error.issues.slice(0, 8).map((i) => plainProblem(input, i.path as (string | number)[], i.message)) };
 }
 
 /** Asks Claude for the clay model of one environment (a place several scenes share). A proposal: nothing changes until the user accepts it. */

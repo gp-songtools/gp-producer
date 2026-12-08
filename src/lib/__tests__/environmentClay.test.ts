@@ -41,3 +41,33 @@ describe('environment clay model', () => {
     expect(body[0].messages[0].content.map((c) => c.type)).toEqual(['image', 'text']);
   });
 });
+
+describe('a floor slab and out-of-range sizes from Claude', () => {
+  const wall = { name: 'the back wall', becomes: 'a wall', shape: 'cube', loc: [0, 3, 1.25], scale: [2, 0.05, 1.25] };
+  const floor = { name: 'the floor', becomes: 'bare boards', shape: 'cube', loc: [0, 0, 0.01], scale: [50, 50, 0.01] };
+
+  it('drops a huge flat slab at floor level, and says so in the notes', () => {
+    const r = parseEnvironmentClay({ objects: [floor, wall], notes: 'A small flat.' });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.clay.objects.map((o) => o.name)).toEqual(['the back wall']);
+    expect(r.clay.notes).toBe('A small flat. Left out the floor: the ground is already there.');
+  });
+
+  it('keeps a normal rug, and names an oversized object in plain words for the correction', () => {
+    const rug = { name: 'the rug', becomes: 'a rug', shape: 'cube', loc: [0, 0, 0.02], scale: [1, 0.7, 0.02] };
+    expect(parseEnvironmentClay({ objects: [rug] }).ok).toBe(true);
+    const r = parseEnvironmentClay({ objects: [{ ...wall, name: 'the street outside', scale: [60, 0.05, 1.25] }] });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.problems[0]).toMatch(/^"the street outside": a half-size \(scale\) is out of range .* HALF the size in metres; every value must be between 0\.02 and 40\. Do not include a floor/);
+  });
+
+  it('tells Claude the ground is already there, for scenes too', async () => {
+    const { buildStagingSystemPrompt } = await import('../../prompts/stagingSuggestion');
+    for (const p of [buildEnvironmentSystemPrompt(), buildStagingSystemPrompt()]) expect(p).toContain('never add a floor, ground or terrain plane of your own');
+    const { parseSuggestion } = await import('../api/stagingFlow');
+    const r = parseSuggestion({ camera_text: 'a push', look: 'dim', objects: [floor, wall], figures: [] });
+    expect(r.ok && r.suggestion.objects.map((o) => o.name)).toEqual(['the back wall']);
+  });
+});

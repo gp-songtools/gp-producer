@@ -73,6 +73,10 @@ Optional. Drop your song here to scrub through it, jump to a time, and click any
 
 The audio stays in this browser tab's memory. It is **not saved** (add it again after a reload) and it is **never sent anywhere**, with one exception you control: the **Generate with Gemini** button in the audio brief sends it to Google.
 
+### Lip syncing
+
+The **Lip syncing** card, above the thematic vision, says whether characters are seen singing. It is on by default: singing scenes are planned as close-ups to lip-sync to the song afterwards. Turn it off for a video with **no lip sync**: no one is shown singing, talking or mouthing words, and the song plays over the pictures. New blueprints, **Revise scene with Claude** and Claude's clay sets then plan silent actions (a stare, a sneer, a shrug) in place of singing, Flow prompts get no sung-line timing, the LIP-SYNC badges and notes are hidden, and a scene whose prompt still has someone singing or talking gets an amber note so you can revise it. The same switch is the first thing in **Settings**; it applies to every project in this browser.
+
 ### Thematic vision
 
 Five boxes describe the look and feel: *Narrative arc*, *Visual tone*, *Mood*, *Color palette* and *Film aesthetic*. Fill in at least the arc or the tone; the more you give Claude, the more the video will feel like yours. Short, concrete phrases work better than long ones.
@@ -199,7 +203,7 @@ The button is off until the project has scenes.
 
 ### Clip files and Google Drive
 
-The **Clip files** card at the top of the Production tab keeps track of the clips you downloaded and can save them to your Google Drive.
+The **Clip files** card at the top of the Production tab keeps track of the clips you downloaded and can save them to your Google Drive. A video made or added on a scene in this app (with the Gemini API, or with **Add a video you made elsewhere**) is used here by itself, with nothing to download or pick: the newest one of each scene, unless you choose another with **Use as this scene's clip** in its kept list.
 
 - **Add clip files…** lets you choose the downloaded videos (several at once). Each file is matched to a scene by its name: the exact file tag first (capital letters don't matter), then the scene number at the start of the name (`3_take.mp4` goes to scene 3). A matched scene gets *Downloaded* ticked, and *File tag applied* too when the name was the exact tag. The card says how many matched, lists files it couldn't match ("Not matched: …") and files matched by scene number only (Save clips to Drive renames those to the file tag). Adding a clip for a scene that already has one replaces it.
 - The list under the buttons shows each scene's file tag and its state: *No clip yet*, *Clip added (this session)*, *On Drive*, or *Clip added earlier — add it again to upload*. The same line shows under **File tag** on each scene. Videos can be hundreds of MB, so they are kept only in this tab, never in the browser's storage: after a reload only the name is remembered, and you add the file again to upload it.
@@ -219,6 +223,12 @@ For each scene, in this order:
 6. Tick the boxes in the **Checklist** as you go: *Anchors attached*, *Base clip generated*, *Extension generated* (only for extended scenes), *Downloaded*, *File tag applied*. Ticks are saved with the project.
 
 Google Flow's own screens change, so this guide doesn't describe them; the app only prepares what you paste in.
+
+#### Optional: make the clip with the Gemini API instead of Flow
+
+Every scene without a Blender reference video has a **Make it with the Gemini API instead of Flow** panel under its base prompt. It sends the scene's newest **frame** as the first frame, the **character images** of the scene (a tick box for each) and the **prompt**, which you can edit in the panel first (the scene card keeps its own; **Back to the scene's prompt** restores it), to Google's video model with your Gemini key. Choose a resolution (each shows its price; 360p is about 2 cents a second), then **Make the clip**, which asks you to confirm the cost. Words Google's filter tends to refuse are flagged with a one-click swap, and with lip syncing off any singing or talking left in the prompt is flagged too. The video plays in the panel, is kept in this browser (a refresh doesn't lose it), and becomes the scene's clip for **Save clips to Drive**; the kept list lets you show another take, choose it as the clip, or delete it. In test 35 (scene 6) the character held his look from the frame and the character image on the first try.
+
+**Send to Flow sends only the words.** Flow does not get the frame or any character image, so it makes up the person and the place. For a scene with a recurring character, use this panel, or Flow's *Frames to Video* with the frame as the first frame.
 
 #### Optional: send prompts to Flow automatically
 
@@ -440,6 +450,7 @@ Known limits: the pictures Gemini makes are described only as "storyboard frame"
 
 Open **Settings** from the top right.
 
+- **Lip syncing:** whether characters are seen singing (see *Lip syncing* under the Setup tab). The same switch is on the Setup page.
 - **API keys:** your Anthropic and Gemini keys, with **Forget keys** to remove both. See the safety section below.
 - **Claude model and reasoning effort:** the model that writes the plan, and how much it thinks. Higher effort costs more and takes longer; "Model default" sends nothing and uses the model's own default.
 - **Gemini image models:** three roles. *Workhorse* is the everyday model for anchors and frames, *Hero* is for the best quality and strict continuity, *Draft* is quick and cheap. The names are just suggestions: use **Test key & list models** to see which models your key can use, assign one to each role, and click **Test** next to a role to render a real test image on your account.

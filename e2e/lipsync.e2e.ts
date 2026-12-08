@@ -41,7 +41,7 @@ test('lip sync: each LIP-SYNC scene\'s slice of the song, silent where the singe
   // Without the song, the scene asks for it.
   await page.goto(`${base}/production/2`);
   const strip = page.getByLabel('Scene audio slice');
-  await expect(strip).toContainText('Re-add your song (or vocal stem) on Setup');
+  await expect(strip).toContainText('Add your song (or vocal stem) on Setup');
   // Singing from 14 to 19 and from 21 to 24 (the backing line at 19 is silent): seconds from the scene's start at 12.
   await expect(strip.locator('[data-windows]')).toHaveText('2.00–7.00 s, 9.00–12.00 s');
 
@@ -50,6 +50,10 @@ test('lip sync: each LIP-SYNC scene\'s slice of the song, silent where the singe
   await page.locator('input[type=file][accept*="audio"]').first().setInputFiles({ name: 'song.wav', mimeType: 'audio/wav', buffer: toneWav(40) });
   await page.getByLabel('Vocal stem file').setInputFiles({ name: 'vocals.wav', mimeType: 'audio/wav', buffer: toneWav(40) });
   await expect(page.locator('[data-stem]')).toHaveText('vocals.wav');
+  // Both are kept with the project: a reload brings them back.
+  await page.reload();
+  await expect(page.locator('[data-stem]')).toHaveText('vocals.wav');
+  await expect(page.getByText('song.wav')).toBeVisible();
 
   await page.goto(`${base}/production/2`);
   await expect(strip).toContainText("This scene's 16.00 s of the vocal stem");

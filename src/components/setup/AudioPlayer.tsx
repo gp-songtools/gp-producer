@@ -72,14 +72,14 @@ export default function AudioPlayer() {
           </button>
           <input ref={fileRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden onChange={(e) => take(e.target.files?.[0])} />
           {project.audioFileName && (
-            <p className="mt-3 text-xs text-neutral-500">Last used: {project.audioFileName}. Audio isn't saved, so add it again to scrub.</p>
+            <p className="mt-3 text-xs text-neutral-500">Last used: {project.audioFileName}. Add it again to scrub (this browser no longer has it).</p>
           )}
         </div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
             <span className="truncate">{audio.name}{audio.duration ? ` · ${fmt(audio.duration)}` : ''}</span>
-            <button type="button" onClick={() => audio.clear()} className="rounded border border-neutral-700 px-2 py-1 hover:bg-neutral-800">Remove</button>
+            <button type="button" onClick={() => audio.removeSong(project.id)} className="rounded border border-neutral-700 px-2 py-1 hover:bg-neutral-800">Remove</button>
           </div>
           <audio
             ref={ref}
@@ -140,11 +140,12 @@ export default function AudioPlayer() {
             )}
             <input ref={stemRef} type="file" aria-label="Vocal stem file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden onChange={(e) => takeStem(e.target.files?.[0])} />
           </div>
-          <p className="mt-1 text-neutral-500">It must be the same length as the song and start at the same moment. Kept in this tab's memory only, like the song: add it again after a reload.</p>
+          <p className="mt-1 text-neutral-500">It must be the same length as the song and start at the same moment. Kept in this browser with the project, like the song.</p>
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
-      <p className="mt-2 text-xs text-neutral-500">Kept in this tab's memory only and never sent to Claude. It goes to Google only if you click "Generate with Gemini" in the audio brief, or run a Gemini lip-sync test on a scene (that scene's slice only).</p>
+      {audio.saveError && audio.projectId === project.id && <p role="alert" className="mt-2 text-xs text-amber-300">{audio.saveError}</p>}
+      <p className="mt-2 text-xs text-neutral-500">Kept in this browser with the project (a reload keeps it; deleting the project removes it), never in project exports, and never sent to Claude. It goes to Google only if you click "Generate with Gemini" in the audio brief, or run a Gemini lip-sync test on a scene (that scene's slice only).</p>
     </Card>
   );
 }

@@ -112,7 +112,7 @@ export default function SlicePackPanel({ tags, withheld, backing, spelling }: { 
         Each LIP-SYNC scene's stretch of the {source === 'stem' ? 'vocal stem' : 'song'} as its own WAV file, silent wherever the singer on screen must not sing, with the scene's clip (the one loaded in this tab, or else its newest video kept in this browser), and a Colab notebook that lip-syncs each clip to its slice. {lip.length} LIP-SYNC scene{lip.length === 1 ? '' : 's'}, {withClips} with a clip here.
       </p>
       {missing ? (
-        <p className="mt-1 text-xs text-amber-300">Re-add your song (or vocal stem) on <Link to={`/p/${project.id}/setup`} className="underline">Setup</Link> to slice audio for lip sync.</p>
+        <p className="mt-1 text-xs text-amber-300">Add your song (or vocal stem) on <Link to={`/p/${project.id}/setup`} className="underline">Setup</Link> to slice audio for lip sync.</p>
       ) : error ? (
         <p role="alert" className="mt-1 text-xs text-red-300">{error}</p>
       ) : (

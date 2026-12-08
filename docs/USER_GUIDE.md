@@ -71,9 +71,9 @@ Enter the song's total length as `3:34` or `214`. The app shows how many scenes 
 
 Optional. Drop your song here to scrub through it, jump to a time, and click any lyric line to hear it. This is for checking timestamps by ear.
 
-The audio stays in this browser tab's memory. It is **not saved** (add it again after a reload) and it is **never sent anywhere**, with one exception you control: the **Generate with Gemini** button in the audio brief sends it to Google.
+The audio is **kept in this browser with the project**, so a reload or coming back later brings it back (each project keeps its own song). **Remove** takes it out again, and deleting the project deletes it. It is not in project exports (add it again after importing on another computer), and it is **never sent anywhere** except where you choose: the **Generate with Gemini** button in the audio brief, a Gemini lip-sync test, and Lip-sync on RunPod (that scene's slice only). If the browser's storage is full or blocked, an amber note says the file is only kept until the tab closes.
 
-**Vocal stem (optional, for lip sync).** With lip syncing on, **Add a vocal stem** takes the singing alone, without the music (from any stem splitter). Lip-sync audio slices are then cut from it instead of the full song, which a lip-sync tool follows better. It must start at the same moment as the song and be as long. Like the song, it stays in this tab's memory only. **Remove the vocal stem** goes back to the song.
+**Vocal stem (optional, for lip sync).** With lip syncing on, **Add a vocal stem** takes the singing alone, without the music (from any stem splitter). Lip-sync audio slices are then cut from it instead of the full song, which a lip-sync tool follows better. It must start at the same moment as the song and be as long. Like the song, it is kept in this browser with the project. **Remove the vocal stem** goes back to the song.
 
 ### Lip syncing
 
@@ -433,7 +433,7 @@ Whatever your lip-sync tool is, check one run: confirm it really stops lip-synci
 
 Instead of lip-syncing the assembled video, each LIP-SYNC scene can be lip-synced on its own, to exactly its stretch of the song.
 
-**On the scene (Production tab).** Under the LIP-SYNC reminders, **Scene audio slice** cuts the scene's stretch of the song (or of the vocal stem) in your browser, from the scene's start to its end, to the sample. Nothing is sent anywhere. It lists where the singer on screen sings, in seconds from the start of the clip. **Masked to the singing** (the default) is silent everywhere else: outside the scene's vocal window, from an INSTRUMENTAL or ECHO tag (or any tag you typed) until the next sung line, in a NARRATOR stretch, and on backing-vocal lines unless the Post tab keeps them as sung lines. It fades in and out over 20 milliseconds around each sung stretch, so a word is never clipped. **Raw slice** is the same stretch unchanged. **Download audio slice (.wav)** saves the one shown, named `<file tag>_audio.wav` (masked) or `<file tag>_audio_full.wav` (raw). The stop tags are the ones the lyrics file uses: those you typed, plus the brief's once you have ticked them as checked by ear. If the song is not in the tab (after a reload), the scene says to re-add it on Setup.
+**On the scene (Production tab).** Under the LIP-SYNC reminders, **Scene audio slice** cuts the scene's stretch of the song (or of the vocal stem) in your browser, from the scene's start to its end, to the sample. Nothing is sent anywhere. It lists where the singer on screen sings, in seconds from the start of the clip. **Masked to the singing** (the default) is silent everywhere else: outside the scene's vocal window, from an INSTRUMENTAL or ECHO tag (or any tag you typed) until the next sung line, in a NARRATOR stretch, and on backing-vocal lines unless the Post tab keeps them as sung lines. It fades in and out over 20 milliseconds around each sung stretch, so a word is never clipped. **Raw slice** is the same stretch unchanged. **Download audio slice (.wav)** saves the one shown, named `<file tag>_audio.wav` (masked) or `<file tag>_audio_full.wav` (raw). The stop tags are the ones the lyrics file uses: those you typed, plus the brief's once you have ticked them as checked by ear. If the project has no song yet, the scene says to add it on Setup.
 
 When the scene has a clip in this tab, the clip plays **muted with the slice of the song** under it, so you can judge the timing against the real song.
 
@@ -451,7 +451,7 @@ The quickest way to lip-sync a singing scene: the app sends the scene to RunPod'
 
 **Put it in the app.** Open **Settings** (the gear), paste it into **RunPod API key**, click outside the box, then click **Check RunPod**. That check is free. "RunPod answered" means this browser can use it. RunPod's shared service won't test a key for free, so a mistyped key only shows on the first run, as "RunPod did not accept the API key" (nothing is charged then). If it says the browser was not allowed, use the Colab notebook (the RunPod cell) from the pack instead. The key stays in this browser, like your other keys, and is sent only to RunPod. Never paste it into a chat or a shared file; **Forget keys** removes it.
 
-**One scene (Production tab).** On a LIP-SYNC scene, under **Scene audio slice**, click **Lip-sync on RunPod ($0.25)**. It needs the song (or the vocal stem) re-added on Setup, someone singing in the scene's slice, and the scene's frame or its clip (then the clip's first frame is used). The first time, Google asks you to sign in to Drive: RunPod fetches the picture and the masked slice from temporary links in your Drive's GP Song Tools folder, which the app deletes when the run is done. The line under the button says what is happening (waiting for a GPU, making the video). The result is kept with the scene's videos, marked lip-synced, and becomes the scene's clip.
+**One scene (Production tab).** On a LIP-SYNC scene, under **Scene audio slice**, click **Lip-sync on RunPod ($0.25)**. It needs the song (or the vocal stem) added on Setup, someone singing in the scene's slice, and the scene's frame or its clip (then the clip's first frame is used). The first time, Google asks you to sign in to Drive: RunPod fetches the picture and the masked slice from temporary links in your Drive's GP Song Tools folder, which the app deletes when the run is done. The line under the button says what is happening (waiting for a GPU, making the video). The result is kept with the scene's videos, marked lip-synced, and becomes the scene's clip.
 
 **Every scene at once (Post tab).** **Lip-sync all on RunPod** shows how many scenes can go and what it will cost, asks you to confirm, and runs them all at the same time, each with its own status line.
 
@@ -620,7 +620,7 @@ Claude and Gemini charge for what you use: generating a blueprint, every image, 
 
 ### Audio brief
 
-- **Button disabled:** it needs a Gemini key and a song loaded under **Local audio** (re-add it after a reload).
+- **Button disabled:** it needs a Gemini key and a song loaded under **Local audio**.
 - **"too large":** the limit for sending directly is about 14 MB. Export a smaller file, such as a 128 kbps MP3, or use the manual route.
 - **Model not found, or it won't take audio:** change the **Audio brief model** in Settings to one of the suggested models, or one from **Test key & list models**.
 

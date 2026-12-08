@@ -4,7 +4,7 @@ import { newProject, type ImageOwner, type ImageRecord, type Project, type RunRe
 
 // Namespaced so it can't collide with other apps on the same github.io origin.
 const DB_NAME = 'gp-producer';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
@@ -24,6 +24,7 @@ function db(): Promise<IDBPDatabase> {
       }
       if (oldVersion < 2) d.createObjectStore('clays', { keyPath: ['projectId', 'scene', 'source'] }).createIndex('projectId', 'projectId');
       if (oldVersion < 3) d.createObjectStore('results', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+      if (oldVersion < 4) d.createObjectStore('audio', { keyPath: ['projectId', 'kind'] }).createIndex('projectId', 'projectId');
     },
   });
   return dbPromise;
@@ -35,7 +36,30 @@ export async function _resetDbForTests(): Promise<void> {
   dbPromise = null;
 }
 
-const PER_PROJECT_STORES = ['anchors', 'scenes', 'images', 'runs', 'clays', 'results'] as const;
+const PER_PROJECT_STORES = ['anchors', 'scenes', 'images', 'runs', 'clays', 'results', 'audio'] as const;
+
+/** The project's song or vocal stem, kept in this browser so a reload does not lose it. Never exported, never sent anywhere. */
+export type AudioKind = 'song' | 'stem';
+export interface AudioRecord {
+  projectId: string;
+  kind: AudioKind;
+  name: string;
+  type: string;
+  blob: Blob;
+  savedAt: number;
+}
+
+export async function putAudio(r: AudioRecord): Promise<void> {
+  await (await db()).put('audio', r);
+}
+
+export async function getAudio(projectId: string, kind: AudioKind): Promise<AudioRecord | undefined> {
+  return (await db()).get('audio', [projectId, kind]);
+}
+
+export async function deleteAudio(projectId: string, kind: AudioKind): Promise<void> {
+  await (await db()).delete('audio', [projectId, kind]);
+}
 
 /** A grey (clay) video kept for a scene so a reload does not lose it. One per scene and way of making it. */
 export type ClaySource = 'browser' | 'github' | 'file';

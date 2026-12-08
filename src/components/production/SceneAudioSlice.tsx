@@ -66,7 +66,7 @@ export default function SceneAudioSlice({ scene, projectId }: { scene: Scene; pr
       </p>
       {missing ? (
         <p className="text-amber-200" role="note">
-          Re-add your song (or vocal stem) on <Link to={`/p/${projectId}/setup`} className="underline">Setup</Link> to slice audio for lip sync. Audio is kept in this tab's memory only, so a reload forgets it.
+          Add your song (or vocal stem) on <Link to={`/p/${projectId}/setup`} className="underline">Setup</Link> to slice audio for lip sync. Once added, it stays with the project in this browser.
         </p>
       ) : error ? (
         <p role="alert" className="text-red-300">{error}</p>

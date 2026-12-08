@@ -4,6 +4,7 @@ import { TAB_LABEL } from '../lib/pageTitle';
 import ProjectSwitcher from '../components/layout/ProjectSwitcher';
 import SongSpecShared from '../components/layout/SongSpecShared';
 import TabBar from '../components/layout/TabBar';
+import { useAudioStore } from '../store/audioStore';
 import { useImageStore } from '../store/imageStore';
 import { useProjectStore } from '../store/projectStore';
 
@@ -18,6 +19,7 @@ export default function ProjectLayout() {
   useEffect(() => {
     void load(projectId);
     void useImageStore.getState().load(projectId);
+    void useAudioStore.getState().restore(projectId);
   }, [projectId, load]);
 
   // Write pending edits when leaving a project (or closing the tab).

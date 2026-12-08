@@ -8,6 +8,7 @@ import { lastFrame, trimExact, videoSeconds } from '../../lib/lastFrame';
 import { imageRefs, withContinuity, type ImageNaming } from '../../lib/referencePrompt';
 import { refusalHelp, riskyWords, saferWords } from '../../lib/filterWords';
 import { deleteResult, listResults, putResult, type ResultRecord } from '../../lib/db';
+import { takeAsClip } from '../../lib/keptClips';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
 import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
 import { omniKey, useOmniStore } from '../../store/omniStore';
@@ -80,9 +81,10 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
       const g: Generation = { interaction: id, at, resolution: '720p', seconds: secs > 0 ? Math.round(secs * 10) / 10 : seconds, cost: 0, uploaded: file.name };
       await putResult({ id, projectId, scene: scene.scene, blob: file, generation: g, createdAt: Date.now() });
       store().setOutput(projectId, scene.scene, { video: file, interactionId: id, generation: g });
+      await asClip(file);
       void lastFrame(file).then((f) => store().setFrame(projectId, scene.scene, f)).catch(() => undefined);
       await reloadKept();
-      setAdding(`Added ${file.name}. It is shown below and kept with this scene's videos.`);
+      setAdding(`Added ${file.name}. It is shown below, kept with this scene's videos, and is now this scene's clip for Save clips to Drive.`);
     } catch (e) {
       setAdding(`Could not add it: ${e instanceof Error ? e.message : String(e)}. Storage may be full or unavailable (a private window).`);
     }
@@ -100,8 +102,12 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
       setRecovering(`Could not get it again: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
+  // The newest video becomes the scene's clip for Save clips to Drive (another kept one can be chosen in the list).
+  const asClip = (blob: Blob) => takeAsClip(projectId, useProjectStore.getState().scenes.find((x) => x.scene === scene.scene) ?? scene, blob).catch(() => undefined);
   const keep = (video: Blob, interactionId: string, generation: Generation) =>
-    void putResult({ id: interactionId, projectId, scene: scene.scene, blob: video, generation, createdAt: Date.parse(generation.at) || Date.now() }).then(() => reloadKept()).catch(() => undefined);
+    void putResult({ id: interactionId, projectId, scene: scene.scene, blob: video, generation, createdAt: Date.parse(generation.at) || Date.now() })
+      .then(() => Promise.all([reloadKept(), asClip(video)]))
+      .catch(() => undefined);
   const anchors = useProjectStore((s) => s.anchors);
   const allScenes = useProjectStore((s) => s.scenes);
   const prev = [...allScenes].filter((x) => x.scene < scene.scene).sort((a, b) => b.scene - a.scene)[0];
@@ -388,6 +394,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
                         {new Date(r.generation.at).toLocaleString()}, {r.generation.uploaded ? `added by you (${r.generation.uploaded})` : r.generation.resolution}{r.generation.edit ? ', an edit' : ''}{r.id === out.interactionId ? ' (shown above)' : ''}
                       </span>
                       {r.id !== out.interactionId && <button type="button" onClick={() => store().setOutput(projectId, scene.scene, { video: r.blob, interactionId: r.id, generation: r.generation })} className={small}>Show</button>}
+                      <button type="button" title="Save clips to Drive (at the top of the page) uploads this one for the scene." onClick={() => void asClip(r.blob).then(() => setRecovering('This video is now the scene\'s clip for Save clips to Drive.'))} className={small}>Use as this scene&rsquo;s clip</button>
                       <button type="button" onClick={() => downloadBlob(r.blob, `shot${scene.scene}_omni_${r.generation.resolution}_${r.generation.at.slice(0, 16).replace(/[-:T]/g, '')}.mp4`, projectId)} className={small}>Download</button>
                       {!r.generation.uploaded && <button type="button" disabled={!geminiKey || recovering.startsWith('Asking')} title="Asks Google for this generation again by its id and replaces the kept copy. Free; generates nothing." onClick={() => void refetch(r)} className={small}>Get it again from Google</button>}
                       <button type="button" onClick={() => { if (window.confirm('Delete this kept video from this browser? Download it first if you want it.')) void deleteResult(r.id).then(() => reloadKept()); }} className={small}>Delete</button>

@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SongDrive } from '../../lib/drive';
 import { saveProjectToDrive, stopMessage, summaryText, type DriveSaveSummary } from '../../lib/driveSave';
 import { CLIP_STATE_TEXT, clipState, matchClipFiles } from '../../lib/clipFiles';
 import * as db from '../../lib/db';
 import { buildFileTag } from '../../lib/ledger/fileTag';
+import { fillClipsFromKept } from '../../lib/keptClips';
 import { exportProjectArchive } from '../../lib/projectArchive';
 import { SongSpec } from '../../lib/songSpec';
 import { useClipStore } from '../../store/clipStore';
@@ -27,6 +28,11 @@ export default function ClipFilesCard({ scenes, projectId }: { scenes: Scene[]; 
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [result, setResult] = useState<{ text: string; ok: boolean; sum?: DriveSaveSummary } | null>(null);
+  // Videos made or added on the scenes are kept in this browser: use them as the clips, so nothing has to be downloaded and picked again.
+  const sceneCount = scenes.length;
+  useEffect(() => {
+    if (projectId) void fillClipsFromKept(projectId, useProjectStore.getState().scenes);
+  }, [projectId, sceneCount]);
 
   const onPick = async (list: FileList | null) => {
     const picked = Array.from(list ?? []);
@@ -59,6 +65,8 @@ export default function ClipFilesCard({ scenes, projectId }: { scenes: Scene[]; 
       try {
         await signing;
         await useProjectStore.getState().flush();
+        const cur = useProjectStore.getState().project;
+        if (cur) await fillClipsFromKept(cur.id, useProjectStore.getState().scenes);
         const st = useProjectStore.getState();
         const project = st.project;
         if (!project) return;
@@ -101,7 +109,7 @@ export default function ClipFilesCard({ scenes, projectId }: { scenes: Scene[]; 
     <section aria-label="Clip files" className="mb-4 rounded-lg border border-neutral-800 bg-neutral-900/50 p-3" data-testid="clip-files">
       <h2 className="text-sm font-semibold">Clip files</h2>
       <p className="mt-1 text-xs text-neutral-400">
-        Add the clips you downloaded from Flow. They are matched to scenes by file tag (or scene number) and ticked off below. The videos stay in this tab until you save them to Google Drive; only their names are remembered.
+        Videos made or added on a scene (in its Gemini Omni panel) are used here on their own: the newest one of each scene, unless you choose another with &ldquo;Use as this scene&rsquo;s clip&rdquo; in its kept list. For clips made in Flow, add the files you downloaded: they are matched to scenes by file tag (or scene number). Save clips to Drive then uploads them all.
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <input ref={inputRef} type="file" multiple accept="video/*,.mp4,.mov,.webm" className="hidden" data-testid="clip-input" onChange={(e) => void onPick(e.target.files)} />

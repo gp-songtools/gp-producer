@@ -42,6 +42,7 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
   const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
   const [busy, setBusy] = useState(false);
   const [wordsB, setWordsB] = useState(probePrompt('omni-muxed'));
+  const [silent, setSilent] = useState(false);
   const [status, setStatus] = useState<{ text: string; bad?: boolean } | null>(null);
   const [result, setResult] = useState<{ blob: Blob; probe: Probe } | null>(null);
   const url = useBlobUrl(result?.blob, result ? `${result.probe}:${result.blob.size}` : undefined);
@@ -60,7 +61,7 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
     setResult(null);
     setStatus({ text: probe === 'omni-muxed' ? 'Making the video of the frame with the song under it, then sending it…' : 'Sending the frame and the audio slice to Google…' });
     try {
-      const sung = maskSamples(sliceSamples(audio, scene.start_sec, scene.start_sec + seconds), audio.sampleRate, windows);
+      const sung = silent ? new Float32Array(Math.round(seconds * audio.sampleRate)) : maskSamples(sliceSamples(audio, scene.start_sec, scene.start_sec + seconds), audio.sampleRate, windows);
       const r =
         probe === 'omni-audio'
           ? await generateOmni({ apiKey: geminiKey, resolution: '360p', seconds, prompt: probePrompt(probe), images: [frame.blob], audio: encodeWav(sung, audio.sampleRate) })
@@ -120,6 +121,10 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
             <button type="button" onClick={() => setWordsB(PLAIN_B)} className={btn}>Use plain words</button>
             <button type="button" onClick={() => setWordsB(probePrompt('omni-muxed'))} className={btn}>Back to the lip-sync words</button>
           </div>
+          <label className="flex items-start gap-1.5">
+            <input type="checkbox" checked={silent} onChange={(e) => setSilent(e.target.checked)} className="mt-0.5" />
+            <span>Send silence instead of the song (to find what the filter objects to: if a test with silence goes through and the same test with the song is refused, the filter is listening to the singing).</span>
+          </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || !geminiKey || !frame} onClick={() => void run('omni-audio')} className={btn}>Test A: send the slice as audio</button>
             <button type="button" disabled={busy || !geminiKey || !frame} onClick={() => void run('omni-muxed')} className={btn}>Test B: send it inside a video</button>

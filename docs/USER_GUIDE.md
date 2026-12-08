@@ -455,7 +455,7 @@ The quickest way to lip-sync a singing scene: the app sends the scene to RunPod'
 
 **Every scene at once (Post tab).** **Lip-sync all on RunPod** shows how many scenes can go and what it will cost, asks you to confirm, and runs them all at the same time, each with its own status line.
 
-**If the video can't be downloaded.** RunPod keeps each result for 7 days. If the browser isn't allowed to fetch it, the status line shows **Open the video**: save it, then use **Add the lip-synced video** on the scene. If the Drive files can't be deleted, the message says so; delete the files named `gp-producer-temp-…` from your GP Song Tools folder.
+**Saving the video (one step by hand, for now).** RunPod's video server only lets RunPod's own website download its files, so the app can't take the result in by itself. When the run is done, the video plays under the button: save it from the player (the ⋮ menu, then **Download**, or right-click, **Save video as…**), then add the saved file with **Add the lip-synced video**. It becomes the scene's clip, marked lip-synced. RunPod keeps each result for 7 days, and **Open the video** opens it in a new tab. If the Drive files can't be deleted, the message says so; delete the files named `gp-producer-temp-…` from your GP Song Tools folder.
 
 ### Exports and backups
 

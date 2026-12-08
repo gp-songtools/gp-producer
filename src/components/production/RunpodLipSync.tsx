@@ -17,18 +17,25 @@ const btn = 'rounded border border-sky-800 px-2 py-1 text-xs hover:bg-sky-900/40
 
 export type RunpodStatus = { text: string; bad?: boolean; url?: string } | null;
 
-/** A status line for a RunPod run, with a link to the video when only its download was refused. */
+/**
+ * A status line for a RunPod run. When RunPod made the video but would not let this page download it (its video server only allows
+ * RunPod's own site), the video plays here from RunPod's link, which needs no permission, so it can be saved from the player.
+ */
 export function RunpodStatusLine({ status }: { status: RunpodStatus }) {
   if (!status) return null;
+  if (status.url)
+    return (
+      <div role="status" className="space-y-1 text-amber-200" data-runpod-result>
+        <p>
+          RunPod made the video, but only lets its own website download it. Save it from the player: the ⋮ menu, then <strong>Download</strong> (or right-click, <strong>Save video as…</strong>). Then add the saved file with <strong>Add the lip-synced video</strong>. RunPod keeps it for 7 days.{' '}
+          <a href={status.url} target="_blank" rel="noreferrer" className="underline">Open the video</a>
+        </p>
+        <video src={status.url} controls preload="metadata" className="w-full max-w-sm rounded border border-neutral-700" aria-label="The lip-synced video on RunPod" />
+      </div>
+    );
   return (
     <p role={status.bad ? 'alert' : 'status'} className={status.bad ? 'text-red-300' : 'text-emerald-300'}>
       {status.text}
-      {status.url && (
-        <>
-          {' '}
-          <a href={status.url} target="_blank" rel="noreferrer" className="underline">Open the video</a>
-        </>
-      )}
     </p>
   );
 }

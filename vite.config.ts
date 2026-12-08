@@ -10,7 +10,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://accounts.google.com",
   "frame-src https://accounts.google.com",
   "img-src 'self' data: blob:",
-  "media-src 'self' blob:",
+  "media-src 'self' blob: https://*.runpod.ai https://*.runpod.io",
   "font-src 'self'",
   "connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com https://cloudflareinsights.com https://www.googleapis.com https://api.github.com https://api.runpod.ai https://*.runpod.ai https://*.runpod.io https://accounts.google.com http://127.0.0.1:8791",
   "object-src 'none'",

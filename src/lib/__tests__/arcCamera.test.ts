@@ -57,3 +57,26 @@ describe('an arc in the set', () => {
     expect(end[1]).toBeCloseTo(0, 4);
   });
 });
+
+describe('a person at the end of an arc (test 33)', () => {
+  const seated = (arc: number, end: [number, number, number]): StagingLayout => ({
+    camera: { start: [0, -3, 1.3], end, target: [0, 0, 1.1], ease: true, arc },
+    objects: [{ name: 'the armchair seat', becomes: 'an armchair', shape: 'cube', loc: [0, 0.2, 0.22], scale: [0.4, 0.4, 0.22] }],
+    figures: [{ y: 0, x0: 0, span: 0, face: [0, 1], bodyHeight: 0.95, acts: [{ kind: 'look', start: 2.5, end: 5, toward: [1, 1] }] }],
+  });
+  const away = (w: string[]) => w.some((s) => s.includes('faces away from the camera'));
+
+  it('warns when the camera ends behind where he looks, and not when it ends at right angles (his profile)', () => {
+    expect(away(layoutWarnings(seated(-45, [-1.27, -1.27, 1.2]), 7))).toBe(true);
+    expect(away(layoutWarnings(seated(-90, [-2.6, 0, 1.2]), 7))).toBe(true);
+    expect(away(layoutWarnings(seated(45, [1.27, -1.27, 1.2]), 7))).toBe(false);
+  });
+
+  it('warns about a seated man at standing height', () => {
+    const tall = { ...seated(45, [1.27, -1.27, 1.2]), figures: [{ y: 0, x0: 0, span: 0, face: [0, 1] as [number, number] }] };
+    const sits = (w: string[]) => w.some((s) => s.includes('sits, but its grey body is 1.4 m tall'));
+    expect(sits(layoutWarnings(tall, 7, ['the man sits slumped on the chair']))).toBe(true);
+    expect(sits(layoutWarnings(tall, 7, ['the man walks in']))).toBe(false);
+    expect(sits(layoutWarnings(seated(45, [1.27, -1.27, 1.2]), 7, ['the man sits slumped']))).toBe(false);
+  });
+});

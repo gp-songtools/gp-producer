@@ -36,9 +36,9 @@ function distToSegment(px: number, py: number, x1: number, x2: number, y: number
 
 /**
  * Plain-language problems in a layout that the manual tests showed to matter (docs/RENDER_PACK.md). Not blocking.
- * `seconds` is the clip length.
+ * `seconds` is the clip length. `words` (optional, one per figure) is what the scene says about each figure (who, what it becomes, its motion).
  */
-export function layoutWarnings(layout: StagingLayout, seconds: number): string[] {
+export function layoutWarnings(layout: StagingLayout, seconds: number, words: string[] = []): string[] {
   const out: string[] = [];
   if (!layout.objects.length) out.push('The set has no objects, so Flow has nothing to keep in place.');
   const walkers = layout.figures.map((f, i) => ({ f, i })).filter(({ f }) => f.span > 0 || f.path);
@@ -78,7 +78,12 @@ export function layoutWarnings(layout: StagingLayout, seconds: number): string[]
   layout.figures.forEach((f, i) => {
     if (f.rise) out.push(`Figure ${i + 1} rises out of the ground. In tests 11 to 15 every rise disturbed the whole image where the figure came into view; figures that walked in from the edge of the frame (tests 16 to 19) did not. Walking in is the safer choice.`);
   });
-  out.push(...frameProblems(layout, seconds), ...objectFrameProblems(layout, seconds), ...cameraBlocked(layout, seconds), ...floating(layout.objects));
+  out.push(...frameProblems(layout, seconds), ...objectFrameProblems(layout, seconds), ...cameraBlocked(layout, seconds), ...facingAtEnd(layout), ...floating(layout.objects));
+  // A seated person drawn at standing height reads as a standing person in the clay (test 33).
+  layout.figures.forEach((f, i) => {
+    const h = f.bodyHeight ?? (i % 2 === 0 ? 1.4 : 1.0);
+    if (h > 1.15 && SEATED.test(words[i] ?? '')) out.push(`Figure ${i + 1} sits, but its grey body is ${h} m tall, standing height, so the clay shows a standing person (test 33). Give it a body height of about 0.95 and a chair or couch shape under it, unless a desk or table hides its legs.`);
+  });
   layout.figures.forEach((f, i) => {
     if (f.rise && (f.rise[0] < 0 || f.rise[1] > seconds || f.rise[0] >= f.rise[1])) out.push(`Figure ${i + 1}: the rise (${f.rise[0]} to ${f.rise[1]} s) does not fit inside the ${seconds} s clip.`);
     for (const a of f.acts ?? []) {
@@ -184,6 +189,34 @@ function objectFrameProblems(layout: StagingLayout, seconds: number): string[] {
 
 /** "a", "a and b", "a, b and c". */
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+const SEATED = /\b(sits?|sitting|seated|slumped|slumps|slouch\w*|perched|kneel\w*|crouch\w*)\b/i;
+
+/** Which way a standing or seated figure's head points at the end of the clip: its last look or turn, else the way it faces. */
+function finalFacing(f: StagingLayout['figures'][number]): [number, number] | undefined {
+  const acts = (f.acts ?? []).filter((a) => (a.kind === 'look' || a.kind === 'turn') && a.toward).sort((a, b) => a.end - b.end);
+  return acts.length ? acts[acts.length - 1].toward : (f.faceEnd ?? f.face);
+}
+
+/**
+ * A figure that faces away from where the camera ends shows the back of its head in the last frame. Test 33: an arc that ended on the side
+ * Dev turned away from showed his ear and hair instead of his profile. Said as a check, since a back view can be meant.
+ */
+function facingAtEnd(layout: StagingLayout): string[] {
+  const c = layout.camera;
+  if (!c) return [];
+  const cam = cameraPose(c, 1).pos;
+  const out: string[] = [];
+  layout.figures.forEach((f, i) => {
+    const at = restingPlace(f);
+    const dir = finalFacing(f);
+    if (!at || !dir || (dir[0] === 0 && dir[1] === 0)) return;
+    const v = [cam[0] - at[0], cam[1] - at[1]];
+    const cos = (v[0] * dir[0] + v[1] * dir[1]) / (Math.hypot(v[0], v[1]) * Math.hypot(dir[0], dir[1]) || 1);
+    if (cos < -0.2) out.push(`At the end of the clip figure ${i + 1} faces away from the camera, so the last frame shows the back of its head. If the end should show the face or a profile, end the camera on the side it faces; for a profile, at right angles to where it looks.`);
+  });
+  return out;
+}
 
 /** Whether a point is inside an object's box (its rotation about z counted; a sphere, cylinder or cone is taken as its box). */
 function inside(o: LayoutObject, p: Vec3, margin = 0): boolean {

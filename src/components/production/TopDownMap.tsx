@@ -1,7 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
+import { fullMap, scrollBy, zoomAt, type MapView } from '../../lib/mapView';
 import { topDownOf } from '../../lib/topDown';
 import type { StagingLayout } from '../../types/blueprint';
 
 const W = 560;
+const mapBtn = 'rounded border border-neutral-700 px-2 py-0.5 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 
 /**
  * A map of the set seen from above, drawn from the layout's numbers: the camera's path and what it sees at the start and the end,
@@ -25,21 +28,79 @@ export default function TopDownMap({ layout, labels = false }: { layout: Staging
   };
   const gridX = Array.from({ length: maxX - minX + 1 }, (_, i) => minX + i);
   const gridY = Array.from({ length: maxY - minY + 1 }, (_, i) => minY + i);
+  const Wv = (maxX - minX) * m;
+  const [view, setView] = useState<MapView>(fullMap);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const size = useRef({ Wv, H });
+  size.current = { Wv, H };
+  // Text and markers keep their size on screen as the map zooms.
+  const k = 1 / view.z;
+  // Mouse wheel or pinch: zoom on the point under the pointer (a listener that may stop the page scrolling).
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const f = Math.exp(-(e.ctrlKey ? e.deltaY * 2 : e.deltaY) / 300);
+      setView((v) => zoomAt(v, f, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, size.current.Wv, size.current.H));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+  const zoomBy = (f: number) => setView((v) => zoomAt(v, f, 0.5, 0.5, Wv, H));
+  const onKey = (e: React.KeyboardEvent) => {
+    const moves: Record<string, [number, number]> = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.15], ArrowDown: [0, 0.15] };
+    if (moves[e.key]) {
+      e.preventDefault();
+      setView((v) => scrollBy(v, moves[e.key][0], moves[e.key][1], Wv, H));
+    } else if (e.key === '+' || e.key === '=') zoomBy(1.4);
+    else if (e.key === '-') zoomBy(1 / 1.4);
+  };
   const summary = `Top-down map of the set: ${layout.objects.length} objects, ${layout.figures.length} figures${t.camera ? `, camera from (${t.camera.start.map((v) => v.toFixed(1)).join(', ')}) ${t.camera.arc ? `around a ${Math.abs(t.camera.arc)}-degree arc ` : ''}to (${t.camera.end.map((v) => v.toFixed(1)).join(', ')})` : ''}.`;
 
   return (
     <figure className="space-y-1">
-      <svg role="img" aria-label={summary} viewBox={`0 0 ${(maxX - minX) * m} ${H}`} className="w-full max-w-xl rounded border border-neutral-800 bg-neutral-950">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Zoom the map">
+        <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.4)} className={mapBtn}>+</button>
+        <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.4)} disabled={view.z === 1} className={mapBtn}>−</button>
+        <button type="button" onClick={() => setView(fullMap)} disabled={view.z === 1 && view.x === 0 && view.y === 0} className={mapBtn}>Reset the map</button>
+        <span className="text-[11px] text-neutral-500" data-map-zoom>{view.z === 1 ? 'Whole map.' : `${view.z.toFixed(1)}×.`} Scroll the wheel to zoom; drag to move it.</span>
+      </div>
+      <svg
+        ref={svg}
+        role="img"
+        tabIndex={0}
+        aria-label={summary}
+        viewBox={`${view.x} ${view.y} ${Wv / view.z} ${H / view.z}`}
+        onPointerDown={(e) => {
+          drag.current = { x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          const dx = (drag.current.x - e.clientX) / r.width;
+          const dy = (drag.current.y - e.clientY) / r.height;
+          drag.current = { x: e.clientX, y: e.clientY };
+          setView((v) => scrollBy(v, dx, dy, Wv, H));
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        onKeyDown={onKey}
+        className="w-full max-w-xl cursor-grab touch-none rounded border border-neutral-800 bg-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing [&_*]:[vector-effect:non-scaling-stroke]"
+      >
         {gridX.map((x) => (
           <g key={`x${x}`}>
             <line x1={X(x)} x2={X(x)} y1={0} y2={H} stroke="#262626" strokeWidth={x === 0 ? 1.5 : 0.5} />
-            {x % 2 === 0 && <text x={X(x) + 2} y={H - 3} fontSize={9} fill="#737373">{x}</text>}
+            {x % 2 === 0 && <text x={X(x) + 2 * k} y={view.y + H / view.z - 3 * k} fontSize={9 * k} fill="#737373">{x}</text>}
           </g>
         ))}
         {gridY.map((y) => (
           <g key={`y${y}`}>
             <line y1={Y(y)} y2={Y(y)} x1={0} x2={(maxX - minX) * m} stroke="#262626" strokeWidth={y === 0 ? 1.5 : 0.5} />
-            {y % 2 === 0 && <text x={2} y={Y(y) - 2} fontSize={9} fill="#737373">{y}</text>}
+            {y % 2 === 0 && <text x={view.x + 2 * k} y={Y(y) - 2 * k} fontSize={9 * k} fill="#737373">{y}</text>}
           </g>
         ))}
         {t.camera && (
@@ -57,7 +118,7 @@ export default function TopDownMap({ layout, labels = false }: { layout: Staging
             <g key={i}>
               <circle cx={X(s.cx)} cy={Y(s.cy)} r={s.r * m} fill="#fbbf24" fillOpacity={0.6} stroke="#fbbf24"><title>{s.label}</title></circle>
               {s.face && len > 0 && <line x1={X(s.cx)} y1={Y(s.cy)} x2={X(s.cx + (s.face[0] / len) * 0.7)} y2={Y(s.cy + (s.face[1] / len) * 0.7)} stroke="#fbbf24" strokeWidth={2} />}
-              <text x={X(s.cx) + s.r * m + 2} y={Y(s.cy) + 3} fontSize={10} fill="#fbbf24">{s.label.replace('Figure ', '')}</text>
+              <text x={X(s.cx) + s.r * m + 2 * k} y={Y(s.cy) + 3 * k} fontSize={10 * k} fill="#fbbf24">{s.label.replace('Figure ', '')}</text>
             </g>
           );
         })}
@@ -65,14 +126,14 @@ export default function TopDownMap({ layout, labels = false }: { layout: Staging
           t.shapes.map((s, i) => {
             if (s.kind !== 'box' && s.kind !== 'ellipse') return null;
             const [cx, cy] = s.kind === 'box' ? [s.points.reduce((a, p) => a + p[0], 0) / s.points.length, s.points.reduce((a, p) => a + p[1], 0) / s.points.length] : [s.cx, s.cy];
-            return <text key={`l${i}`} x={X(cx)} y={Y(cy) + 3} fontSize={10} textAnchor="middle" fill="#f5f5f5" stroke="#0a0a0a" strokeWidth={2.5} paintOrder="stroke">{s.label.replace(/^the /, '')}</text>;
+            return <text key={`l${i}`} x={X(cx)} y={Y(cy) + 3 * k} fontSize={10 * k} textAnchor="middle" fill="#f5f5f5" stroke="#0a0a0a" strokeWidth={2.5} paintOrder="stroke">{s.label.replace(/^the /, '')}</text>;
           })}
         {t.camera && (
           <>
             <polyline points={pts(t.camera.path)} fill="none" stroke="#38bdf8" strokeWidth={2.5} />
-            <circle cx={X(t.camera.start[0])} cy={Y(t.camera.start[1])} r={4} fill="#0a0a0a" stroke="#38bdf8" strokeWidth={2} />
-            <circle cx={X(t.camera.end[0])} cy={Y(t.camera.end[1])} r={5} fill="#38bdf8" />
-            <path d={`M${X(t.camera.target[0]) - 5},${Y(t.camera.target[1])} h10 M${X(t.camera.target[0])},${Y(t.camera.target[1]) - 5} v10`} stroke="#38bdf8" strokeWidth={1.5} />
+            <circle cx={X(t.camera.start[0])} cy={Y(t.camera.start[1])} r={4 * k} fill="#0a0a0a" stroke="#38bdf8" strokeWidth={2} />
+            <circle cx={X(t.camera.end[0])} cy={Y(t.camera.end[1])} r={5 * k} fill="#38bdf8" />
+            <path d={`M${X(t.camera.target[0]) - 5 * k},${Y(t.camera.target[1])} h${10 * k} M${X(t.camera.target[0])},${Y(t.camera.target[1]) - 5 * k} v${10 * k}`} stroke="#38bdf8" strokeWidth={1.5} />
           </>
         )}
       </svg>

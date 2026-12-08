@@ -55,11 +55,30 @@ test('a clay model of the environment, used by every scene that calls for it, an
   await clay.getByRole('button', { name: 'Reset view' }).click();
   await expect(clay.getByRole('button', { name: 'Look around' })).toHaveAttribute('aria-pressed', 'true');
   // The same model as a map from above, with the names on the shapes.
-  await clay.getByRole('button', { name: 'Map' }).click();
-  await expect(clay.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-pressed', 'true');
+  await clay.getByRole('button', { name: 'Map', exact: true }).click();
+  await expect(clay.getByRole('button', { name: 'Map', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const map = clay.getByRole('img', { name: /^Top-down map of the set: 3 objects, 0 figures\.$/ });
   await expect(map).toBeVisible();
   await expect(map.locator('text', { hasText: /^couch$/ })).toHaveCount(1);
+  // Zoom with the button and the wheel, move it by dragging in any direction, and back to the whole map.
+  const box = async () => (await map.getAttribute('viewBox'))!.split(' ').map(Number);
+  const whole = await box();
+  await clay.getByRole('button', { name: 'Zoom in' }).click();
+  expect((await box())[2]).toBeCloseTo(whole[2] / 1.4, 1);
+  await map.hover();
+  await page.mouse.wheel(0, -300);
+  await expect.poll(async () => (await box())[2]).toBeLessThan(whole[2] / 1.4 - 1);
+  const zoomed = await box();
+  const at = (await map.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2 + 40, { steps: 3 });
+  await page.mouse.up();
+  const moved = await box();
+  expect(moved[0]).toBeLessThan(zoomed[0]); // dragged right and down: the view moves left and up
+  expect(moved[1]).toBeLessThan(zoomed[1]);
+  await clay.getByRole('button', { name: 'Reset the map' }).click();
+  expect(await box()).toEqual(whole);
   await expect(model3d).toHaveCount(0);
   await clay.getByRole('button', { name: '3D view' }).click();
   await expect(model3d).toBeVisible();

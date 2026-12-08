@@ -6,7 +6,21 @@ import { useStorageStore } from './storageStore';
 import type { RevisionProposal } from '../schemas/revision';
 import type { BlueprintAnchor, ChecklistKey, Scene, SceneClip, Staging, Treatment } from '../types/blueprint';
 import type { Place, Project, RunRecord, StoredAnchor, StoredScene } from '../types/project';
-import { placeEditedIn, syncStaging } from '../lib/places';
+import { placeEditedIn, placeForScene, syncStaging } from '../lib/places';
+
+/** Scenes brought up to date with the clay models of their environments; `changed` lists those to save. */
+function syncScenes<S extends Scene>(scenes: S[], places: Place[] | undefined): { scenes: S[]; changed: S[] } {
+  const changed: S[] = [];
+  const out = scenes.map((s) => {
+    if (!s.staging) return s;
+    const st = syncStaging(s.staging, placeForScene(s.anchor_ids, places));
+    if (st === s.staging) return s;
+    const n = { ...s, staging: st };
+    changed.push(n);
+    return n;
+  });
+  return { scenes: out, changed };
+}
 
 const SAVE_DELAY_MS = 400;
 
@@ -35,8 +49,9 @@ interface ProjectState {
   setClip: (sceneNo: number, clip: SceneClip, tick?: ChecklistKey[]) => Promise<void>;
   /** Sets (or clears, with null) a scene's Blender reference-video staging and saves just that scene. */
   setStaging: (sceneNo: number, staging: Staging | null) => Promise<void>;
-  /** Replaces the project's shared sets and brings every scene that stands in one up to date. Saves now. */
-  setPlaces: (places: Place[]) => Promise<void>;
+  /** Replaces the project's clay models of environments and brings every scene that calls for one up to date. Saves now. */
+  /** `clearOwnIn`: an environment id whose scenes drop their own objects first (their old copies of the furniture), keeping camera and figures. */
+  setPlaces: (places: Place[], opts?: { clearOwnIn?: string }) => Promise<void>;
   /** Clears every checklist item on a scene. */
   resetChecklist: (sceneNo: number) => Promise<void>;
   /** Applies an accepted revision (prompt fields only) and keeps the replaced prompts in `revisions[]`. Returns the updated scene. */
@@ -87,9 +102,12 @@ export const useProjectStore = create<ProjectState>((set, get) => {
         const p = await db.getProject(id);
         if (token !== loadToken) return; // a newer load started while awaiting
         if (!p) return set({ ...empty, notFound: true });
-        const [anchors, scenes] = await Promise.all([db.getAnchors(id), db.getScenes(id)]);
+        const [anchors, stored] = await Promise.all([db.getAnchors(id), db.getScenes(id)]);
         if (token !== loadToken) return;
+        // A scene whose environment got (or lost) a clay model since it was saved is brought up to date.
+        const { scenes, changed } = syncScenes(stored, p.places);
         set({ project: p, anchors, scenes, loading: false, notFound: false });
+        if (changed.length) void save(async () => { for (const s of changed) await db.putScene(id, s); });
       } catch (e) {
         if (token !== loadToken) return;
         set({ ...empty, loadError: e instanceof Error && e.message ? e.message : 'The browser would not let the app read its saved projects.' });
@@ -175,25 +193,21 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       const next = staging ? { ...rest, staging } : rest;
       set({ scenes: get().scenes.map((s) => (s.scene === sceneNo ? next : s)) });
       await save(() => db.putScene(p.id, next));
-      // A shared object changed in this scene changes its place, and so every other scene that stands in it.
+      // A model object changed in this scene changes the environment's clay model, and so every other scene that calls for it.
       const place = staging?.layout?.place ? p.places?.find((x) => x.id === staging.layout!.place) : undefined;
       const edited = place ? placeEditedIn(staging!.layout, place) : null;
       if (edited) await get().setPlaces((p.places ?? []).map((x) => (x.id === edited.id ? edited : x)));
     },
 
-    setPlaces: async (places) => {
+    setPlaces: async (places, opts) => {
       const p = get().project;
       if (!p) return;
       const project = { ...p, places, updatedAt: Date.now() };
-      const changed: StoredScene[] = [];
-      const scenes = get().scenes.map((s) => {
-        if (!s.staging) return s;
-        const st = syncStaging(s.staging, places);
-        if (st === s.staging) return s;
-        const n = { ...s, staging: st };
-        changed.push(n);
-        return n;
-      });
+      const env = opts?.clearOwnIn;
+      const cleared = env
+        ? get().scenes.map((s) => (s.anchor_ids.includes(env) && s.staging?.layout ? { ...s, staging: { ...s.staging, layout: { ...s.staging.layout, objects: s.staging.layout.objects.filter((o) => o.fromPlace) } } } : s))
+        : get().scenes;
+      const { scenes, changed } = syncScenes(cleared, places);
       set({ project, scenes });
       await save(async () => {
         await db.putProject(project);

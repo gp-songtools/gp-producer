@@ -2,37 +2,36 @@ import type { LayoutObject, Staging, StagingLayout, Vec3 } from '../types/bluepr
 import type { StagingSuggestion } from '../schemas/stagingSuggestion';
 import { corners } from './geometry';
 import { cameraPose, easeOf, settleArc } from './cameraPath';
-import { sharedObjects } from './places';
+import { usePlace } from './places';
+import type { Place } from '../types/project';
 import { distToPath, pathLength, restingPlace, walkLength, walkSeconds } from './figurePath';
 
-/** The staging with a suggestion applied: the words, the figures' who and motion, and the layout of the set. Switched on; the user's choice of enabled is kept. */
-export function applySuggestion(st: Staging, s: StagingSuggestion): Staging {
+/**
+ * The staging with a suggestion applied: the words, the figures' who and motion, and the layout of the set. Switched on; the user's choice of enabled is kept.
+ * With `place` (the clay model of the scene's environment), the model's objects stay as they are and Claude's objects are this scene's own props.
+ */
+export function applySuggestion(st: Staging, s: StagingSuggestion, place?: Place): Staging {
   // Only the user types an @Name (it must match an image uploaded in Flow), so any @ Claude wrote is dropped and an object's image name is never taken from it.
   const noAt = (t: string) => t.replace(/@/g, '');
-  const shared = st.layout?.place ? sharedObjects(st.layout) : [];
-  const sharedNames = new Set(shared.map((o) => o.name.trim().toLowerCase()));
+  const sharedNames = new Set((place?.objects ?? []).map((o) => o.name.trim().toLowerCase()));
   const layout: StagingLayout = {
     camera: s.camera ? settleArc(s.camera) : undefined,
     lens: s.lens,
-    sky: st.layout?.place ? st.layout.sky : s.sky,
-    // In a shared set, the shared objects stay as they are and Claude's objects are this scene's own props (any that repeat a shared one by name are dropped).
-    objects: [
-      ...shared,
-      ...s.objects.filter((o) => !sharedNames.has(o.name.trim().toLowerCase())).map(({ asset: _a, fromPlace: _f, ...o }) => ({ ...o, name: noAt(o.name), becomes: noAt(o.becomes) })),
-    ],
-    ...(st.layout?.place ? { place: st.layout.place } : {}),
+    sky: s.sky,
+    // Any object that repeats one of the clay model's by name is dropped: the model already has it.
+    objects: s.objects.filter((o) => !sharedNames.has(o.name.trim().toLowerCase())).map(({ asset: _a, fromPlace: _f, ...o }) => ({ ...o, name: noAt(o.name), becomes: noAt(o.becomes) })),
     // A walk along points has its length as the span, so everything that asks "does it walk?" reads it the same way.
     figures: s.figures.map(({ who: _who, becomes: _b, motion: _m, ...geometry }) => (geometry.path ? { ...geometry, span: Number(pathLength(geometry.path).toFixed(1)) } : geometry)),
     autoShade: true,
   };
   return {
     ...st,
+    layout: place ? usePlace(layout, place) : layout,
     camera: noAt(s.camera_text),
     angle: noAt(s.angle_text),
     look: noAt(s.look),
     // A name typed for a figure in Flow is kept when a new set is applied; only the words Claude wrote are replaced.
     characters: s.figures.map((f, i) => ({ who: noAt(f.who), becomes: noAt(f.becomes), motion: noAt(f.motion), ...(st.characters[i]?.asset ? { asset: st.characters[i].asset } : {}) })),
-    layout,
   };
 }
 

@@ -136,7 +136,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
           )}
 
           <SuggestSetPanel scene={scene} draft={draft} onApply={(next) => change(next, true)} />
-          {lay && <PlacePanel sceneNo={scene.scene} layout={lay} onChange={(next) => change({ ...draft, layout: next }, true)} />}
+          {lay && <PlacePanel anchorIds={scene.anchor_ids} layout={lay} onChange={(next) => change({ ...draft, layout: next }, true)} />}
 
           <label className="block text-xs text-neutral-300">
             Camera move to keep
@@ -195,9 +195,9 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
               {lay.objects.map((o, i) => (
                 <label key={i} className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-300">
                   <span className="w-56 shrink-0 text-neutral-100">Object {i + 1}: {o.name} <span className="text-neutral-500">({o.shape} at {o.loc.join(', ')})</span>{lay.place && (
-                    <label className="ml-1 inline-flex items-center gap-1 text-[11px] text-neutral-400" title="Shared objects stand in the same place in every scene of the shared set; changing one here changes it in all of them.">
-                      <input type="checkbox" aria-label={`Object ${i + 1}: shared by every scene in this place`} checked={!!o.fromPlace} onChange={() => change({ ...draft, layout: toggleShared(lay, i) }, true)} />
-                      shared
+                    <label className="ml-1 inline-flex items-center gap-1 text-[11px] text-neutral-400" title="Part of the environment's clay model: it stands in the same place in every scene there, and changing it here changes it in all of them. Untick for a prop only this scene has.">
+                      <input type="checkbox" aria-label={`Object ${i + 1}: part of the environment's clay model`} checked={!!o.fromPlace} onChange={() => change({ ...draft, layout: toggleShared(lay, i) }, true)} />
+                      model
                     </label>
                   )}</span>
                   <input type="text" aria-label={`Object ${i + 1}: what ${o.name} becomes`} value={o.becomes} onChange={(e) => change({ ...draft, layout: { ...lay, objects: lay.objects.map((x, j) => (j === i ? { ...x, becomes: e.target.value } : x)) } })} onBlur={commit} className={`${field} min-w-0 flex-1 basis-56`} />

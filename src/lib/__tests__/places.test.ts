@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leavePlace, ownObjects, placeEditedIn, placeFromLayout, placeSummary, sharedObjects, syncStaging, toggleShared, usePlace } from '../places';
+import { keepAsOwn, leavePlace, ownObjects, placeEditedIn, placeForScene, placeFromLayout, placeSummary, placeViewLayout, sharedObjects, syncStaging, toggleShared, usePlace } from '../places';
 import { applySuggestion } from '../stagingSuggestion';
 import { buildStagingUserMessage } from '../../prompts/stagingSuggestion';
 import type { LayoutObject, Scene, Staging, StagingLayout } from '../../types/blueprint';
@@ -50,16 +50,45 @@ describe('shared sets', () => {
     expect(placeEditedIn(l, { ...apt, id: 'other' })).toBeNull();
   });
 
-  it('syncs every staging that stands in the place, and leaves the rest alone', () => {
-    const st = (l: StagingLayout): Staging => ({ enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', layout: l });
-    const inside = st(usePlace(lay([]), apt));
+  it('a scene uses the model of the first environment it calls for that has one', () => {
+    const park: Place = { id: 'park', name: 'Park', objects: [] };
+    expect(placeForScene(['character', 'apt', 'park'], [park, apt])).toBe(apt);
+    expect(placeForScene(['character'], [apt])).toBeUndefined();
+    expect(placeForScene(['apt'], undefined)).toBeUndefined();
+  });
+
+  it('brings a scene with a set up to date with its environment model, and leaves a scene with no set alone', () => {
+    const st = (l?: StagingLayout): Staging => ({ enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', ...(l ? { layout: l } : {}) });
     const moved = { ...apt, objects: [obj('the couch', 5)] };
-    expect(syncStaging(inside, [moved]).layout!.objects.map((o) => o.loc[0])).toEqual([5]);
+    // A scene with its own set, newly in a modelled environment: the model comes first, its own objects stay.
+    expect(syncStaging(st(lay([obj('the bucket', 1)])), moved).layout!.objects.map((o) => `${o.name}@${o.loc[0]}`)).toEqual(['the couch@5', 'the bucket@1']);
+    expect(syncStaging(st(usePlace(lay([]), apt)), moved).layout!.objects.map((o) => o.loc[0])).toEqual([5]);
+    const same = st(usePlace(lay([]), moved));
+    expect(syncStaging(same, moved)).toBe(same);
+    const none = st();
+    expect(syncStaging(none, moved)).toBe(none);
     const plain = st(lay([obj('the bucket', 1)]));
-    expect(syncStaging(plain, [moved])).toBe(plain);
-    expect(syncStaging(st(usePlace(lay([]), moved)), [moved])).toEqual(st(usePlace(lay([]), moved)));
-    // A deleted place: the scene keeps its own objects only.
-    expect(syncStaging(inside, []).layout!.place).toBeUndefined();
+    expect(syncStaging(plain, undefined)).toBe(plain);
+  });
+
+  it('when the model goes away, the scene keeps its furniture as its own', () => {
+    const st: Staging = { enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', layout: usePlace(lay([obj('the bucket', 1)]), apt) };
+    const out = syncStaging(st, undefined).layout!;
+    expect(out.place).toBeUndefined();
+    expect(out.objects.map((o) => [o.name, o.fromPlace])).toEqual([['the couch', undefined], ['the TV', undefined], ['the bucket', undefined]]);
+    expect(keepAsOwn(usePlace(lay([]), apt)).objects).toEqual(apt.objects);
+  });
+
+  it('views a model on its own from high above its near left corner, looking at its middle', () => {
+    const v = placeViewLayout({ ...apt, sky: 0.3 });
+    expect(v.figures).toEqual([]);
+    expect(v.objects).toBe(apt.objects);
+    expect(v.sky).toBe(0.3);
+    const [x, y, z] = v.camera!.start;
+    expect(x).toBeLessThan(1);
+    expect(y).toBeLessThan(0);
+    expect(z).toBeGreaterThan(2);
+    expect(v.camera!.target).toEqual([1, 1, 0.6]);
   });
 
   it('ticks an object in or out of the shared set, keeping the shared ones first', () => {
@@ -70,24 +99,25 @@ describe('shared sets', () => {
   });
 
   it('says in plain words what the set is made of', () => {
-    expect(placeSummary(usePlace(lay([obj('the bucket', 1)]), apt), [apt])).toBe('Stands in the shared set "Apartment" (2 objects in fixed places), plus 1 object of its own.');
-    expect(placeSummary(lay([]), [apt])).toBeNull();
+    expect(placeSummary(usePlace(lay([obj('the bucket', 1)]), apt), apt)).toBe('Uses the clay model of Apartment (2 objects in fixed places), plus 1 object of its own.');
+    expect(placeSummary(lay([]), apt)).toBeNull();
   });
 });
 
-describe('Claude set suggestions in a shared set', () => {
-  const base: Staging = { enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', layout: usePlace(lay([obj('the old bucket', 1)]), { ...apt, sky: 0.4 }) };
+describe('Claude set suggestions in a modelled environment', () => {
+  const base: Staging = { enabled: true, camera: '', angle: '', objects: [], characters: [], look: '' };
   const suggestion = { camera_text: 'a slow push', angle_text: '', look: 'dim', lens: 35, sky: 0.1, camera: cam, objects: [obj('the couch', 9), obj('the remote', 0.5)], figures: [], notes: '' };
 
-  it('keeps the shared objects and the place, adds only new props, and drops a repeat of a shared object', () => {
-    const out = applySuggestion(base, suggestion).layout!;
+  it('puts the model in, adds only new props, and drops a repeat of a model object, even for a scene with no set yet', () => {
+    const out = applySuggestion(base, suggestion, { ...apt, sky: 0.4 }).layout!;
     expect(out.place).toBe('apt');
     expect(out.sky).toBe(0.4);
     expect(out.objects.map((o) => `${o.name}@${o.loc[0]}`)).toEqual(['the couch@0', 'the TV@2', 'the remote@0.5']);
+    expect(out.camera).toEqual(cam);
   });
 
-  it('a scene with no place takes the suggestion as before', () => {
-    const out = applySuggestion({ ...base, layout: undefined }, suggestion).layout!;
+  it('a scene in no modelled environment takes the suggestion as before', () => {
+    const out = applySuggestion(base, suggestion).layout!;
     expect(out.place).toBeUndefined();
     expect(out.objects.map((o) => o.name)).toEqual(['the couch', 'the remote']);
   });

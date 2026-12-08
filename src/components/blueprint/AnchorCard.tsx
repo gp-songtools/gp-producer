@@ -13,6 +13,7 @@ import { sheetOutdated } from '../../lib/characterSheet';
 import { useProjectStore } from '../../store/projectStore';
 import CopyButton from '../ui/CopyButton';
 import ImageError from './ImageError';
+import EnvironmentClay from './EnvironmentClay';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 const ROLE_LABEL: Record<keyof ModelRoles, string> = { workhorse: 'Workhorse', hero: 'Hero', draft: 'Draft' };
@@ -194,6 +195,7 @@ export default function AnchorCard({ anchor, projectId, siblings }: { anchor: St
       )}
 
       <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-neutral-300">{anchor.prompt}</p>
+      {anchor.category === 'environment' && <EnvironmentClay anchor={anchor} />}
     </article>
   );
 }

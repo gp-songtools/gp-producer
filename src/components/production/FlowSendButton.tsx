@@ -54,11 +54,12 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
       {state.s === 'sending' ? (
         <button type="button" onClick={() => abort.current?.abort()} className="no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">Stop waiting</button>
       ) : (
-        <button type="button" onClick={send} disabled={!scene.base_prompt.trim()} aria-label={`Send to Flow: ${title}`} className="no-print rounded border border-accent/60 px-2 py-1 text-xs text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40">Send to Flow</button>
+        <button type="button" onClick={send} disabled={!scene.base_prompt.trim()} aria-label={`Send to Flow: ${title}`} title="Sends the words of the prompt only. Flow does not get the scene frame or any character image, so it makes up the person and the place. To keep the frame and the character, open Flow, choose Frames to Video, add the scene frame as the first frame and paste the prompt." className="no-print rounded border border-accent/60 px-2 py-1 text-xs text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40">Send to Flow</button>
       )}
       {helper === 'ready' && state.s !== 'sending' && (
         <button type="button" onClick={saveNow} title="Play the clip in Flow once, then click this to save it to your computer. Nothing is generated again." aria-label={`Save clip from Flow: ${title}`} className="no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800">Save clip from Flow</button>
       )}
+      {state.s === 'idle' && <span className="no-print text-xs text-amber-300">Words only: Flow won&rsquo;t see the frame or the character image.</span>}
       <span role="status" className={`no-print max-w-xs text-xs ${state.s === 'failed' ? 'text-red-300' : 'text-neutral-400'}`}>
         {state.s === 'sending' ? 'Waiting for Flow…' : state.s === 'done' ? `${state.note} Check the clip in Flow, then tick the checklist.` : state.s === 'failed' ? state.message : ''}
       </span>

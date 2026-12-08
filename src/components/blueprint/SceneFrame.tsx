@@ -128,7 +128,7 @@ export default function SceneFrame({ scene, anchors, allScenes, projectId }: { s
 
       {job?.status === 'error' && <ImageError job={job} onRetry={() => run(role)} onDismiss={() => clearJob(owner)} />}
       <ImageHistory older={older} onUse={(id) => void promote(projectId, id)} />
-      <GreyStill scene={scene} anchors={anchors} projectId={projectId} role={role} />
+      <GreyStill scene={scene} />
     </section>
   );
 }

@@ -5,6 +5,8 @@ import { ApiError, ImageBlockedError } from '../../lib/api/errors';
 import { useImageStore } from '../imageStore';
 import { DEFAULT_SETTINGS } from '../../lib/settings';
 import { useSettingsStore } from '../settingsStore';
+import { useProjectStore } from '../projectStore';
+import type { StoredScene } from '../../types/project';
 
 const gen = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('../../lib/api/gemini', async (orig) => ({ ...(await orig<typeof import('../../lib/api/gemini')>()), generateImage: (...a: unknown[]) => gen.fn(...a) }));
@@ -13,6 +15,9 @@ vi.mock('../../lib/image', async (orig) => ({
   imageDimensions: async () => ({ width: 1376, height: 768 }),
   prepareReference: async (b: Blob) => ({ mimeType: 'image/png', data: `ref:${await b.text()}` }),
 }));
+
+const still = vi.hoisted(() => ({ fn: vi.fn() }));
+vi.mock('../../lib/greyStill', async (orig) => ({ ...(await orig<typeof import('../../lib/greyStill')>()), drawStill: (...a: unknown[]) => still.fn(...a) }));
 
 const ok = () => ({ blob: new Blob(['x'], { type: 'image/png' }), mimeType: 'image/png', text: '' });
 const A = { id: 'character', prompt: 'keeper' };
@@ -25,6 +30,9 @@ beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
   gen.fn.mockReset();
   gen.fn.mockImplementation(async () => ok());
+  still.fn.mockReset();
+  still.fn.mockImplementation(async () => new Blob(['STILL'], { type: 'image/png' }));
+  useProjectStore.setState({ scenes: [] });
   useSettingsStore.setState({ geminiKey: 'GKEY', settings: DEFAULT_SETTINGS });
   useImageStore.setState({ projectId: null, images: [], jobs: {}, batch: null, frameBatch: null, usage: {} });
 });
@@ -205,6 +213,29 @@ describe('imageStore', () => {
       const frame = useImageStore.getState().images.find((r) => r.ownerKey === 'scene:1')!;
       expect(frame).toMatchObject({ kind: 'keyframe', prompt: 'frame one' });
       expect(frame.refImageIds).toHaveLength(1);
+    });
+
+    it('sends the grey still first when the scene has a grey set (its environment model), and falls back to a plain frame when it cannot be drawn', async () => {
+      const p = await setup();
+      await useImageStore.getState().generateAnchor(p.id, A, 'workhorse');
+      const staging = { enabled: false, camera: '', angle: '', objects: [], characters: [{ who: 'the slate figure', becomes: 'Dev', motion: 'stands' }], look: '', layout: { camera: { start: [0, -3, 1.6], end: [0, -3, 1.6], target: [0, 0, 1.2] }, objects: [{ name: 'the counter', becomes: 'a red counter', shape: 'cube', loc: [0, 2, 0.5], scale: [2, 0.4, 0.5], fromPlace: true }], figures: [], place: 'environment_a' } };
+      useProjectStore.setState({ scenes: [{ scene: 1, base_sec: 7, staging } as unknown as StoredScene] });
+      gen.fn.mockClear();
+      await useImageStore.getState().generateFrame(p.id, S1, anchors, 'workhorse');
+      expect(still.fn).toHaveBeenCalledTimes(1);
+      const req = gen.fn.mock.calls[0][0] as { references: { label: string; data: string }[]; prompt: string };
+      expect(req.references.map((r) => r.label)).toEqual(['the grey 3D layout of the shot (keep its layout and camera)', 'Character']);
+      expect(req.references[0].data).toBe('ref:STILL');
+      expect(req.prompt).toContain('the counter becomes a red counter');
+      expect(req.prompt).toContain('the slate figure becomes Dev');
+      expect(useImageStore.getState().images.find((r) => r.ownerKey === 'scene:1')!.fromStill).toBe(true);
+
+      still.fn.mockRejectedValue(new Error('no WebGL'));
+      gen.fn.mockClear();
+      await useImageStore.getState().generateFrame(p.id, S1, anchors, 'workhorse');
+      expect((gen.fn.mock.calls[0][0] as { references: { label: string }[] }).references.map((r) => r.label)).toEqual(['Character']);
+      const [latest] = useImageStore.getState().images.filter((r) => r.ownerKey === 'scene:1').sort((a, b) => b.createdAt - a.createdAt);
+      expect(latest.fromStill).toBeUndefined();
     });
 
     it('respects the per-scene reference cap from Settings', async () => {

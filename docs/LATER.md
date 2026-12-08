@@ -13,6 +13,6 @@ Suggested order:
 3. **Test it once** before building more: send the still with the place and character anchors to the frame model on a scene that is already done (scene 3), and see how closely the frame follows the layout and the camera angle.
 4. **Wire it into frame generation** if the test holds.
 
-Status (2026-12-08): steps 1 and 2 are built (a clay model on each Environment anchor, used by every scene that calls for that environment; the grey still under each scene's frame). Step 3 has a button, **Test: make a frame from this still**, waiting for the run on scene 3. Step 4 waits for the user's go-ahead after that test.
+Status (2026-12-08): done. Each Environment anchor has a clay model, used by every scene that calls for that environment; each scene's grey still is drawn under its frame, and Generate frame sends it first (step 4, on the user's go-ahead, before the scene 3 test was run). The first frames made this way are still to be logged in docs/RENDER_PACK.md.
 
 Why: in test 33 the start of the generation matched the room image almost exactly because the frame happened to agree with the clay; where they disagreed (the TV already on), the image won. A frame made from the clay's own first frame removes most such conflicts.

@@ -1,41 +1,18 @@
 import { useGreyStill } from '../../hooks/useGreyStill';
-import { renderShotFor } from '../../lib/export/shotsBlock';
-import { useImageStore } from '../../store/imageStore';
-import { useSettingsStore } from '../../store/settingsStore';
-import type { ModelRoles } from '../../lib/settings';
+import { shotForScene } from '../../lib/greyStill';
 import type { Scene } from '../../types/blueprint';
-import { sceneOwner, type StoredAnchor } from '../../types/project';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 
-function shotFor(scene: Scene) {
-  const st = scene.staging;
-  if (!st?.layout) return null;
-  return renderShotFor(scene, { ...st, enabled: true, characters: st.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
-}
-
 /**
- * The scene's grey still: its clay set seen from the first frame of its camera move, drawn in this browser. Shown under the scene's frame,
- * downloadable, and usable as the layout for a new frame (the test of docs/LATER.md, step 3).
+ * The scene's grey still: its clay set seen from the first frame of its camera move, drawn in this browser. Shown under the scene's frame
+ * and downloadable. Generate frame sends it as the layout and camera to follow (lib/greyStill.ts, store/imageStore.ts).
  */
-export default function GreyStill({ scene, anchors, projectId, role }: { scene: Scene; anchors: StoredAnchor[]; projectId: string; role: keyof ModelRoles }) {
-  const shot = shotFor(scene);
-  const { blob, url, error } = useGreyStill(shot);
-  const geminiKey = useSettingsStore((s) => s.geminiKey);
-  const silent = useSettingsStore((s) => !s.settings.lipSync);
-  const running = useImageStore((s) => s.jobs[sceneOwner(scene.scene)]?.status === 'running');
-
+export default function GreyStill({ scene }: { scene: Scene }) {
+  const shot = shotForScene(scene);
+  const { url, error } = useGreyStill(shot);
   if (!shot) return null;
   const st = scene.staging!;
-  const test = () => {
-    if (!blob) return;
-    const words = {
-      objects: st.layout!.objects.map((o) => ({ name: o.name, becomes: o.becomes })),
-      figures: st.characters.map((c) => ({ who: c.who, becomes: c.becomes })),
-      silent,
-    };
-    void useImageStore.getState().frameFromStill(projectId, { scene: scene.scene, keyframe_prompt: scene.keyframe_prompt, anchor_ids: scene.anchor_ids }, anchors, blob, words, role);
-  };
 
   return (
     <div className="no-print mt-3 rounded border border-neutral-800 p-2" aria-label={`Grey still for scene ${scene.scene}`}>
@@ -48,13 +25,8 @@ export default function GreyStill({ scene, anchors, projectId, role }: { scene: 
         </div>
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
           {url && <a href={url} download={`scene${String(scene.scene).padStart(2, '0')}_grey_still.png`} className={`${btn} self-start`}>Download grey still</a>}
-          {url && (
-            <button type="button" disabled={running || !geminiKey} onClick={test} className={`${btn} self-start`} title={geminiKey ? 'Uses the model chosen above' : 'Add a Gemini API key in Settings'}>
-              Test: make a frame from this still
-            </button>
-          )}
           <p className="text-[11px] text-neutral-500">
-            The test sends this still, the scene's description and its anchor images to the image model, and asks it to keep the still's layout and camera. The new frame becomes the current one; the old one stays under Earlier versions, to compare and put back.
+            Generate frame sends this still first, with the scene's description and its anchor images, and asks for the still's layout and camera in the finished look. The frame then says "from the grey still". Earlier frames stay under Earlier versions, to compare and put back.
           </p>
           {error && <p className="text-[11px] text-amber-300">{error}</p>}
         </div>

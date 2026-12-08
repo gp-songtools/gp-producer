@@ -29,7 +29,7 @@ test('a clay model of the environment, used by every scene that calls for it, an
   await expect(page.getByRole('img', { name: 'Scene 3 grey still' })).toHaveCount(0); // no set, no still
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download grey still' }).first().click()]);
   expect(dl.suggestedFilename()).toBe('scene01_grey_still.png');
-  await expect(page.getByRole('button', { name: 'Test: make a frame from this still' }).first()).toBeDisabled(); // no Gemini key
+  await expect(page.getByRole('button', { name: 'Test: make a frame from this still' })).toHaveCount(0); // Generate frame sends it now
 
   // The environment card: make its clay model from scene 1's set; scenes 1 and 2 drop their own copies of the furniture.
   const clay = page.getByRole('region', { name: 'Environment clay model' });

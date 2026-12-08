@@ -10,6 +10,8 @@ import { anchorOwner, sceneOwner, sheetOwner, type ImageOwner, type ImageRecord 
 import { IMAGE_QUOTA_MESSAGE, isQuotaError } from '../lib/storageErrors';
 import { useSettingsStore } from './settingsStore';
 import { useStorageStore } from './storageStore';
+import { useProjectStore } from './projectStore';
+import { drawStill, shotForScene, stillWords } from '../lib/greyStill';
 
 /** `blocked`: Gemini declined or answered in text (retrying can differ). `upload`: your file was rejected. `error`: anything else. */
 export type JobErrorKind = 'blocked' | 'upload' | 'error';
@@ -53,8 +55,6 @@ interface ImageState {
   uploadAnchor: (projectId: string, anchorId: string, file: File) => Promise<void>;
   /** A new version of the scene's frame: the current one changed by one instruction ("close his mouth"). */
   changeFrame: (projectId: string, scene: SceneRef, anchors: AnchorLite[], change: string, role: keyof ModelRoles) => Promise<void>;
-  /** A new version of the scene's frame made from its grey still (layout and camera) plus its anchors. */
-  frameFromStill: (projectId: string, scene: SceneRef, anchors: AnchorLite[], still: Blob, words: StillWords, role: keyof ModelRoles) => Promise<void>;
   /** Uses your own picture as the scene's frame (made in the Gemini app, a photo editor, anywhere). */
   uploadFrame: (projectId: string, sceneNo: number, file: File) => Promise<void>;
   promote: (projectId: string, id: string) => Promise<void>;
@@ -140,6 +140,18 @@ export const useImageStore = create<ImageState>((set, get) => {
     );
   };
 
+  /** The scene's grey still and its words, or null when the scene has no grey set or this browser cannot draw it (the frame is then made without it). */
+  const greyStillFor = async (sceneNo: number): Promise<{ blob: Blob; words: StillWords } | null> => {
+    const sc = useProjectStore.getState().scenes.find((x) => x.scene === sceneNo);
+    const shot = sc ? shotForScene(sc) : null;
+    if (!sc || !shot) return null;
+    try {
+      return { blob: await drawStill(shot), words: stillWords(sc, !useSettingsStore.getState().settings.lipSync) };
+    } catch {
+      return null;
+    }
+  };
+
   const frameJob = (projectId: string, scene: SceneRef, anchors: AnchorLite[], role: keyof ModelRoles, outer?: AbortSignal) => {
     const { geminiKey, settings } = useSettingsStore.getState();
     const model = settings.models[resolveRole(role, settings.draftMode)];
@@ -149,7 +161,10 @@ export const useImageStore = create<ImageState>((set, get) => {
       async (signal) => {
         // Chosen when the job starts, so a batch picks up anchor images made earlier in the same session.
         const { used } = pickReferences(scene, anchors, get().images, settings.maxAnchorsPerScene);
-        await generateSceneFrame({ projectId, scene, refs: used, model, apiKey: geminiKey, signal });
+        // A scene with a grey set (its environment's clay model, or its own) sends its grey still first: the frame keeps its layout and camera.
+        const still = await greyStillFor(scene.scene);
+        if (still) await frameFromStill({ projectId, scene, still: still.blob, words: still.words, refs: used, model, apiKey: geminiKey, signal });
+        else await generateSceneFrame({ projectId, scene, refs: used, model, apiKey: geminiKey, signal });
         bumpUsage(model);
       },
       outer,
@@ -253,20 +268,6 @@ export const useImageStore = create<ImageState>((set, get) => {
           if (!frame) throw new ApiError('Make or upload a frame first: the change is made to it.', null, 'no_source');
           const { used } = pickReferences(scene, anchors, get().images, settings.maxAnchorsPerScene);
           await changeSceneFrame({ projectId, scene, frame, change, refs: used, model, apiKey: geminiKey, signal });
-          bumpUsage(model);
-        });
-      } catch {
-        /* the card shows the error */
-      }
-    },
-
-    frameFromStill: async (projectId, scene, anchors, still, words, role) => {
-      const { geminiKey, settings } = useSettingsStore.getState();
-      const model = settings.models[resolveRole(role, settings.draftMode)];
-      try {
-        await runJob(projectId, sceneOwner(scene.scene), async (signal) => {
-          const { used } = pickReferences(scene, anchors, get().images, settings.maxAnchorsPerScene);
-          await frameFromStill({ projectId, scene, still, words, refs: used, model, apiKey: geminiKey, signal });
           bumpUsage(model);
         });
       } catch {

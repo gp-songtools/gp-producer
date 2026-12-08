@@ -12,6 +12,7 @@ import CopyButton from '../ui/CopyButton';
 import { FIGURE_COLOR_NAMES } from '../../lib/figureColors';
 import { spreadGreys } from '../../lib/greySpread';
 import { layoutWarnings } from '../../lib/stagingSuggestion';
+import { fillImageNames } from '../../lib/anchorNames';
 import PromptPanel from './PromptPanel';
 import CameraFields from './CameraFields';
 import ClayPanel from './ClayPanel';
@@ -81,11 +82,14 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
   const missing = stagingMissing(draft);
   const lay = draft.layout;
   const autoGrey = lay?.autoShade ? spreadGreys(lay, scene.base_sec) : null;
-  const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec) : [])];
+  const notes = [...stagingNotes(draft), ...(lay ? layoutWarnings(lay, scene.base_sec, draft.characters.map((c) => `${c.who} ${c.becomes} ${c.motion}`)) : [])];
   const footer = useProjectStore((s) => s.project?.referenceFooter ?? '');
   const style = useProjectStore((s) => s.project?.targetStyle ?? '');
   const naming: ImageNaming = useProjectStore((s) => s.project?.imageNaming) ?? DEFAULT_NAMING;
   const refs = imageRefs(draft);
+  const allAnchors = useProjectStore((s) => s.anchors);
+  // The scene image, figure and prop names the anchors attached to this scene would fill in, where nothing is typed yet.
+  const named = fillImageNames(draft, allAnchors.filter((a) => scene.anchor_ids.includes(a.id)));
   const prompt = referencePromptFor(scene, draft, footer, style, naming);
   // What the render will use, so a blank number box can show it as its placeholder.
   const effective = renderShotFor(scene, { ...draft, characters: draft.characters.map((c) => ({ ...c, who: c.who || 'figure' })) });
@@ -270,6 +274,13 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             <button type="button" onClick={() => change({ ...draft, characters: [...draft.characters, { who: figureWho(draft.characters.length), becomes: '', motion: '' }] })} disabled={draft.characters.length >= MAX_CHARACTERS} className={small}>Add figure</button>
           </fieldset>
 
+          {named !== draft && (
+            <p className="text-xs text-neutral-400">
+              Some image names are empty, and this scene's anchors can fill them.{' '}
+              <button type="button" onClick={() => change(named, true)} className="underline hover:text-neutral-200">Fill the names from this scene's anchors</button>{' '}
+              ({[named.sceneAsset !== draft.sceneAsset && `scene image: ${named.sceneAsset}`, ...named.characters.map((c, i) => c.asset !== draft.characters[i]?.asset && `figure ${i + 1}: ${c.asset}`), ...(named.layout?.objects ?? []).map((o, i) => o.asset !== draft.layout?.objects[i]?.asset && `${o.name}: ${o.asset}`)].filter(Boolean).join(', ')}). The Gemini panel then shows a slot for each.
+            </p>
+          )}
           <label className="block text-xs text-neutral-300">
             Scene image name in Flow (optional)
             <input type="text" aria-label="Scene image name in Flow" value={draft.sceneAsset ?? ''} onChange={(e) => change({ ...draft, sceneAsset: e.target.value || undefined })} onBlur={commit} placeholder="Room" className={`${field} mt-1`} />

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useStagingSuggestion } from '../../hooks/useStagingSuggestion';
 import { applySuggestion, layoutWarnings } from '../../lib/stagingSuggestion';
 import { useSettingsStore } from '../../store/settingsStore';
+import { useProjectStore } from '../../store/projectStore';
+import { fillImageNames } from '../../lib/anchorNames';
 import type { Scene, Staging } from '../../types/blueprint';
 
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
@@ -15,8 +17,10 @@ export default function SuggestSetPanel({ scene, draft, onApply }: { scene: Scen
   const hasKey = useSettingsStore((s) => !!s.anthropicKey);
   const [request, setRequest] = useState('');
   const s = result?.suggestion;
-  const warnings = s ? layoutWarnings({ camera: s.camera, lens: s.lens, objects: s.objects, figures: s.figures }, scene.base_sec) : [];
+  const warnings = s ? layoutWarnings({ camera: s.camera, lens: s.lens, objects: s.objects, figures: s.figures }, scene.base_sec, s.figures.map((f) => `${f.who} ${f.becomes} ${f.motion}`)) : [];
   const has = !!draft.layout;
+  const anchors = useProjectStore((st) => st.anchors);
+  const sceneAnchors = anchors.filter((a) => scene.anchor_ids.includes(a.id));
 
   return (
     <div className="space-y-2 rounded border border-neutral-800 bg-neutral-950/40 p-2">
@@ -60,7 +64,7 @@ export default function SuggestSetPanel({ scene, draft, onApply }: { scene: Scen
                 Ask Claude to fix these warnings
               </button>
             )}
-            <button type="button" onClick={() => { onApply(applySuggestion(draft, s)); clear(); }} className={`${small} border-accent text-accent`}>Use this set</button>
+            <button type="button" onClick={() => { onApply(fillImageNames(applySuggestion(draft, s), sceneAnchors)); clear(); }} className={`${small} border-accent text-accent`}>Use this set</button>
             <button type="button" onClick={clear} className={small}>Discard</button>
           </div>
         </div>

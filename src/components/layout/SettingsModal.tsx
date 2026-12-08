@@ -150,6 +150,19 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           </div>
         </section>
 
+        <section className="mt-6 space-y-2">
+          <h3 className="text-sm font-semibold">Lip syncing</h3>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={settings.lipSync} onChange={(e) => updateSettings({ lipSync: e.target.checked })} />
+            <span>Characters sing on screen, and their singing shots are lip-synced to the song afterwards.</span>
+          </label>
+          <p className="text-xs text-neutral-500">
+            Turn it off for a video with no lip sync: no one is shown singing or mouthing words, and the song plays over the pictures. New blueprints,
+            scene revisions and sets from Claude then plan silent actions instead, the lip-sync notes are hidden, and a scene whose prompt still has
+            someone singing or talking is flagged so you can revise it.
+          </p>
+        </section>
+
         <GeminiModels />
 
         <section className="mt-6 space-y-2">

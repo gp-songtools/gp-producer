@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import notebookTemplate from '../../../docs/templates/render-shots.ipynb?raw';
@@ -47,6 +48,7 @@ const noFigure: StagingFigureRender = { lane: '', direction: '', walk: '', bodyH
  * Flow from here (that would be a second, different generation of the same scene).
  */
 export default function StagingPanel({ scene }: { scene: Scene }) {
+  const lipSyncOn = useSettingsStore((st) => st.settings.lipSync);
   const [draft, setDraft] = useState<Staging>(withSet(scene.staging ?? emptyStaging()));
   const latest = useRef(draft);
   const dirty = useRef(false);
@@ -116,7 +118,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             Four steps, in this order. <strong className="font-semibold text-neutral-100">1</strong> describe the scene here, <strong className="font-semibold text-neutral-100">2</strong> render it in Google Colab, <strong className="font-semibold text-neutral-100">3</strong> generate it in Google Flow, <strong className="font-semibold text-neutral-100">4</strong> record how it went. This scene's files are <code className="text-neutral-200">{shotFile(scene.scene, 'mp4')}</code> (the render) and <code className="text-neutral-200">{shotFile(scene.scene, 'txt')}</code> (the prompt).
           </p>
           <StepHeading n={1} where="In this app" title="describe the scene" id={`blender-step1-${scene.scene}`} />
-          {scene.lip_sync && (
+          {lipSyncOn && scene.lip_sync && (
             <p role="note" className="rounded border border-sky-800/60 bg-sky-950/30 p-2 text-xs text-sky-100">
               This is a singing scene. A grey stand-in has no face, so Flow will invent one. A reference video suits wide and moving shots better than close-ups of the singer.
             </p>

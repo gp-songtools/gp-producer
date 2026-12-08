@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlowError, flowFilename, sendToFlow } from '../../lib/flowBridge';
 import { flowPromptFor } from '../../lib/flowPrompt';
 import { saveClip, thumbToken } from '../../lib/helperExt';
+import { useSettingsStore } from '../../store/settingsStore';
 import { useFlowStore } from '../../store/flowStore';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import type { Scene } from '../../types/blueprint';
@@ -23,7 +24,7 @@ export default function FlowSendButton({ scene, title }: { scene: Scene; title: 
     const since = Date.now();
     sentAt.current = since;
     try {
-      const r = await sendToFlow(flowPromptFor(scene), flowFilename(buildFileTag(scene)), { signal: ctrl.signal });
+      const r = await sendToFlow(flowPromptFor(scene, useSettingsStore.getState().settings.lipSync), flowFilename(buildFileTag(scene)), { signal: ctrl.signal });
       const tag = buildFileTag(scene);
       const thumb = thumbToken(r.mediaUrl);
       if (thumb) useFlowStore.getState().setThumb(tag, thumb);

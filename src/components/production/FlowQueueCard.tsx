@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import { useEffect, useRef, useState } from 'react';
 import { downloadAllFromFlow, FLOW_GAP_MS, FlowError, flowConnected, flowFilename, runFlowQueue, type DownloadAllResult, type QueueEvent } from '../../lib/flowBridge';
 import { balanceCheck, creditsForScenes, FLOW_PRICING } from '../../lib/flowCredits';
@@ -98,7 +99,7 @@ export default function FlowQueueCard({ scenes }: { scenes: Scene[] }) {
         void saveClip(buildFileTag(scene), { since: startedAt.get(e.id) ?? Date.now() - 60_000, seconds: scene.base_sec, thumb }).then((o) => setRow(e.id, { state: 'done', note: o.text, saveFailed: !o.ok }));
       }
     };
-    const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: flowPromptFor(s), filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
+    const r = await runFlowQueue(todo.map((s) => ({ id: s.scene, prompt: flowPromptFor(s, useSettingsStore.getState().settings.lipSync), filename: flowFilename(buildFileTag(s)) })), onEvent, { signal: ctrl.signal });
     setSummary(`${r.sent} sent, ${r.failed} failed${r.stoppedEarly ? ', stopped early' : ''}. Check each clip in Flow, then tick the checklists.`);
     setRunning(false);
   };

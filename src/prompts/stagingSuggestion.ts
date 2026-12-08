@@ -1,3 +1,4 @@
+import { NO_LIP_SYNC_RULE } from './noLipSync';
 import { STAGING_TOOL_NAME } from '../schemas/stagingSuggestion';
 import type { Scene, Treatment } from '../types/blueprint';
 
@@ -16,7 +17,7 @@ export interface StagingInputs {
   fix?: { previous: unknown; problems: string[] };
 }
 
-export function buildStagingSystemPrompt(): string {
+export function buildStagingSystemPrompt(lipSync = true): string {
   return `You build the grey "clay" stand-in set for ONE scene of an AI music video. The set is rendered in Blender as plain grey shapes, and Google Flow (Omni) restyles that video: it keeps the camera path, layout and timing and takes the look from an anchor image and a prompt. You call the ${STAGING_TOOL_NAME} tool exactly once. Write no text before or after it.
 
 # The set
@@ -55,7 +56,7 @@ export function buildStagingSystemPrompt(): string {
 - camera_text is one sentence for the prompt. look is one or two sentences. motion is for the prompt and must agree with the numbers (a figure with span 0 stands; a figure with a nod tips its head or hat).
 - The clip length is fixed and must match the scene. Time the rise and the nod inside it.
 - If the scene's text asks for something clay cannot show, build the closest simple shapes and say so briefly in notes.
-
+${lipSync ? '' : `- ${NO_LIP_SYNC_RULE} A figure's motion never says sings, talks or shouts, even if the scene's text does: turn it into a silent action and say so in notes.\n`}
 Your entire response must be one call to the ${STAGING_TOOL_NAME} tool.`;
 }
 

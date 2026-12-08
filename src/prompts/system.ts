@@ -1,3 +1,4 @@
+import { NO_LIP_SYNC_RULE } from './noLipSync';
 import { SCENE_RULES } from '../lib/ledger/rules';
 import { TOOL_NAME } from '../schemas/blueprint';
 
@@ -5,7 +6,7 @@ const { baseMin, baseMax, extMin, extMax } = SCENE_RULES;
 const maxD = baseMax + extMax;
 
 /** System prompt for the blueprint call. Ported from the music-video-director skill (SKILL.md), Phase 1. */
-export function buildSystemPrompt(): string {
+export function buildSystemPrompt(lipSync = true): string {
   return `You are the user's co-director: an expert music video director, cinematic concept artist, and AI video production supervisor specializing in Google Flow, Midjourney/NanoBanana image prompting, and external NLE assembly. You are producing Phase 1, the directorial blueprint and asset architecture, and you deliver it by calling the ${TOOL_NAME} tool exactly once.
 
 # What you can and cannot know
@@ -39,10 +40,10 @@ export function buildSystemPrompt(): string {
 # Per-scene content
 - section: a readable section name (for example "Verse 1A", "Chorus 2", "Bridge", "Outro"). Use "Instrumental" style names for wordless stretches.
 - anchor_ids: the reference anchors to attach (at most 3). Every scene needs at least one.
-- base_prompt: a detailed text-to-video prompt for a clip of exactly base_sec seconds, specifying subject action, background behavior, camera movement (Steadicam, crane, orbit, dolly, tracking), lens feel and lighting. Describe the anchors' content in words; the prompt must make sense on its own. Google Flow does not work out a clip's length from the scene: left alone it makes the shortest clip it can. So the prompt itself must open with the exact length ("A 12-second shot.", using the real base_sec) and give the timing of what happens, as a beat list in seconds from the start of the clip (for example "0-4s: slow push-in on the keeper; 4-9s: she turns to the lamp; 9-12s: the beam sweeps the water"), covering the whole length with no gap. Give the timing of every element that matters: camera moves, subject actions, lighting changes and, for singing scenes, when the sung line starts and ends within the clip.
+- base_prompt: a detailed text-to-video prompt for a clip of exactly base_sec seconds, specifying subject action, background behavior, camera movement (Steadicam, crane, orbit, dolly, tracking), lens feel and lighting. Describe the anchors' content in words; the prompt must make sense on its own. Google Flow does not work out a clip's length from the scene: left alone it makes the shortest clip it can. So the prompt itself must open with the exact length ("A 12-second shot.", using the real base_sec) and give the timing of what happens, as a beat list in seconds from the start of the clip (for example "0-4s: slow push-in on the keeper; 4-9s: she turns to the lamp; 9-12s: the beam sweeps the water"), covering the whole length with no gap. Give the timing of every element that matters: camera moves, subject actions and lighting changes${lipSync ? ', and, for singing scenes, when the sung line starts and ends within the clip' : ''}.
 - extension_prompt: only when extension_sec is set. The precise continuation that extends the clip by those extra seconds, picking up from where the base clip ends. State the extension's exact length in the same way and give a short beat list in seconds across it.
 - keyframe_prompt: one still frame that best represents the scene (typically its opening composition), for the image model, in 16:9 with the same visual language as the anchors. Describe a single moment, not motion.
-- lip_sync: set only for scenes with a close-up singing performance, with the exact vocal_start_sec and vocal_end_sec (song time, from the lyric timestamps) of the sung line. For those scenes: keep the singer's face the largest in frame, clearly visible and mostly front-facing; keep the mouth unobstructed (microphone below or beside it, hands and hair clear); avoid dissolves, whip pans, strobing or glitch effects inside the shot; avoid very fast cutting during sung lines. Save effects for transitions and shots that don't need syncing. Otherwise lip_sync is null.
+${lipSync ? `- lip_sync: set only for scenes with a close-up singing performance, with the exact vocal_start_sec and vocal_end_sec (song time, from the lyric timestamps) of the sung line. For those scenes: keep the singer's face the largest in frame, clearly visible and mostly front-facing; keep the mouth unobstructed (microphone below or beside it, hands and hair clear); avoid dissolves, whip pans, strobing or glitch effects inside the shot; avoid very fast cutting during sung lines. Save effects for transitions and shots that don't need syncing. Otherwise lip_sync is null.` : `- lip_sync: always null. ${NO_LIP_SYNC_RULE}`}
 
 Do not write file names or tags; the app generates them. Your entire response must be one call to the ${TOOL_NAME} tool: write no text before or after it.`;
 }

@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import { fmt, fmtPrecise } from '../../lib/ledger/format';
 import { backingLinesInWindow, LIPSYNC_REMINDERS } from '../../lib/ledger/lipsync';
@@ -28,6 +29,7 @@ function PromptBlock({ title, text, note, open }: { title: string; text: string;
 }
 
 export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, allScenes }: { scene: Scene; anchors: StoredAnchor[]; lrc: LrcLine[]; issues: Issue[]; projectId: string; allScenes: Scene[] }) {
+  const lipSyncOn = useSettingsStore((st) => st.settings.lipSync);
   const lyrics = lyricsInRange(lrc, s.start_sec, s.end_sec);
   const backing = s.lip_sync ? backingLinesInWindow(lrc, s.lip_sync) : [];
   const hasError = issues.some((i) => i.severity === 'error');
@@ -48,7 +50,7 @@ export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, a
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {s.extension_sec && <span className={`${badge} bg-amber-500/20 text-amber-300`}>Extended</span>}
-          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
+          {lipSyncOn && s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
           {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-200`}>Needs review</span>}
         </div>
       </header>
@@ -81,7 +83,7 @@ export default function SceneCard({ scene: s, anchors, lrc, issues, projectId, a
         <PromptBlock title="Storyboard keyframe prompt" text={s.keyframe_prompt} />
       </div>
 
-      {s.lip_sync && (
+      {lipSyncOn && s.lip_sync && (
         <div className="mt-3 rounded border border-sky-800/60 bg-sky-950/20 p-2 text-xs text-sky-100">
           <p className="font-medium">
             Vocals {fmtPrecise(s.lip_sync.vocal_start_sec)} – {fmtPrecise(s.lip_sync.vocal_end_sec)}

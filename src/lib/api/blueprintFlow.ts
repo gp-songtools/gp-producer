@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import { buildBlueprintUserMessage, buildRepairUserMessage, NUDGE_MESSAGE, type BlueprintInputs } from '../../prompts/blueprintUser';
 import { buildSystemPrompt } from '../../prompts/system';
 import { BLUEPRINT_TOOL, type Blueprint } from '../../schemas/blueprint';
@@ -58,7 +59,7 @@ const call = (o: FlowOptions, messages: Message[]): Promise<ToolCallResult> =>
   callTool({
     apiKey: o.apiKey,
     model: o.model,
-    system: buildSystemPrompt(),
+    system: buildSystemPrompt(useSettingsStore.getState().settings.lipSync),
     tool: BLUEPRINT_TOOL,
     messages,
     maxTokens: o.maxTokens,

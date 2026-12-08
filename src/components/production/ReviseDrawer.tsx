@@ -26,6 +26,7 @@ function Locked({ label, value }: { label: string; value: string }) {
 export default function ReviseDrawer({ scene, anchors, projectId, onClose }: { scene: Scene; anchors: StoredAnchor[]; projectId: string; onClose: () => void }) {
   const { phase, result, request, error, ask, cancel, clear } = useSceneRevision(scene);
   const hasAnthropic = useSettingsStore((s) => !!s.anthropicKey);
+  const lipSyncOn = useSettingsStore((s) => s.settings.lipSync);
   const hasGemini = useSettingsStore((s) => !!s.geminiKey);
   const [text, setText] = useState('');
   const [rerender, setRerender] = useState(false);
@@ -77,7 +78,7 @@ export default function ReviseDrawer({ scene, anchors, projectId, onClose }: { s
             <Locked label="Section" value={scene.section} />
             <Locked label="Song time" value={`${fmt(scene.start_sec)} – ${fmt(scene.end_sec)}`} />
             <Locked label="Length" value={scene.extension_sec ? `${scene.base_sec}s base + ${scene.extension_sec}s extension = ${scene.duration_sec}s` : `${scene.duration_sec}s base only`} />
-            {scene.lip_sync && <Locked label="Vocals" value={`${fmtPrecise(scene.lip_sync.vocal_start_sec)} – ${fmtPrecise(scene.lip_sync.vocal_end_sec)}`} />}
+            {lipSyncOn && scene.lip_sync && <Locked label="Vocals" value={`${fmtPrecise(scene.lip_sync.vocal_start_sec)} – ${fmtPrecise(scene.lip_sync.vocal_end_sec)}`} />}
             <Locked label="File tag" value={buildFileTag(scene)} />
           </dl>
         </section>

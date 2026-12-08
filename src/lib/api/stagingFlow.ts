@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import { buildStagingSystemPrompt, buildStagingUserMessage, type StagingInputs } from '../../prompts/stagingSuggestion';
 import { STAGING_TOOL, stagingSuggestionSchema, type StagingSuggestion } from '../../schemas/stagingSuggestion';
 import type { Effort } from '../settings';
@@ -26,7 +27,7 @@ const call = (o: StagingOptions, content: string): Promise<ToolCallResult> =>
   callTool({
     apiKey: o.apiKey,
     model: o.model,
-    system: buildStagingSystemPrompt(),
+    system: buildStagingSystemPrompt(useSettingsStore.getState().settings.lipSync),
     tool: STAGING_TOOL,
     messages: [{ role: 'user', content }],
     maxTokens: o.maxTokens ?? 8_000,

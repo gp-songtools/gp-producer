@@ -32,6 +32,11 @@ export interface Settings {
   maxAnchorsPerScene: number;
   /** When on, Workhorse generations use the Draft model. An explicit Hero choice (including Upgrade to Hero) is unaffected. */
   draftMode: boolean;
+  /**
+   * When off, the video has no lip sync: no character is shown singing or mouthing words, scenes get no lip-sync window, and Claude's
+   * prompts, revisions and sets say so. Default on.
+   */
+  lipSync: boolean;
 }
 
 export const CLAUDE_MODEL_PRESETS = [
@@ -67,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   briefModel: DEFAULT_BRIEF_MODEL,
   maxAnchorsPerScene: 3,
   draftMode: false,
+  lipSync: true,
 };
 
 export const MAX_ANCHORS_LIMIT = 6;
@@ -88,6 +94,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     },
     briefModel: RETIRED_BRIEF_MODELS.includes(str(o.briefModel, '')) ? DEFAULT_BRIEF_MODEL : str(o.briefModel, DEFAULT_BRIEF_MODEL),
     draftMode: o.draftMode === true,
+    lipSync: o.lipSync !== false,
     maxAnchorsPerScene: Number.isInteger(n) ? Math.min(MAX_ANCHORS_LIMIT, Math.max(1, n)) : DEFAULT_SETTINGS.maxAnchorsPerScene,
   };
 }

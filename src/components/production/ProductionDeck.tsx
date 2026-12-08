@@ -1,3 +1,5 @@
+import { useSettingsStore } from '../../store/settingsStore';
+import { singingWords } from '../../prompts/noLipSync';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { buildFileTag } from '../../lib/ledger/fileTag';
@@ -23,6 +25,8 @@ const badge = 'rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase trackin
 /** One scene at a time: everything needed to build it in Google Flow, with copy buttons. */
 export default function ProductionDeck({ scene: s, scenes, anchors, lrc, projectId }: { scene: Scene; scenes: Scene[]; anchors: StoredAnchor[]; lrc: LrcLine[]; projectId: string }) {
   const navigate = useNavigate();
+  const lipSyncOn = useSettingsStore((st) => st.settings.lipSync);
+  const sung = lipSyncOn ? [] : singingWords(`${s.base_prompt} ${s.extension_sec ? s.extension_prompt ?? '' : ''}`);
   const lyrics = lyricsInRange(lrc, s.start_sec, s.end_sec);
   const backing = s.lip_sync ? backingLinesInWindow(lrc, s.lip_sync) : [];
   const tag = buildFileTag(s);
@@ -55,7 +59,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {s.extension_sec && <span className={`${badge} bg-amber-500/20 text-amber-300`}>Extended</span>}
-          {s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
+          {lipSyncOn && s.lip_sync && <span className={`${badge} bg-sky-500/20 text-sky-200`}>LIP-SYNC</span>}
           {s.revisions?.length ? <span className={`${badge} bg-violet-500/20 text-violet-300`}>Revised ×{s.revisions.length}</span> : null}
           {s.needs_review && <span className={`${badge} bg-red-500/20 text-red-200`}>Needs review</span>}
         </div>
@@ -89,6 +93,12 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
 
       <CompletionChecklist scene={s} />
 
+ {sung.length > 0 && (
+        <p role="note" className="rounded border border-amber-700/60 bg-amber-950/30 p-2 text-xs text-amber-200" data-testid="singing-note">
+          Lip syncing is off in Settings, but this scene's prompt still has someone {sung.join(', ')}. Without lip sync the mouth never matches the song: use Revise scene with Claude (for example &ldquo;no visible singing&rdquo;) to turn it into a silent action.
+        </p>
+      )}
+
       <PromptPanel id="base-prompt" title="Google Flow base prompt" note={s.staging?.enabled ? 'not sent from here: this scene uses a Blender reference video' : `${s.base_sec}s clip, starts at ${fmt(s.start_sec)} · about ${creditsFor(s.base_sec)} Flow credits`} text={s.base_prompt} extra={s.staging?.enabled ? undefined : <FlowSendButton scene={s} title="base prompt" />} />
 
       {s.extension_sec && target ? (
@@ -106,7 +116,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
         <p className="px-1 text-xs text-neutral-500">Base clip only: no extension for this scene.</p>
       )}
 
-      {s.lip_sync && (
+      {lipSyncOn && s.lip_sync && (
         <section aria-label="Lip-sync" className="rounded border border-sky-800/60 bg-sky-950/20 p-2 text-xs text-sky-100">
           <p className="font-medium">Vocals {fmtPrecise(s.lip_sync.vocal_start_sec)} – {fmtPrecise(s.lip_sync.vocal_end_sec)}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sky-200/90">

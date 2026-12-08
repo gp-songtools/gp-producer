@@ -1,3 +1,4 @@
+import { useSettingsStore } from '../../store/settingsStore';
 import { buildRevisionCorrectionMessage, buildRevisionNudgeMessage, buildRevisionSystemPrompt, buildRevisionUserMessage, type RevisionInputs } from '../../prompts/revision';
 import { REVISION_TOOL, type RevisionProposal } from '../../schemas/revision';
 import type { RunRecord } from '../../types/project';
@@ -33,7 +34,7 @@ const call = (o: RevisionOptions, content: string): Promise<ToolCallResult> =>
   callTool({
     apiKey: o.apiKey,
     model: o.model,
-    system: buildRevisionSystemPrompt(),
+    system: buildRevisionSystemPrompt(useSettingsStore.getState().settings.lipSync),
     tool: REVISION_TOOL,
     messages: [{ role: 'user', content }],
     maxTokens: o.maxTokens ?? DEFAULT_MAX_TOKENS,
@@ -52,7 +53,7 @@ const add = (a: Usage, b: Usage): Usage => ({ input_tokens: a.input_tokens + b.i
  */
 export async function reviseScene(o: RevisionOptions): Promise<RevisionResult> {
   if (!o.inputs.request.trim()) throw new BlueprintError('Describe what went wrong with this scene first.');
-  const original = buildRevisionUserMessage(o.inputs);
+  const original = buildRevisionUserMessage(o.inputs, useSettingsStore.getState().settings.lipSync);
   const attempts: unknown[] = [];
   let usage: Usage = { input_tokens: 0, output_tokens: 0 };
 

@@ -215,7 +215,7 @@ test.describe('the full path', () => {
     await page.getByRole('button', { name: 'Revise scene with Claude' }).click();
     await page.getByRole('button', { name: 'Undo last revision' }).click();
     await page.getByRole('button', { name: 'Close revise drawer' }).click();
-    await expect(page.getByText('Close-up of the keeper singing, face large and front-facing, microphone below the chin.')).toBeVisible();
+    await expect(page.getByRole('paragraph').filter({ hasText: 'Close-up of the keeper singing, face large and front-facing, microphone below the chin.' })).toBeVisible();
 
     // ---- Post ----
     await page.getByRole('link', { name: /Post/ }).first().click();

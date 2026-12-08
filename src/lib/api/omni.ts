@@ -81,7 +81,9 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
     throw new ApiError(`Omni makes clips of ${OMNI_MIN_SEC} to ${OMNI_MAX_SEC} whole seconds; this one is ${o.seconds}.`, null, 'bad_length');
   }
   const followUp = !!o.previousInteractionId;
-  if (!followUp && !o.video) throw new ApiError('Choose the grey video first.', null, 'no_video');
+  // Without a video the model makes a new clip from the images and the prompt (a scene with no Blender reference).
+  const fromImages = !followUp && !o.video;
+  if (fromImages && !o.images?.length) throw new ApiError('Choose the grey video or a start image first.', null, 'no_video');
   const bytes = (o.video?.size ?? 0) + (o.images ?? []).reduce((n, b) => n + b.size, 0);
   // base64 grows the data by a third; the whole request has to fit one call (the Files API route works too but is not wired in yet).
   if (bytes * 1.37 > MAX_REQUEST_BYTES) {
@@ -89,13 +91,16 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
   }
 
   const delivery = o.resolution === '360p' ? {} : { delivery: 'uri' };
-  const body: Record<string, unknown> = { model: OMNI_MODEL, response_format: { type: 'video', resolution: o.resolution, ...(o.sendDuration ? { duration: `${o.seconds}s` } : {}), ...delivery } };
+  const body: Record<string, unknown> = { model: OMNI_MODEL, response_format: { type: 'video', resolution: o.resolution, ...(o.sendDuration || fromImages ? { duration: `${o.seconds}s` } : {}), ...delivery } };
   if (followUp) {
     body.previous_interaction_id = o.previousInteractionId;
     body.input = o.prompt;
   } else {
-    body.generation_config = { video_config: { task: o.task ?? 'edit' } };
-    const content: unknown[] = [await filePart('video', o.video!, 'video/mp4')];
+    const content: unknown[] = [];
+    if (o.video) {
+      body.generation_config = { video_config: { task: o.task ?? 'edit' } };
+      content.push(await filePart('video', o.video, 'video/mp4'));
+    }
     for (const img of o.images ?? []) content.push(await filePart('image', img, 'image/png'));
     content.push({ type: 'text', text: o.prompt });
     body.input = [{ type: 'user_input', content }];

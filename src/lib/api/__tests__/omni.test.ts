@@ -51,6 +51,16 @@ describe('generateOmni', () => {
     expect(c.body.input[0].content[3].text).toBe('Restyle this reference video.');
   });
 
+  it('makes a clip from images alone (no grey video): no edit task, and the length is asked for', async () => {
+    const f = mockFetch([inlineVideo('v1_img')]);
+    const r = await generateOmni(base(f, { video: undefined, seconds: 7 }));
+    expect(r.interactionId).toBe('v1_img');
+    const c = f.calls[0];
+    expect(c.body.generation_config).toBeUndefined();
+    expect(c.body.response_format).toEqual({ type: 'video', resolution: '360p', duration: '7s' });
+    expect(c.body.input[0].content.map((p: { type: string }) => p.type)).toEqual(['image', 'image', 'text']);
+  });
+
   it('edits an earlier result by its interaction id, with no files', async () => {
     const f = mockFetch([inlineVideo('v1_next')]);
     const r = await generateOmni(base(f, { video: undefined, images: undefined, previousInteractionId: 'v1_abc', prompt: 'Make the lamp warmer.' }));
@@ -84,7 +94,7 @@ describe('generateOmni', () => {
     const f = mockFetch([]);
     await expect(generateOmni(base(f, { seconds: 2 }))).rejects.toThrow('3 to 15 whole seconds');
     await expect(generateOmni(base(f, { seconds: 16 }))).rejects.toThrow('3 to 15 whole seconds');
-    await expect(generateOmni(base(f, { video: undefined }))).rejects.toThrow('Choose the grey video');
+    await expect(generateOmni(base(f, { video: undefined, images: [] }))).rejects.toThrow('Choose the grey video or a start image');
     await expect(generateOmni(base(f, { video: new Blob([new Uint8Array(12 * 1024 * 1024)]) }))).rejects.toThrow('more than a single request');
     expect(f.calls).toHaveLength(0);
   });

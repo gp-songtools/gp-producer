@@ -233,6 +233,8 @@ export interface Generation {
   edit?: boolean;
   /** A video made elsewhere (Flow, the Gemini app, a download) and added by hand: its file name. Not Google's, so it cannot be fetched again or edited. */
   uploaded?: string;
+  /** Made from the scene frame and the prompt, with no grey video (the Gemini API instead of Flow). */
+  fromFrame?: boolean;
 }
 
 /** One generation in Flow from this scene's reference video, and how it went. Written by the user; the setup and prompt are copied at the moment it is saved. */

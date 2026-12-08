@@ -1,3 +1,4 @@
+import GeminiFramePanel from './GeminiFramePanel';
 import { useSettingsStore } from '../../store/settingsStore';
 import { singingWords } from '../../prompts/noLipSync';
 import { useEffect, useState } from 'react';
@@ -100,6 +101,8 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
       )}
 
       <PromptPanel id="base-prompt" title="Google Flow base prompt" note={s.staging?.enabled ? 'not sent from here: this scene uses a Blender reference video' : `${s.base_sec}s clip, starts at ${fmt(s.start_sec)} · about ${creditsFor(s.base_sec)} Flow credits`} text={s.base_prompt} extra={s.staging?.enabled ? undefined : <FlowSendButton scene={s} title="base prompt" />} />
+
+      {!s.staging?.enabled && <GeminiFramePanel scene={s} anchors={anchors} projectId={projectId} />}
 
       {s.extension_sec && target ? (
         <>

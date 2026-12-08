@@ -35,6 +35,21 @@ export default function FigureFields({ n, figure, clip, onChange }: { n: number;
     onChange({ ...figure, face: d });
   };
 
+  // The default heights the render uses when none is set: the first figure tall, the second short, and so on (lib/export/shotsBlock.ts).
+  const defaultHeight = (n - 1) % 2 === 0 ? 1.4 : 1.0;
+  const commitHeight = (text: string) => {
+    const t = text.trim().replace(',', '.');
+    if (t === '') {
+      setBad('');
+      if (figure.bodyHeight !== undefined) onChange({ ...figure, bodyHeight: undefined });
+      return;
+    }
+    const v = Number(t);
+    if (!Number.isFinite(v) || v < 0.5 || v > 3) return refuse('Body height is metres between 0.5 and 3. The old number is back.');
+    setBad('');
+    if (v !== figure.bodyHeight) onChange({ ...figure, bodyHeight: v });
+  };
+
   const commitAct = (i: number, kind: FigureAct['kind'], start: string, end: string, a: string, b: string) => {
     const r = parseAct(kind, start, end, a, b, clip);
     if (typeof r === 'string') return refuse(`Action ${i + 1}: ${r} The old numbers are back.`);
@@ -44,7 +59,12 @@ export default function FigureFields({ n, figure, clip, onChange }: { n: number;
 
   return (
     <fieldset className="space-y-1 rounded border border-neutral-800 p-2 text-xs text-neutral-400">
-      <legend className="px-1 text-neutral-300">Figure {n}: facing and timed actions</legend>
+      <legend className="px-1 text-neutral-300">Figure {n}: height, facing and timed actions</legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <span>Body height (m)</span>
+        <input type="text" inputMode="decimal" aria-label={`Figure ${n}: body height in metres`} defaultValue={figure.bodyHeight ?? ''} key={`h${rev}-${figure.bodyHeight}`} placeholder={String(defaultHeight)} className={`${box} w-14`} onBlur={(e) => commitHeight(e.target.value)} />
+        <span className="text-neutral-500">The height of the shoulders (the head sits on top and is drawn about twice life size): about 1.5 for a standing adult, 1.0 for a short one or a child, about 0.95 for a seated adult. Blank is {defaultHeight}.</span>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <span>Facing (x, y)</span>
         <input type="text" inputMode="decimal" aria-label={`Figure ${n}: facing x`} defaultValue={fx ?? ''} key={`fx${rev}`} id={`fx${n}`} className={`${box} w-14`} onBlur={(e) => commitFace(e.target.value, (document.getElementById(`fy${n}`) as HTMLInputElement).value)} />

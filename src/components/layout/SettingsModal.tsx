@@ -76,6 +76,19 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
       >
         <h2 id="settings-title" className="text-lg font-semibold">Settings</h2>
 
+        <section className="mt-4 space-y-2 rounded border border-neutral-700 p-3" data-testid="lip-sync-setting">
+          <h3 className="text-sm font-semibold">Lip syncing</h3>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={settings.lipSync} onChange={(e) => updateSettings({ lipSync: e.target.checked })} />
+            <span>Characters sing on screen, and their singing shots are lip-synced to the song afterwards.</span>
+          </label>
+          <p className="text-xs text-neutral-500">
+            Turn it off for a video with no lip sync: no one is shown singing or mouthing words, and the song plays over the pictures. New blueprints,
+            scene revisions and sets from Claude then plan silent actions instead, the lip-sync notes are hidden, and a scene whose prompt still has
+            someone singing or talking is flagged so you can revise it.
+          </p>
+        </section>
+
         <p className="mt-3 rounded border border-amber-700/50 bg-amber-950/40 p-3 text-sm text-amber-200">
           Keys are stored in this browser's <code>localStorage</code> in plain text and are sent only to Anthropic and Google.
           On GitHub Pages that storage is shared with every other site on the same <code>github.io</code> origin. Never commit keys.{' '}
@@ -86,6 +99,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             Browser storage is blocked here. Keys will be kept in memory for this tab only and will be lost on reload.
           </p>
         )}
+
 
         <section className="mt-5 space-y-3">
           <h3 className="text-sm font-semibold">API keys</h3>
@@ -150,18 +164,6 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           </div>
         </section>
 
-        <section className="mt-6 space-y-2">
-          <h3 className="text-sm font-semibold">Lip syncing</h3>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={settings.lipSync} onChange={(e) => updateSettings({ lipSync: e.target.checked })} />
-            <span>Characters sing on screen, and their singing shots are lip-synced to the song afterwards.</span>
-          </label>
-          <p className="text-xs text-neutral-500">
-            Turn it off for a video with no lip sync: no one is shown singing or mouthing words, and the song plays over the pictures. New blueprints,
-            scene revisions and sets from Claude then plan silent actions instead, the lip-sync notes are hidden, and a scene whose prompt still has
-            someone singing or talking is flagged so you can revise it.
-          </p>
-        </section>
 
         <GeminiModels />
 

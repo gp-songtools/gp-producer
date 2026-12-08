@@ -69,6 +69,24 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
     await reloadKept(true);
     setRecovering(`${got} of ${lost.length} brought back.${gone.length ? ` Google no longer has the rest (${gone.join('; ')}).` : ''}`);
   };
+  // A video made somewhere else (Flow, the Gemini app, or one downloaded earlier), kept with this scene's takes.
+  const [adding, setAdding] = useState('');
+  const addOwn = async (file: File) => {
+    setAdding('Adding…');
+    try {
+      const secs = await videoSeconds(file).catch(() => 0);
+      const at = new Date().toISOString();
+      const id = `upload-${Date.now()}`;
+      const g: Generation = { interaction: id, at, resolution: '720p', seconds: secs > 0 ? Math.round(secs * 10) / 10 : seconds, cost: 0, uploaded: file.name };
+      await putResult({ id, projectId, scene: scene.scene, blob: file, generation: g, createdAt: Date.now() });
+      store().setOutput(projectId, scene.scene, { video: file, interactionId: id, generation: g });
+      void lastFrame(file).then((f) => store().setFrame(projectId, scene.scene, f)).catch(() => undefined);
+      await reloadKept();
+      setAdding(`Added ${file.name}. It is shown below and kept with this scene's videos.`);
+    } catch (e) {
+      setAdding(`Could not add it: ${e instanceof Error ? e.message : String(e)}. Storage may be full or unavailable (a private window).`);
+    }
+  };
   const refetch = async (r: ResultRecord) => {
     if (!geminiKey) return;
     setRecovering('Asking Google for it again…');
@@ -119,7 +137,8 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
     setSrc(playUrl.current);
     setLead(0);
     // If the answer is the grey clip followed by the new one, skip the grey part.
-    if (out && grey) {
+    // An uploaded video is the user's own cut: never trimmed.
+    if (out && grey && !out.generation.uploaded) {
       let live = true;
       // The new part starts where the grey clip ends. Cut it out at once, so only the generation is shown and kept.
       void Promise.all([videoSeconds(out.video), videoSeconds(grey)]).then(async ([a, b]) => {
@@ -213,7 +232,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const rate = (verdict: RenderResult['verdict']) => {
     if (!out) return;
     const g = out.generation;
-    const line = `API ${g.resolution} ${g.seconds}s${g.edit ? ' edit' : ''}, ${money(g.cost)}.${note.trim() ? ` ${note.trim()}` : ''}`;
+    const line = g.uploaded ? `Made elsewhere and added by hand (${g.uploaded}), ${g.seconds}s.${note.trim() ? ` ${note.trim()}` : ''}` : `API ${g.resolution} ${g.seconds}s${g.edit ? ' edit' : ''}, ${money(g.cost)}.${note.trim() ? ` ${note.trim()}` : ''}`;
     onChange({ ...draft, results: [...(draft.results ?? []), newResult(scene, draft, footer, verdict, line, undefined, new Date(), style, naming)].slice(-40) }, true);
     setRated(verdict);
     setNote('');
@@ -323,6 +342,14 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         {lead > 0 && out && <p role="status" className="text-amber-300">The answer came back as your grey clip ({lead} s) followed by the new one. {trimming ? 'Cutting the new part out…' : 'The cut did not work here: the player starts at the new part, and Download only the new part tries again.'}</p>}
         {error && <p role="alert" className="rounded border border-red-800/60 bg-red-950/30 p-2 text-red-200">{error}{refusalHelp(error) && <span className="mt-1 block text-red-100/80">{refusalHelp(error)}</span>}</p>}
 
+        <div className="space-y-1 rounded border border-neutral-800 p-2">
+          <label className="block">
+            Add a video you made elsewhere (Flow, the Gemini app, or one you downloaded before)
+            <input type="file" accept="video/*" aria-label="Add a video made elsewhere to this scene" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addOwn(f); e.target.value = ''; }} className={`${field} mt-1`} />
+          </label>
+          <p className="text-neutral-500">It is kept with this scene's videos in this browser, shown below, and its last frame can start the next scene. Free: nothing is sent anywhere.</p>
+          {adding && <p role="status">{adding}</p>}
+        </div>
         {lost.length > 0 && (
           <div className="space-y-1 rounded border border-sky-800/60 bg-sky-950/20 p-2 text-sky-100">
             <p>
@@ -343,7 +370,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
                 </button>
               )}
               <button type="button" onClick={() => void lastFrame(out.video).then((b) => downloadBlob(b, `shot${scene.scene}_lastframe.png`)).catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not save the frame.'))} className={small}>Save the last frame (PNG)</button>
-              {out.generation.resolution === '360p' && (
+              {out.generation.resolution === '360p' && !out.generation.uploaded && (
                 <button type="button" disabled={busy || missing.length > 0 || !!out.generation.edit} onClick={() => void run({ resolution: '720p' })} className={small}>
                   Run the same at 720p, about {money(omniCost('720p', seconds))}
                 </button>
@@ -358,22 +385,26 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
                   {kept.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-2">
                       <span className={r.id === out.interactionId ? 'text-neutral-100' : ''}>
-                        {new Date(r.generation.at).toLocaleString()}, {r.generation.resolution}{r.generation.edit ? ', an edit' : ''}{r.id === out.interactionId ? ' (shown above)' : ''}
+                        {new Date(r.generation.at).toLocaleString()}, {r.generation.uploaded ? `added by you (${r.generation.uploaded})` : r.generation.resolution}{r.generation.edit ? ', an edit' : ''}{r.id === out.interactionId ? ' (shown above)' : ''}
                       </span>
                       {r.id !== out.interactionId && <button type="button" onClick={() => store().setOutput(projectId, scene.scene, { video: r.blob, interactionId: r.id, generation: r.generation })} className={small}>Show</button>}
                       <button type="button" onClick={() => downloadBlob(r.blob, `shot${scene.scene}_omni_${r.generation.resolution}_${r.generation.at.slice(0, 16).replace(/[-:T]/g, '')}.mp4`, projectId)} className={small}>Download</button>
-                      <button type="button" disabled={!geminiKey || recovering.startsWith('Asking')} title="Asks Google for this generation again by its id and replaces the kept copy. Free; generates nothing." onClick={() => void refetch(r)} className={small}>Get it again from Google</button>
+                      {!r.generation.uploaded && <button type="button" disabled={!geminiKey || recovering.startsWith('Asking')} title="Asks Google for this generation again by its id and replaces the kept copy. Free; generates nothing." onClick={() => void refetch(r)} className={small}>Get it again from Google</button>}
                       <button type="button" onClick={() => { if (window.confirm('Delete this kept video from this browser? Download it first if you want it.')) void deleteResult(r.id).then(() => reloadKept()); }} className={small}>Delete</button>
                     </li>
                   ))}
                 </ul>
               </details>
             )}
+            {!out.generation.uploaded && (
+              <>
             <label className="block">
               Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution, seconds))}; the camera may move a little)
               <input type="text" aria-label="Change something in the video" value={edit} onChange={(e) => setEdit(e.target.value)} placeholder="Make the lamp light a little warmer." className={`${field} mt-1`} />
             </label>
             <button type="button" disabled={busy || !edit.trim()} onClick={() => void run({ resolution: out.generation.resolution, edit: edit.trim() })} className={small}>Apply the change</button>
+              </>
+            )}
 
             <div className="space-y-1 border-t border-neutral-800 pt-2">
               {rated ? (

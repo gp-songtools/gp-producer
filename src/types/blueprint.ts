@@ -231,6 +231,8 @@ export interface Generation {
   cost: number;
   /** True for a follow-up edit of an earlier generation. */
   edit?: boolean;
+  /** A video made elsewhere (Flow, the Gemini app, a download) and added by hand: its file name. Not Google's, so it cannot be fetched again or edited. */
+  uploaded?: string;
 }
 
 /** One generation in Flow from this scene's reference video, and how it went. Written by the user; the setup and prompt are copied at the moment it is saved. */

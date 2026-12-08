@@ -76,6 +76,7 @@ export default function AppShell() {
           <span className="text-accent">▶</span> GP Producer
         </Link>
         <div className="flex items-center gap-2">
+          <span data-testid="app-version" title="The change this page was built from. After an update it should match the newest one on GitHub; if not, refresh again in a few minutes." className="text-xs text-neutral-500">Version {__APP_VERSION__}</span>
           <Link to="/help" className="rounded border border-neutral-700 px-3 py-1 text-sm hover:bg-neutral-900">Help</Link>
           <button
             onClick={openSettings}
@@ -95,7 +96,6 @@ export default function AppShell() {
         <a href="https://gp-songtools.github.io/toolsmenu/privacy.html" target="_blank" rel="noopener" className="underline hover:text-neutral-100">Privacy &amp; credits</a>
         <a href="https://gp-songtools.github.io/toolsmenu/" target="_blank" rel="noopener" className="underline hover:text-neutral-100">More GP Song Tools</a>
         <a href="https://github.com/gp-songtools/gp-producer" target="_blank" rel="noopener" className="underline hover:text-neutral-100">Source</a>
-        <span title="The change this page was built from. After an update it should match the newest one on GitHub; if not, refresh again in a few minutes." className="text-neutral-500">Version {__APP_VERSION__}</span>
       </footer>
       <SettingsModal open={settingsOpen} onClose={closeSettings} />
       <LightboxHost />

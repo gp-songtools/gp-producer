@@ -163,6 +163,27 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
 }
 
 /**
+ * The generated video in a stored interaction. Reading an interaction back returns what was sent as well (the grey clip is a video too, under
+ * the user's input), so anything under an input is skipped and the last video of the model's output is taken.
+ */
+export function outputVideo(node: unknown): VideoPart | null {
+  const found: VideoPart[] = [];
+  const walk = (n: unknown) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) return n.forEach(walk);
+    const o = n as Record<string, unknown>;
+    if (o.type === 'user_input') return;
+    if (o.type === 'video' && (typeof o.data === 'string' || typeof o.uri === 'string')) {
+      found.push(o as unknown as VideoPart);
+      return;
+    }
+    for (const [k, v] of Object.entries(o)) if (k !== 'input') walk(v);
+  };
+  walk(node);
+  return found.length ? found[found.length - 1] : null;
+}
+
+/**
  * Fetches a result Google still keeps, by the interaction id the app saved on the scene. A read, so it costs nothing. Throws ApiError when
  * Google no longer has it (it keeps interactions for a limited time) or the answer has no video.
  */
@@ -175,7 +196,7 @@ export async function fetchOmniResult(apiKey: string, interactionId: string, fet
     throw new ApiError(GEMINI_NETWORK_MESSAGE, null, 'network');
   }
   if (!res.ok) throw await errorFromResponse(res, OMNI_MODEL);
-  const video = findVideo(await res.json());
+  const video = outputVideo(await res.json());
   if (!video) throw new ApiError('Google still has this generation but no video in it.', res.status, 'no_video');
   if (video.data) return base64ToBlob(video.data, video.mime_type || 'video/mp4');
   let dl: Response;

@@ -69,6 +69,19 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
     await reloadKept(true);
     setRecovering(`${got} of ${lost.length} brought back.${gone.length ? ` Google no longer has the rest (${gone.join('; ')}).` : ''}`);
   };
+  const refetch = async (r: ResultRecord) => {
+    if (!geminiKey) return;
+    setRecovering('Asking Google for it again…');
+    try {
+      const blob = await fetchOmniResult(geminiKey, r.id);
+      await putResult({ ...r, blob });
+      await reloadKept();
+      if (store().outputs.get(omniKey(projectId, scene.scene))?.interactionId === r.id) store().setOutput(projectId, scene.scene, { video: blob, interactionId: r.id, generation: r.generation });
+      setRecovering('Replaced with the copy Google has.');
+    } catch (e) {
+      setRecovering(`Could not get it again: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
   const keep = (video: Blob, interactionId: string, generation: Generation) =>
     void putResult({ id: interactionId, projectId, scene: scene.scene, blob: video, generation, createdAt: Date.parse(generation.at) || Date.now() }).then(() => reloadKept()).catch(() => undefined);
   const anchors = useProjectStore((s) => s.anchors);
@@ -340,6 +353,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
               <details className="rounded border border-neutral-800 p-2">
                 <summary className="cursor-pointer text-neutral-300">Videos kept for this scene ({kept.length})</summary>
                 <p className="mt-1 text-neutral-500">Every video made here is kept in this browser, so a refresh does not lose it. They are not in the project backup file: download the ones you want to keep for good.</p>
+                {recovering && !lost.length && <p role="status" className="mt-1">{recovering}</p>}
                 <ul className="mt-1 space-y-1">
                   {kept.map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-2">
@@ -348,6 +362,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
                       </span>
                       {r.id !== out.interactionId && <button type="button" onClick={() => store().setOutput(projectId, scene.scene, { video: r.blob, interactionId: r.id, generation: r.generation })} className={small}>Show</button>}
                       <button type="button" onClick={() => downloadBlob(r.blob, `shot${scene.scene}_omni_${r.generation.resolution}_${r.generation.at.slice(0, 16).replace(/[-:T]/g, '')}.mp4`, projectId)} className={small}>Download</button>
+                      <button type="button" disabled={!geminiKey || recovering.startsWith('Asking')} title="Asks Google for this generation again by its id and replaces the kept copy. Free; generates nothing." onClick={() => void refetch(r)} className={small}>Get it again from Google</button>
                       <button type="button" onClick={() => { if (window.confirm('Delete this kept video from this browser? Download it first if you want it.')) void deleteResult(r.id).then(() => reloadKept()); }} className={small}>Delete</button>
                     </li>
                   ))}

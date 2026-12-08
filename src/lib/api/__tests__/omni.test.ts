@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../errors';
-import { fetchOmniResult, generateOmni, omniCost, type OmniRequest } from '../omni';
+import { fetchOmniResult, generateOmni, omniCost, outputVideo, type OmniRequest } from '../omni';
 import { noSleep } from './fixtures';
 
 const json = (body: unknown, init: ResponseInit = { status: 200 }) => new Response(JSON.stringify(body), { ...init, headers: { 'content-type': 'application/json' } });
@@ -106,5 +106,20 @@ describe('fetchOmniResult (getting a lost video back by its saved id)', () => {
   it('says so when Google no longer has it', async () => {
     const { impl } = mockFetch([json({ error: { code: 404, message: 'not found', status: 'NOT_FOUND' } }, { status: 404 })]);
     await expect(fetchOmniResult('KEY', 'v1_gone', impl)).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('outputVideo (scene 1: reading back returned the grey clip first)', () => {
+  it('skips the grey clip sent as input and takes the generated video', () => {
+    const stored = {
+      id: 'v1_s1',
+      input: [{ type: 'user_input', content: [{ type: 'video', mime_type: 'video/mp4', data: 'R1JFWQ==' }] }],
+      steps: [
+        { type: 'user_input', content: [{ type: 'video', mime_type: 'video/mp4', data: 'R1JFWQ==' }, { type: 'text', text: 'Restyle' }] },
+        { type: 'model_output', content: [{ type: 'video', mime_type: 'video/mp4', data: 'TkVX' }] },
+      ],
+    };
+    expect(outputVideo(stored)?.data).toBe('TkVX');
+    expect(outputVideo({ id: 'x', input: [{ type: 'user_input', content: [{ type: 'video', data: 'R1JFWQ==' }] }] })).toBeNull();
   });
 });

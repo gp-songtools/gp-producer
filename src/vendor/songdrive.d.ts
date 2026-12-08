@@ -11,6 +11,8 @@ export interface DriveAuth {
 export interface DriveFileMeta extends DriveFile { parents?: string[] }
 export interface SongDriveApi {
   VERSION: string;
+  /** Where the built-in sign-in keeps its token in localStorage: JSON {value, expires}. */
+  TOKEN_KEY: string;
   SUBFOLDERS: string[];
   SongDriveError: new (message: string, opts?: { code?: string; status?: number }) => SongDriveErrorLike;
   configure(opts?: { clientId?: string; fetch?: typeof fetch; chunk?: number; sleep?: (ms: number) => Promise<void>; auth?: DriveAuth | null }): void;
@@ -26,6 +28,8 @@ export interface SongDriveApi {
   move(fileId: string, toFolderId: string, opts?: { fromFolderId?: string }): Promise<DriveFileMeta>;
   rename(fileId: string, name: string): Promise<DriveFileMeta>;
   trash(fileId: string): Promise<DriveFileMeta>;
+  /** The "GP Song Tools" folder at the top of My Drive (made when missing, unless create is false). */
+  rootFolder(opts?: { create?: boolean }): Promise<{ id: string; name: string } | null>;
   findFolder(parentId: string, name: string): Promise<{ id: string; name: string } | null>;
   children(folderId: string, opts?: { foldersOnly?: boolean; filesOnly?: boolean; q?: string }): Promise<DriveFile[]>;
   upload(

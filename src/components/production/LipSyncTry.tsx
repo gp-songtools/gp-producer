@@ -11,6 +11,7 @@ import { videoSeconds } from '../../lib/lastFrame';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import { useImageStore } from '../../store/imageStore';
 import { useProjectStore } from '../../store/projectStore';
+import RunpodLipSync from './RunpodLipSync';
 import { useSettingsStore } from '../../store/settingsStore';
 import type { Generation, Scene } from '../../types/blueprint';
 import { sceneOwner } from '../../types/project';
@@ -99,8 +100,9 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
 
   return (
     <div className="space-y-2 border-t border-sky-900/60 pt-2">
+      <RunpodLipSync scene={scene} projectId={projectId} audio={audio} windows={windows} />
       <label className="block">
-        <span className="font-medium">Add the lip-synced video</span> (from the Colab notebook on the Post tab, or any lip-sync tool). It becomes this scene's clip.
+        <span className="font-medium">Add the lip-synced video</span> (from the Colab notebook on the Post tab, a RunPod run whose download was refused, or any lip-sync tool). It becomes this scene's clip.
         <input type="file" accept="video/*" aria-label={`Add the lip-synced video for scene ${scene.scene}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addSynced(f); e.target.value = ''; }} className="mt-1 block w-full text-xs" />
       </label>
       {adding && <p role="status" className="text-emerald-300">{adding}</p>}

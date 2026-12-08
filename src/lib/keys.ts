@@ -3,6 +3,7 @@ export const STORAGE_KEYS = {
   anthropic: 'gpp.anthropicKey',
   gemini: 'gpp.geminiKey',
   github: 'gpp.githubKey',
+  runpod: 'gpp.runpodKey',
   settings: 'gpp.settings',
   audioConsent: 'gpp.audioToGeminiOk',
   onboarding: 'gpp.onboarding',

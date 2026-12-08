@@ -7,12 +7,15 @@ interface SettingsState {
   geminiKey: string;
   /** A fine-grained GitHub token for the optional clay render on GitHub (experiment). Browser only. */
   githubKey: string;
+  /** RunPod API key, for lip-syncing scenes with RunPod's InfiniteTalk service. Browser only. */
+  runpodKey: string;
   settings: Settings;
   /** False when localStorage is blocked: keys then live in memory for this tab only. */
   persistent: boolean;
   setAnthropicKey: (k: string) => void;
   setGeminiKey: (k: string) => void;
   setGithubKey: (k: string) => void;
+  setRunpodKey: (k: string) => void;
   updateSettings: (patch: Partial<Omit<Settings, 'models'>> & { models?: Partial<Settings['models']> }) => void;
   resetModels: () => void;
   forgetKeys: () => void;
@@ -34,6 +37,7 @@ const read = () => ({
   anthropicKey: storageGet(STORAGE_KEYS.anthropic) ?? '',
   geminiKey: storageGet(STORAGE_KEYS.gemini) ?? '',
   githubKey: storageGet(STORAGE_KEYS.github) ?? '',
+  runpodKey: storageGet(STORAGE_KEYS.runpod) ?? '',
   settings: readSettings(),
   persistent: storageAvailable(),
 });
@@ -60,6 +64,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     saveKey(STORAGE_KEYS.github, v);
     set({ githubKey: v });
   },
+  setRunpodKey: (k) => {
+    const v = k.trim();
+    saveKey(STORAGE_KEYS.runpod, v);
+    set({ runpodKey: v });
+  },
   updateSettings: (patch) => {
     const cur = get().settings;
     const next = sanitizeSettings({ ...cur, ...patch, models: { ...cur.models, ...patch.models } });
@@ -71,7 +80,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     storageRemove(STORAGE_KEYS.anthropic);
     storageRemove(STORAGE_KEYS.gemini);
     storageRemove(STORAGE_KEYS.github);
-    set({ anthropicKey: '', geminiKey: '', githubKey: '' });
+    storageRemove(STORAGE_KEYS.runpod);
+    set({ anthropicKey: '', geminiKey: '', githubKey: '', runpodKey: '' });
   },
   reload: () => set(read()),
 }));

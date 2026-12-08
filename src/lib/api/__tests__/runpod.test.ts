@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { checkRunpod, fetchRunpodVideo, findVideoUrl, RunpodBlockedError, runpodLipSync, RUNPOD_LIPSYNC } from '../runpod';
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+describe('RunPod lip sync', () => {
+  it('checks the key for free: answered, refused key, or blocked by the browser', async () => {
+    expect(await checkRunpod('k', async () => json({ workers: {} }))).toBe('ok');
+    expect(await checkRunpod('k', async () => json({ error: 'not found' }, 404))).toBe('ok');
+    expect(await checkRunpod('k', async () => json({ error: 'Unauthorized' }, 401))).toBe('key');
+    expect(await checkRunpod('k', async () => { throw new TypeError('Failed to fetch'); })).toBe('blocked');
+  });
+
+  it('finds the video link wherever RunPod puts it', () => {
+    expect(findVideoUrl({ video_url: 'https://x/v.mp4', cost: 0.25 })).toBe('https://x/v.mp4');
+    expect(findVideoUrl({ result: [{ url: 'https://y/v.mp4' }] })).toBe('https://y/v.mp4');
+    expect(findVideoUrl('https://z/v.mp4')).toBe('https://z/v.mp4');
+    expect(findVideoUrl({ message: 'done' })).toBeNull();
+  });
+
+  it('sends the picture and audio links at 720p with the key, then polls until done', async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    let polls = 0;
+    const f = (async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      if (url.endsWith('/run')) return json({ id: 'job1', status: 'IN_QUEUE' });
+      polls++;
+      return polls < 3 ? json({ status: 'IN_PROGRESS' }) : json({ status: 'COMPLETED', output: { video_url: 'https://out/v.mp4', cost: 0.25 } });
+    }) as typeof fetch;
+    let t = 0;
+    const seen: string[] = [];
+    const r = await runpodLipSync({ key: 'secret', imageUrl: 'https://img', audioUrl: 'https://aud', fetch: f, sleep: async () => void (t += 5000), now: () => t, onStatus: (s) => seen.push(s) });
+    expect(r).toEqual({ videoUrl: 'https://out/v.mp4', cost: 0.25, seconds: 15 });
+    expect(calls[0].url).toBe(`${RUNPOD_LIPSYNC}/run`);
+    expect((calls[0].init!.headers as Record<string, string>).Authorization).toBe('Bearer secret');
+    const input = JSON.parse(String(calls[0].init!.body)).input;
+    expect(input).toMatchObject({ image: 'https://img', audio: 'https://aud', size: '720p' });
+    expect(calls[1].url).toBe(`${RUNPOD_LIPSYNC}/status/job1`);
+    expect(seen).toEqual(['IN_QUEUE', 'IN_PROGRESS', 'IN_PROGRESS', 'COMPLETED']);
+  });
+
+  it('reports a failed job with RunPod\'s reason', async () => {
+    const f = (async (url: string) => (url.endsWith('/run') ? json({ id: 'j' }) : json({ status: 'FAILED', error: 'Face not detected' }))) as typeof fetch;
+    await expect(runpodLipSync({ key: 'k', imageUrl: 'a', audioUrl: 'b', fetch: f, sleep: async () => undefined })).rejects.toThrow(/FAILED.*Face not detected/);
+  });
+
+  it('says the browser was blocked, and keeps the video link when only the download is refused', async () => {
+    const blocked = (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch;
+    await expect(runpodLipSync({ key: 'k', imageUrl: 'a', audioUrl: 'b', fetch: blocked })).rejects.toBeInstanceOf(RunpodBlockedError);
+    const e = await fetchRunpodVideo('https://out/v.mp4', blocked).catch((x) => x);
+    expect(e).toBeInstanceOf(RunpodBlockedError);
+    expect(e.url).toBe('https://out/v.mp4');
+    const b = await fetchRunpodVideo('https://out/v.mp4', (async () => new Response(new Blob(['MP4']))) as typeof fetch);
+    expect(b.type).toBe('video/mp4');
+  });
+});

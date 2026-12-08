@@ -10,6 +10,7 @@ import { checklistHidden, useOnboardingStore } from '../../store/onboardingStore
 import { useStorageStore } from '../../store/storageStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import GeminiModels from './GeminiModels';
+import { checkRunpod } from '../../lib/api/runpod';
 
 const input = 'w-full rounded border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm outline-none focus:border-accent';
 const label = 'block text-xs font-medium text-neutral-400 mb-1';
@@ -41,8 +42,36 @@ function KeyField({ id, text, value, onSave }: { id: string; text: string; value
   );
 }
 
+/** Asks RunPod, for free, whether this browser may call it with this key. */
+function RunpodCheck({ runpodKey }: { runpodKey: string }) {
+  const [result, setResult] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!runpodKey) return null;
+  const check = async () => {
+    setBusy(true);
+    setResult(null);
+    const r = await checkRunpod(runpodKey);
+    setResult(
+      r === 'ok'
+        ? { text: 'RunPod answered: this browser can use Lip-sync on RunPod. Nothing was charged.' }
+        : r === 'key'
+          ? { text: 'RunPod did not accept this key. Make an API key (not an S3 key) in RunPod: Settings, API Keys.', bad: true }
+          : { text: 'This browser was not allowed to talk to RunPod. Use the Colab notebook on the Post tab instead, and tell Claude.', bad: true },
+    );
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-1">
+      <button type="button" disabled={busy} onClick={() => void check()} className="rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:opacity-40">
+        {busy ? 'Checking…' : 'Check RunPod'}
+      </button>
+      {result && <p role={result.bad ? 'alert' : 'status'} className={`text-xs ${result.bad ? 'text-red-300' : 'text-emerald-300'}`}>{result.text}</p>}
+    </div>
+  );
+}
+
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { anthropicKey, geminiKey, githubKey, settings, persistent, setAnthropicKey, setGeminiKey, setGithubKey, updateSettings, forgetKeys } =
+  const { anthropicKey, geminiKey, githubKey, runpodKey, settings, persistent, setAnthropicKey, setGeminiKey, setGithubKey, setRunpodKey, updateSettings, forgetKeys } =
     useSettingsStore();
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const onboardingHidden = useOnboardingStore((s) => checklistHidden(s));
@@ -83,7 +112,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         </section>
 
         <p className="mt-3 rounded border border-amber-700/50 bg-amber-950/40 p-3 text-sm text-amber-200">
-          Keys are stored in this browser's <code>localStorage</code> in plain text and are sent only to Anthropic and Google.
+          Keys are stored in this browser's <code>localStorage</code> in plain text and are sent only to Anthropic, Google and (the RunPod key) RunPod.
           On GitHub Pages that storage is shared with every other site on the same <code>github.io</code> origin. Never commit keys.{' '}
           <Link to="/help/keys-privacy-and-safety" onClick={onClose} className="underline">Read the safety notes</Link>.
         </p>
@@ -98,13 +127,15 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <h3 className="text-sm font-semibold">API keys</h3>
           <KeyField id="anthropic-key" text="Anthropic API key" value={anthropicKey} onSave={setAnthropicKey} />
           <KeyField id="gemini-key" text="Gemini API key" value={geminiKey} onSave={setGeminiKey} />
+          <KeyField id="runpod-key" text="RunPod API key, optional: for Lip-sync on RunPod (about $0.25 a scene)" value={runpodKey} onSave={setRunpodKey} />
+          <RunpodCheck runpodKey={runpodKey} />
           <KeyField id="github-key" text="GitHub token, optional: only for the clay render on GitHub (experiment)" value={githubKey} onSave={setGithubKey} />
           <p className="text-xs text-neutral-400">
             Make a fine-grained token for this one repository with only <strong>Actions: read and write</strong> and <strong>Contents: read</strong>. It stays in this browser and goes only to GitHub.
           </p>
           <button
             type="button"
-            onClick={() => window.confirm('Remove the API keys and the GitHub token from this browser?') && forgetKeys()}
+            onClick={() => window.confirm('Remove the API keys (Anthropic, Gemini, RunPod) and the GitHub token from this browser?') && forgetKeys()}
             className="rounded border border-red-800 px-3 py-1 text-xs text-red-300 hover:bg-red-950"
           >
             Forget keys

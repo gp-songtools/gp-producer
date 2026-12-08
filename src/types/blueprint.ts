@@ -240,7 +240,7 @@ export interface Generation {
   /** Made from the scene frame and the prompt, with no grey video (the Gemini API instead of Flow). */
   fromFrame?: boolean;
   /** Lip-synced to the scene's slice of the song: how ('omni-audio' and 'omni-muxed' are the Gemini tests of Spike 0, 'tool' a lip-sync tool such as the Colab notebook). */
-  lipSynced?: 'omni-audio' | 'omni-muxed' | 'tool';
+  lipSynced?: 'omni-audio' | 'omni-muxed' | 'tool' | 'runpod';
 }
 
 /** One generation in Flow from this scene's reference video, and how it went. Written by the user; the setup and prompt are copied at the moment it is saved. */

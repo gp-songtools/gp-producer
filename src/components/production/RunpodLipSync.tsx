@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { imagesForOwner } from '../../lib/anchorImages';
+import { RUNPOD_COST, RunpodBlockedError } from '../../lib/api/runpod';
+import { sceneWav, type MonoAudio, type Span } from '../../lib/audioSlice';
+import { SongDrive } from '../../lib/drive';
+import { firstFrame } from '../../lib/lastFrame';
+import { lipSyncSceneOnRunpod, scenePicture } from '../../lib/runpodScene';
+import { useClipStore } from '../../store/clipStore';
+import { useImageStore } from '../../store/imageStore';
+import { useProjectStore } from '../../store/projectStore';
+import { useSettingsStore } from '../../store/settingsStore';
+import type { Scene } from '../../types/blueprint';
+import { sceneOwner } from '../../types/project';
+
+const btn = 'rounded border border-sky-800 px-2 py-1 text-xs hover:bg-sky-900/40 disabled:cursor-not-allowed disabled:opacity-40';
+
+export type RunpodStatus = { text: string; bad?: boolean; url?: string } | null;
+
+/** A status line for a RunPod run, with a link to the video when only its download was refused. */
+export function RunpodStatusLine({ status }: { status: RunpodStatus }) {
+  if (!status) return null;
+  return (
+    <p role={status.bad ? 'alert' : 'status'} className={status.bad ? 'text-red-300' : 'text-emerald-300'}>
+      {status.text}
+      {status.url && (
+        <>
+          {' '}
+          <a href={status.url} target="_blank" rel="noreferrer" className="underline">Open the video</a>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** The message for a failed run. */
+export const runpodFailure = (e: unknown): RunpodStatus => ({ text: e instanceof Error ? e.message : String(e), bad: true, url: e instanceof RunpodBlockedError ? e.url : undefined });
+
+/**
+ * Lip-syncs the scene on RunPod: its frame (or its clip's first frame) and its masked slice go to RunPod's InfiniteTalk service by
+ * temporary Drive links, and the video that comes back becomes the scene's clip. About 2 minutes and $0.25.
+ */
+export default function RunpodLipSync({ scene, projectId, audio, windows }: { scene: Scene; projectId: string; audio: MonoAudio; windows: Span[] }) {
+  const key = useSettingsStore((s) => s.runpodKey);
+  const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
+  const clip = useClipStore((s) => s.files.get(`${projectId}:${scene.scene}`));
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<RunpodStatus>(null);
+  const current = () => useProjectStore.getState().scenes.find((x) => x.scene === scene.scene) ?? scene;
+  const ready = !!key && (!!frame || !!clip) && windows.length > 0;
+
+  const run = () => {
+    const signing = SongDrive.signIn(); // straight from the click, before anything is awaited: Google's popup is blocked otherwise
+    setBusy(true);
+    setStatus({ text: 'Signing in to Google Drive…' });
+    void (async () => {
+      try {
+        await signing;
+        const picture = await scenePicture(frame?.blob, clip, firstFrame);
+        if (!picture) throw new Error('Make or upload the scene frame first.');
+        const done = await lipSyncSceneOnRunpod({
+          key,
+          projectId,
+          scene: current(),
+          picture,
+          wav: sceneWav(audio, scene, windows, 'masked'),
+          drive: SongDrive,
+          onStatus: (text) => setStatus({ text }),
+        });
+        setStatus({
+          text: `Done in ${done.seconds} s, about $${done.cost.toFixed(2)}. It is now this scene's clip, marked lip-synced: play it above with the song.${done.leftOnDrive.length ? ' Some temporary files named gp-producer-temp-… could not be deleted from your GP Song Tools folder on Drive: delete them by hand.' : ''}`,
+        });
+      } catch (e) {
+        setStatus(runpodFailure(e));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+
+  return (
+    <div className="space-y-1.5 rounded border border-emerald-800/60 p-2" aria-label="Lip-sync on RunPod">
+      <p>
+        <strong className="font-semibold">Lip-sync on RunPod.</strong> Animates the singer's face to this scene's masked slice (InfiniteTalk, on RunPod's GPUs): about 2 minutes and ${RUNPOD_COST.toFixed(2)} a scene, charged to your RunPod credit. The result becomes the scene's clip. RunPod fetches the {frame ? "scene's frame" : "first frame of the scene's clip"} and the slice from temporary links in your Google Drive, deleted when it is done.
+      </p>
+      {!key && (
+        <p className="text-amber-200">
+          Add your RunPod API key in Settings first (the gear at the top). <Link to="/help/lip-sync-on-runpod" className="underline">How to get one</Link>.
+        </p>
+      )}
+      {key && !frame && !clip && <p className="text-amber-200">Make or upload the scene frame first: RunPod animates it.</p>}
+      {key && windows.length === 0 && <p className="text-amber-200">Nobody sings in this scene's slice, so there is nothing to lip-sync.</p>}
+      <button type="button" disabled={busy || !ready} onClick={run} className={btn}>
+        {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}
+      </button>
+      <RunpodStatusLine status={status} />
+    </div>
+  );
+}

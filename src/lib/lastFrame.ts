@@ -1,5 +1,14 @@
 /** The final picture of a video, as a PNG. Used to carry one scene's last frame into the next as a continuity image. Browser only. */
 export async function lastFrame(video: Blob): Promise<Blob> {
+  return frameAt(video, 'last');
+}
+
+/** The first picture of a video, as a PNG (for a lip-sync service, when the scene has no frame image of its own). Browser only. */
+export async function firstFrame(video: Blob): Promise<Blob> {
+  return frameAt(video, 'first');
+}
+
+async function frameAt(video: Blob, which: 'first' | 'last'): Promise<Blob> {
   const url = URL.createObjectURL(video);
   try {
     const el = document.createElement('video');
@@ -13,8 +22,8 @@ export async function lastFrame(video: Blob): Promise<Blob> {
     await new Promise<void>((res, rej) => {
       el.onseeked = () => res();
       el.onerror = () => rej(new Error('The video could not be read.'));
-      // a hair before the end: seeking to exactly the end can give an empty frame
-      el.currentTime = Math.max(0, (Number.isFinite(el.duration) ? el.duration : 0) - 0.05);
+      // a hair before the end: seeking to exactly the end can give an empty frame; a hair after the start, likewise
+      el.currentTime = which === 'first' ? 0.04 : Math.max(0, (Number.isFinite(el.duration) ? el.duration : 0) - 0.05);
     });
     const c = document.createElement('canvas');
     c.width = el.videoWidth;

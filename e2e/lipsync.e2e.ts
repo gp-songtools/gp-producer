@@ -69,6 +69,10 @@ test('lip sync: each LIP-SYNC scene\'s slice of the song, silent where the singe
   await page.getByText('Test whether Gemini Omni can lip-sync to the song').click();
   await expect(page.getByRole('button', { name: 'Test A: send the slice as audio' })).toBeDisabled();
   await expectAccessible(page, 'Production with the audio slice');
+  // Lip-sync on RunPod asks for the key first.
+  const rp = page.getByLabel('Lip-sync on RunPod');
+  await expect(rp).toContainText('Add your RunPod API key in Settings first');
+  await expect(rp.getByRole('button', { name: 'Lip-sync on RunPod ($0.25)' })).toBeDisabled();
 
   // A lip-synced video made elsewhere becomes the scene's clip.
   await page.getByLabel('Add the lip-synced video for scene 2').setInputFiles({ name: 'synced.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not really a video') });
@@ -77,6 +81,7 @@ test('lip sync: each LIP-SYNC scene\'s slice of the song, silent where the singe
 
   // The pack on the Post tab.
   await page.goto(`${base}/post`);
+  await expect(page.getByLabel('Lip-sync all on RunPod')).toContainText('Add your RunPod API key in Settings to use this.');
   const [pk] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download lip-sync audio slices (.zip)' }).click()]);
   expect(pk.suggestedFilename()).toBe('Keeper-imported-lipsync.zip');
   const zip = await JSZip.loadAsync(await (await import('node:fs/promises')).readFile((await pk.path())!));
@@ -85,5 +90,29 @@ test('lip sync: each LIP-SYNC scene\'s slice of the song, silent where the singe
   expect(m.scenes).toEqual([{ scene: 2, clip: '02_Verse1_12-28.mp4', audio: '02_Verse1_12-28_audio.wav', start_sec: 12, end_sec: 28, singing: [{ start: 2, end: 7 }, { start: 9, end: 12 }], has_clip: true }]);
   expect(zip.file('Keeper-imported-lipsync/lipsync-shots.ipynb')).not.toBeNull();
   expect(zip.file('Keeper-imported-lipsync/scenes/02_Verse1_12-28.mp4')).not.toBeNull();
+  w.expectNone();
+});
+
+test('the RunPod key in Settings, checked for free', async ({ page }) => {
+  const w = watch(page);
+  let auth = '';
+  await page.route('https://api.runpod.ai/**', async (r) => {
+    auth = r.request().headers()['authorization'] ?? '';
+    await r.fulfill(auth === 'Bearer good' ? { json: { workers: { idle: 0 } } } : { status: 401, json: { error: 'Unauthorized' } });
+  });
+  await go(page, '/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const field = page.getByLabel(/RunPod API key/);
+  await field.fill('bad');
+  await field.blur();
+  await page.getByRole('button', { name: 'Check RunPod' }).click();
+  await expect(page.getByText('RunPod did not accept this key.')).toBeVisible();
+  w.clear(); // the 401 is logged by the browser on purpose
+  await field.fill('good');
+  await field.blur();
+  await page.getByRole('button', { name: 'Check RunPod' }).click();
+  await expect(page.getByText('RunPod answered: this browser can use Lip-sync on RunPod. Nothing was charged.')).toBeVisible();
+  expect(auth).toBe('Bearer good');
+  expect(await page.evaluate(() => localStorage.getItem('gpp.runpodKey'))).toBe('good');
   w.expectNone();
 });

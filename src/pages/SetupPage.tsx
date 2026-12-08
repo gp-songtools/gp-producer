@@ -3,6 +3,7 @@ import { useProjectStore } from '../store/projectStore';
 import AudioBriefPanel from '../components/setup/AudioBriefPanel';
 import AudioPlayer from '../components/setup/AudioPlayer';
 import FromSongSpec from '../components/setup/FromSongSpec';
+import LipSyncCard from '../components/setup/LipSyncCard';
 import LrcInput from '../components/setup/LrcInput';
 import ReadyChecklist from '../components/setup/ReadyChecklist';
 import RuntimeInput from '../components/setup/RuntimeInput';
@@ -19,6 +20,7 @@ export default function SetupPage() {
         <LrcInput />
         <RuntimeInput />
         <AudioPlayer />
+        <LipSyncCard />
         <VisionForm />
         <AudioBriefPanel />
       </div>

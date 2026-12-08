@@ -130,7 +130,8 @@ Singing stop tags: [INSTRUMENTAL] at 00:15.12, [INSTRUMENTAL] at 03:26.00.
   2. whether the finished video can be downloaded by the page (if not, the status line shows **Open the video**, and **Add the lip-synced video** takes the file)
   3. whether the result host is allowed by the app's content security policy (it allows `*.runpod.ai` and `*.runpod.io`)
 - **Tested 2026-12-08:** the browser reaches api.runpod.ai, and a run worked end to end. RunPod's health check answers 401 even for a good key, so Check RunPod no longer judges the key. The finished video's server (image.runpod.ai) only allows `https://console.runpod.io` (CORS), so the page can't download it. Fix: the user's own Cloudflare Worker relay (`src/lib/runpodRelayWorker.js`, address in Settings); without it, the video plays in the app to be saved by hand.
-- **Next:** deploy the relay, Check relay, then bring in the first result with "Paste its RunPod link" and run one more scene.
+- **Confirmed 2026-12-08:** the relay is deployed, Check relay answered, and the first result came in by its link as the scene's clip. The whole path works in the browser.
+- **Next:** run a scene start to finish with the relay set, then Lip-sync all on RunPod once the Comfort Zone scenes have frames.
 
 ## Appendix: Gemini's ledger (as given; see the fixes above)
 

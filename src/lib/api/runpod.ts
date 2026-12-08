@@ -49,13 +49,15 @@ async function call(f: Fetch, key: string, method: 'GET' | 'POST', url: string, 
  * Whether this browser can talk to RunPod with this key, for free: asks the service how it is doing. 'ok' (it answered), 'key' (it
  * refused the key) or 'blocked' (the browser was not allowed to call it).
  */
-export async function checkRunpod(key: string, f: Fetch = fetch): Promise<'ok' | 'key' | 'blocked'> {
+export async function checkRunpod(key: string, f: Fetch = fetch): Promise<'ok' | 'reached' | 'blocked'> {
   try {
     await call(f, key, 'GET', `${RUNPOD_LIPSYNC}/health`);
     return 'ok';
   } catch (e) {
     if (e instanceof RunpodBlockedError) return 'blocked';
-    if (e instanceof Error && /API key/.test(e.message)) return 'key';
+    // RunPod refuses the health check of its shared services even with a good key (seen 2026-12-08 with a key that works
+    // from Colab), so a refusal here says only that the browser reached RunPod: the key is tested by the first real run.
+    if (e instanceof Error && /API key/.test(e.message)) return 'reached';
     // Any other answer (such as 404 for a health check this service lacks) still means the browser could reach RunPod.
     return 'ok';
   }

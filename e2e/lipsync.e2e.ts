@@ -106,7 +106,7 @@ test('the RunPod key in Settings, checked for free', async ({ page }) => {
   await field.fill('bad');
   await field.blur();
   await page.getByRole('button', { name: 'Check RunPod' }).click();
-  await expect(page.getByText('RunPod did not accept this key.')).toBeVisible();
+  await expect(page.getByText("RunPod answered: this browser can reach it. RunPod's shared service won't test a key for free")).toBeVisible();
   w.clear(); // the 401 is logged by the browser on purpose
   await field.fill('good');
   await field.blur();

@@ -4,10 +4,10 @@ import { checkRunpod, fetchRunpodVideo, findVideoUrl, RunpodBlockedError, runpod
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('RunPod lip sync', () => {
-  it('checks the key for free: answered, refused key, or blocked by the browser', async () => {
+  it('checks for free whether the browser reaches RunPod: answered, reached but refused, or blocked', async () => {
     expect(await checkRunpod('k', async () => json({ workers: {} }))).toBe('ok');
     expect(await checkRunpod('k', async () => json({ error: 'not found' }, 404))).toBe('ok');
-    expect(await checkRunpod('k', async () => json({ error: 'Unauthorized' }, 401))).toBe('key');
+    expect(await checkRunpod('k', async () => json({ error: 'Unauthorized' }, 401))).toBe('reached');
     expect(await checkRunpod('k', async () => { throw new TypeError('Failed to fetch'); })).toBe('blocked');
   });
 

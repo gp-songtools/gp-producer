@@ -54,8 +54,8 @@ function RunpodCheck({ runpodKey }: { runpodKey: string }) {
     setResult(
       r === 'ok'
         ? { text: 'RunPod answered: this browser can use Lip-sync on RunPod. Nothing was charged.' }
-        : r === 'key'
-          ? { text: 'RunPod did not accept this key. Make an API key (not an S3 key) in RunPod: Settings, API Keys.', bad: true }
+        : r === 'reached'
+          ? { text: "RunPod answered: this browser can reach it. RunPod's shared service won't test a key for free, so the key is checked on your first run: if it is the key that works in Colab, it is fine. Nothing was charged." }
           : { text: 'This browser was not allowed to talk to RunPod. Use the Colab notebook on the Post tab instead, and tell Claude.', bad: true },
     );
     setBusy(false);

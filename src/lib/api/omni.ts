@@ -34,6 +34,11 @@ export interface OmniRequest {
   /** Reference images, in the order the prompt names them. */
   images?: Blob[];
   /**
+   * An audio file sent as its own part (the lip-sync test, Spike 0). Google's docs say audio input is not supported for video generation
+   * yet, so expect a refusal; it is here to find out, one cheap call at a time.
+   */
+  audio?: Blob;
+  /**
    * What the model is asked to do with the uploaded video. Google's docs say to try plain prompting first and list `edit` and `extend` as values.
    * We name `edit` so it cannot decide to continue the clip after its end (the grey clip then came back followed by the new one). Not used on a follow-up.
    */
@@ -71,7 +76,7 @@ const findVideo = (node: unknown): VideoPart | null => {
   return null;
 };
 
-async function filePart(kind: 'video' | 'image', blob: Blob, fallbackMime: string) {
+async function filePart(kind: 'video' | 'image' | 'audio', blob: Blob, fallbackMime: string) {
   return { type: kind, mime_type: blob.type || fallbackMime, data: await blobToBase64(blob) };
 }
 
@@ -84,7 +89,7 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
   // Without a video the model makes a new clip from the images and the prompt (a scene with no Blender reference).
   const fromImages = !followUp && !o.video;
   if (fromImages && !o.images?.length) throw new ApiError('Choose the grey video or a start image first.', null, 'no_video');
-  const bytes = (o.video?.size ?? 0) + (o.images ?? []).reduce((n, b) => n + b.size, 0);
+  const bytes = (o.video?.size ?? 0) + (o.audio?.size ?? 0) + (o.images ?? []).reduce((n, b) => n + b.size, 0);
   // base64 grows the data by a third; the whole request has to fit one call (the Files API route works too but is not wired in yet).
   if (bytes * 1.37 > MAX_REQUEST_BYTES) {
     throw new ApiError(`The video and images are ${(bytes / 1_048_576).toFixed(1)} MB together, more than a single request can carry. Render the grey video at the smaller size (FAST = True) or use fewer or smaller images.`, null, 'too_large');
@@ -102,6 +107,7 @@ export async function generateOmni(o: OmniRequest): Promise<OmniResult> {
       content.push(await filePart('video', o.video, 'video/mp4'));
     }
     for (const img of o.images ?? []) content.push(await filePart('image', img, 'image/png'));
+    if (o.audio) content.push(await filePart('audio', o.audio, 'audio/wav'));
     content.push({ type: 'text', text: o.prompt });
     body.input = [{ type: 'user_input', content }];
   }

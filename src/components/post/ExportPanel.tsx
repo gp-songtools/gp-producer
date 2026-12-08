@@ -8,6 +8,7 @@ import type { StopTag } from '../../lib/brief';
 import { useProjectStore } from '../../store/projectStore';
 import type { BackingMode, TagSpelling } from '../../types/project';
 import CopyButton from '../ui/CopyButton';
+import SlicePackPanel from './SlicePackPanel';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 
@@ -85,6 +86,8 @@ export default function ExportPanel({ lyricsText, handoffText, tags, withheld, b
           <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded border border-neutral-800 bg-neutral-950 p-2 font-mono text-xs text-neutral-300" data-lyrics-preview>{lyricsText || '(no lyrics)'}</pre>
         </details>
       </div>
+
+      <SlicePackPanel tags={tags} withheld={withheld} backing={backing} spelling={spelling} />
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-3">
         <button type="button" onClick={() => downloadText(handoffText, HANDOFF_FILENAME, project.id)} className={btn}>Download {HANDOFF_FILENAME}</button>

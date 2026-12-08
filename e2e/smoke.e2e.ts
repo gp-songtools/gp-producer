@@ -63,7 +63,7 @@ test.describe('the full path', () => {
     const id = await readyProject(page);
     await expect(page.getByRole('region', { name: 'Getting started' })).toContainText('3 of 7 steps done'); // key, project, setup: ticked live
 
-    await page.locator('input[type=file][accept*="audio"]').setInputFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: FAKE_MP3 });
+    await page.locator('input[type=file][accept*="audio"]').first().setInputFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: FAKE_MP3 });
     await page.getByRole('button', { name: 'Generate with Gemini' }).click();
     await expect(page.locator('#brief')).toHaveValue(/SINGING STOP TAGS/);
     const briefCall = calls.gemini.find((c) => c.kind === 'text')!;

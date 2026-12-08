@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import { creditsFor } from '../../lib/flowCredits';
 import { fmt, fmtPrecise } from '../../lib/ledger/format';
+import SceneAudioSlice from './SceneAudioSlice';
 import { backingLinesInWindow, LIPSYNC_REMINDERS } from '../../lib/ledger/lipsync';
 import { isBackingVocal, lyricsInRange } from '../../lib/lrc';
 import { extensionMarkText, extensionTarget, isDeckKey, neighbours } from '../../lib/production';
@@ -127,6 +128,7 @@ export default function ProductionDeck({ scene: s, scenes, anchors, lrc, project
             {s.lip_sync.camera_note && <li>{s.lip_sync.camera_note}</li>}
           </ul>
           {backing.length > 0 && <p className="mt-2 text-amber-300">Backing vocal in this window: {backing.map((l) => l.text).join(' ')}. The on-screen singer shouldn't mouth it.</p>}
+          <SceneAudioSlice scene={s} projectId={projectId} />
         </section>
       )}
 

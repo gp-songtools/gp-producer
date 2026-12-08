@@ -16,3 +16,7 @@ Suggested order:
 Status (2026-12-08): done. Each Environment anchor has a clay model, used by every scene that calls for that environment; each scene's grey still is drawn under its frame, and Generate frame sends it first (step 4, on the user's go-ahead, before the scene 3 test was run). The first frames made this way are still to be logged in docs/RENDER_PACK.md.
 
 Why: in test 33 the start of the generation matched the room image almost exactly because the frame happened to agree with the clay; where they disagreed (the TV already on), the image won. A frame made from the clay's own first frame removes most such conflicts.
+
+## Lip sync to the real song, scene by scene
+
+Status (2026-12-08): built. Per-scene audio slices masked to where the on-screen singer sings (src/lib/audioSlice.ts), an optional vocal stem on Setup, the clip played muted against its slice, **Add the lip-synced video**, the pack on the Post tab with a LatentSync Colab notebook (docs/templates/lipsync-shots.ipynb), and two one-call Gemini Omni tests (Spike 0: audio as its own part; audio inside an edited video). Waiting on: a run of the two Omni tests with the user's key (Google's docs say both should fail), and a first run of the notebook. A paid lip-sync API in the browser (Sync.so, fal.ai) is not wired: both want the key kept off the browser (a server proxy), which this app does not have.

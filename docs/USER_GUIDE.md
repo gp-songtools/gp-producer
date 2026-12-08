@@ -73,6 +73,8 @@ Optional. Drop your song here to scrub through it, jump to a time, and click any
 
 The audio stays in this browser tab's memory. It is **not saved** (add it again after a reload) and it is **never sent anywhere**, with one exception you control: the **Generate with Gemini** button in the audio brief sends it to Google.
 
+**Vocal stem (optional, for lip sync).** With lip syncing on, **Add a vocal stem** takes the singing alone, without the music (from any stem splitter). Lip-sync audio slices are then cut from it instead of the full song, which a lip-sync tool follows better. It must start at the same moment as the song and be as long. Like the song, it stays in this tab's memory only. **Remove the vocal stem** goes back to the song.
+
 ### Lip syncing
 
 The **Lip syncing** card, above the thematic vision, says whether characters are seen singing. It is on by default: singing scenes are planned as close-ups to lip-sync to the song afterwards. Turn it off for a video with **no lip sync**: no one is shown singing, talking or mouthing words, and the song plays over the pictures. New blueprints, **Revise scene with Claude** and Claude's clay sets then plan silent actions (a stare, a sneer, a shrug) in place of singing, Flow prompts get no sung-line timing, the LIP-SYNC badges and notes are hidden, and a scene whose prompt still has someone singing or talking gets an amber note so you can revise it. The same switch is the first thing in **Settings**; it applies to every project in this browser.
@@ -427,6 +429,20 @@ Two settings above the lyrics file control how it is written:
 
 Whatever your lip-sync tool is, check one run: confirm it really stops lip-syncing at the tags and skips the narrator's stretch.
 
+### Lip-sync scene by scene: audio slices
+
+Instead of lip-syncing the assembled video, each LIP-SYNC scene can be lip-synced on its own, to exactly its stretch of the song.
+
+**On the scene (Production tab).** Under the LIP-SYNC reminders, **Scene audio slice** cuts the scene's stretch of the song (or of the vocal stem) in your browser, from the scene's start to its end, to the sample. Nothing is sent anywhere. It lists where the singer on screen sings, in seconds from the start of the clip. **Masked to the singing** (the default) is silent everywhere else: outside the scene's vocal window, from an INSTRUMENTAL or ECHO tag (or any tag you typed) until the next sung line, in a NARRATOR stretch, and on backing-vocal lines unless the Post tab keeps them as sung lines. It fades in and out over 20 milliseconds around each sung stretch, so a word is never clipped. **Raw slice** is the same stretch unchanged. **Download audio slice (.wav)** saves the one shown, named `<file tag>_audio.wav` (masked) or `<file tag>_audio_full.wav` (raw). The stop tags are the ones the lyrics file uses: those you typed, plus the brief's once you have ticked them as checked by ear. If the song is not in the tab (after a reload), the scene says to re-add it on Setup.
+
+When the scene has a clip in this tab, the clip plays **muted with the slice of the song** under it, so you can judge the timing against the real song.
+
+**Add the lip-synced video** takes a video a lip-sync tool made (the Colab notebook below, or any other): it is kept with the scene's videos, marked lip-synced, and becomes the scene's clip for **Save clips to Drive**.
+
+**Test whether Gemini Omni can lip-sync to the song.** Google's documentation says Omni does not take audio yet and ignores the sound of a video it edits, so these two tests will probably be refused or come back with singing Omni made up. Each makes one 360p clip (3 to 15 seconds, the scene's length) from the scene's frame, about 2 cents a second, after you confirm. **Test A: send the slice as audio** sends the masked slice as an audio file next to the frame. **Test B: send it inside a video** makes a video of the frame with the slice as its sound (Chrome or Edge) and asks Omni to edit it and keep the sound. Play the result with its sound: it only counts if the lips follow your song. The result is kept with the scene's videos; **Use as the scene's clip** makes it the clip.
+
+**On the Post tab.** **Download lip-sync audio slices (.zip)** makes a pack: for each LIP-SYNC scene its masked slice and, when the scene's clip is in this tab, the clip (both in `scenes/`, named by file tag), `slices.json` (which clip goes with which slice and where the singing is), both text files, and `lipsync-shots.ipynb`, a Google Colab notebook. Unzip the pack and upload the folder to `MyDrive/LipSync/` in Google Drive, open the notebook in Colab with a GPU, set `PACK` to the folder's name in the settings cell, and run the settings cell and then the lip-sync cell. It lip-syncs each clip to its slice with LatentSync (free, open source; version 1.5 fits the free T4 GPU, 1.6 is sharper and needs an L4 or A100), writes the results to `scenes_synced/` with the same names, and prints what worked. LatentSync needs the face visible in every frame of a clip (one frame without a face fails that scene), and its result is as long as the audio slice, with the slice as its sound. The notebook has not been run yet: the first run may need a fix.
+
 ### Exports and backups
 
 - **Download export bundle (.zip)** — for handing files over: `anchors/`, `keyframes/` (named by file tag), `ledger.json`, `ledger.md` (a readable ledger) and both text files.
@@ -486,6 +502,7 @@ Open **Settings** from the top right.
 | Your lyrics, vision text, the audio brief, scene prompts | Anthropic (Claude) | Generating or fixing a blueprint, revising a scene |
 | Image prompts and the anchor images used as references | Google (Gemini) | Generating anchors and frames |
 | Your song's audio file | Google (Gemini) | Only if you click **Generate with Gemini** |
+| A scene's audio slice and frame (only the Gemini lip-sync tests) | Google (Gemini API), with your Gemini key | When you click **Test A** or **Test B** on a scene and confirm. Cutting slices and making the pack happens in your browser and sends nothing |
 | Page visits only | Cloudflare Web Analytics (cookie-free, shared by all GP Song Tools) | When the page loads. It never sees your projects, lyrics, audio or keys. See the suite's [Privacy & credits](https://gp-songtools.github.io/toolsmenu/privacy.html) page |
 | A scene's base prompt and its file name | The Flow to Agent extension ([Chrome Web Store](https://chromewebstore.google.com/detail/flow-to-agent-%E2%80%94-ai-bridge/jialboajnlakejplgommfghiafoniaib)) on your own computer (`127.0.0.1`, never the internet) | Only if you click a **Send to Flow** button (one scene, or all scenes at once). The extension then passes the prompt to Google Flow |
 | A scene's file name, length and send time | The download helper extension on your own computer, only if you installed it (see *Optional: save each clip to your computer*) | When a scene finishes sending to Flow. The helper then saves that clip from Google's video host to your Downloads folder |

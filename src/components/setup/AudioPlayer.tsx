@@ -4,6 +4,7 @@ import { isBackingVocal } from '../../lib/lrc';
 import { isAudioFile, useAudioStore } from '../../store/audioStore';
 import { useProjectStore } from '../../store/projectStore';
 import Card, { fieldInput } from '../ui/Card';
+import { useSettingsStore } from '../../store/settingsStore';
 
 export default function AudioPlayer() {
   const project = useProjectStore((s) => s.project!);
@@ -17,6 +18,15 @@ export default function AudioPlayer() {
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const activeRef = useRef<HTMLLIElement>(null);
+  const lipSyncOn = useSettingsStore((s) => s.settings.lipSync);
+  const stemRef = useRef<HTMLInputElement>(null);
+  const stem = audio.projectId === project.id ? audio.vocalStem : null;
+  const takeStem = (f: File | undefined) => {
+    if (!f) return;
+    if (!isAudioFile(f)) return setError('That doesn\'t look like an audio file (try MP3, WAV, M4A, OGG or FLAC).');
+    setError(null);
+    audio.setVocalStem(project.id, f);
+  };
 
   const lines = project.lrcLines;
   const activeIdx = lines.reduce((acc, l, i) => (l.t <= now ? i : acc), -1);
@@ -114,8 +124,27 @@ export default function AudioPlayer() {
           )}
         </div>
       )}
+      {lipSyncOn && (
+        <div className="mt-3 rounded border border-neutral-800 p-2 text-xs text-neutral-300" aria-label="Vocal stem">
+          <p>
+            <strong className="font-semibold text-neutral-100">Vocal stem (optional, for lip sync).</strong> The singing alone, without the music, from a stem splitter. Lip-sync audio slices are cut from it when it is here, which a lip-sync tool follows better than the full mix; otherwise from the song.
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            {stem ? (
+              <>
+                <span className="truncate text-neutral-400" data-stem>{stem.name}</span>
+                <button type="button" onClick={() => audio.setVocalStem(project.id, null)} className="rounded border border-neutral-700 px-2 py-1 hover:bg-neutral-800">Remove the vocal stem</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => stemRef.current?.click()} className="rounded border border-neutral-700 px-2 py-1 hover:bg-neutral-800">Add a vocal stem</button>
+            )}
+            <input ref={stemRef} type="file" aria-label="Vocal stem file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden onChange={(e) => takeStem(e.target.files?.[0])} />
+          </div>
+          <p className="mt-1 text-neutral-500">It must be the same length as the song and start at the same moment. Kept in this tab's memory only, like the song: add it again after a reload.</p>
+        </div>
+      )}
       {error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
-      <p className="mt-2 text-xs text-neutral-500">Kept in this tab's memory only and never sent to Claude. It goes to Google only if you click "Generate with Gemini" in the audio brief.</p>
+      <p className="mt-2 text-xs text-neutral-500">Kept in this tab's memory only and never sent to Claude. It goes to Google only if you click "Generate with Gemini" in the audio brief, or run a Gemini lip-sync test on a scene (that scene's slice only).</p>
     </Card>
   );
 }

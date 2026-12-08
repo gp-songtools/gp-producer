@@ -6,7 +6,6 @@ import { generateOmni, omniCost, OMNI_MAX_SEC, OMNI_MIN_SEC } from '../../lib/ap
 import { canMuxAudio, stillWithAudio } from '../../lib/clay/stillWithAudio';
 import { putResult } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
-import { refusalHelp } from '../../lib/filterWords';
 import { takeAsClip } from '../../lib/keptClips';
 import { videoSeconds } from '../../lib/lastFrame';
 import { buildFileTag } from '../../lib/ledger/fileTag';
@@ -28,6 +27,9 @@ export function probePrompt(p: Probe): string {
     : "Keep the exact audio track and vocal timing from the input video. Animate the person's mouth to lip-sync precisely to the sung words in that audio, syllable by syllable, and keep the mouth closed wherever the audio is silent. Keep the same person, framing and light; the camera holds still.";
 }
 
+/** Test B in words that do not mention lips, mouths or syncing a person to audio, in case those are what Google's filter objects to. */
+export const PLAIN_B = 'Bring this still picture to life as a short music video shot. The person in it sings along with the soundtrack of this video. Keep the soundtrack exactly as it is, and keep the same person, framing and light; the camera holds still.';
+
 /** Whole seconds Omni can make for a scene this long (3 to 15). */
 export const probeSeconds = (scene: Pick<Scene, 'start_sec' | 'end_sec'>) => Math.min(OMNI_MAX_SEC, Math.max(OMNI_MIN_SEC, Math.round(scene.end_sec - scene.start_sec)));
 
@@ -39,6 +41,7 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
   const geminiKey = useSettingsStore((s) => s.geminiKey);
   const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
   const [busy, setBusy] = useState(false);
+  const [wordsB, setWordsB] = useState(probePrompt('omni-muxed'));
   const [status, setStatus] = useState<{ text: string; bad?: boolean } | null>(null);
   const [result, setResult] = useState<{ blob: Blob; probe: Probe } | null>(null);
   const url = useBlobUrl(result?.blob, result ? `${result.probe}:${result.blob.size}` : undefined);
@@ -61,15 +64,18 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
       const r =
         probe === 'omni-audio'
           ? await generateOmni({ apiKey: geminiKey, resolution: '360p', seconds, prompt: probePrompt(probe), images: [frame.blob], audio: encodeWav(sung, audio.sampleRate) })
-          : await generateOmni({ apiKey: geminiKey, resolution: '360p', seconds, prompt: probePrompt(probe), video: await stillWithAudio(frame.blob, sung, audio.sampleRate, seconds), task: 'edit' });
+          : await generateOmni({ apiKey: geminiKey, resolution: '360p', seconds, prompt: wordsB.trim() || probePrompt(probe), video: await stillWithAudio(frame.blob, sung, audio.sampleRate, seconds), task: 'edit' });
       const g: Generation = { interaction: r.interactionId, at: new Date().toISOString(), resolution: '360p', seconds, cost, fromFrame: true, lipSynced: probe };
       await putResult({ id: r.interactionId, projectId, scene: scene.scene, blob: r.video, generation: g, createdAt: Date.now() }).catch(() => undefined);
       setResult({ blob: r.video, probe });
       setStatus({ text: `Google made it (about ${money(cost)}). Play it with its own sound: is it the song, and do the lips follow it? It is kept with the scene's videos; it is not the scene's clip unless you choose it.` });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      const help = refusalHelp(msg);
-      setStatus({ text: `Google refused or failed: ${msg}${help ? ` ${help}` : ''} Nothing was charged for a refusal. Tell Claude what it said.`, bad: true });
+      const filter = /sensitive|prohibited|blocked|safety/i.test(msg);
+      setStatus({
+        text: `Google refused or failed: ${msg} Nothing was charged for a refusal.${filter ? ` This test sends no words from your scene: only the words in the box${probe === 'omni-muxed' ? ' below' : ''}, the scene's frame and the audio. So the filter objected to one of those. For test B, try "Use plain words" (it does not mention lips, mouths or syncing a person to audio): if that goes through, the words were the problem; if not, it is the frame or the singing.` : ''} Tell Claude what it said.`,
+        bad: true,
+      });
     } finally {
       setBusy(false);
     }
@@ -106,6 +112,14 @@ export default function LipSyncTry({ scene, projectId, audio, windows }: { scene
           </p>
           {!geminiKey && <p className="text-amber-300">Add your Gemini API key in Settings first.</p>}
           {!frame && <p className="text-amber-300">Make or upload the scene's frame first: both tests start from it.</p>}
+          <label className="block">
+            Test B's words (sent exactly as written; nothing from the scene is added)
+            <textarea rows={3} value={wordsB} onChange={(e) => setWordsB(e.target.value)} aria-label="Words for lip-sync test B" className="mt-1 w-full rounded border border-sky-900 bg-neutral-950 px-1.5 py-1 text-xs text-neutral-100" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setWordsB(PLAIN_B)} className={btn}>Use plain words</button>
+            <button type="button" onClick={() => setWordsB(probePrompt('omni-muxed'))} className={btn}>Back to the lip-sync words</button>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || !geminiKey || !frame} onClick={() => void run('omni-audio')} className={btn}>Test A: send the slice as audio</button>
             <button type="button" disabled={busy || !geminiKey || !frame} onClick={() => void run('omni-muxed')} className={btn}>Test B: send it inside a video</button>

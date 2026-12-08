@@ -1,4 +1,13 @@
-import type { BlueprintAnchor, LrcLine, Scene, Treatment } from './blueprint';
+import type { BlueprintAnchor, LayoutObject, LrcLine, Scene, Treatment } from './blueprint';
+
+/** A set shared by several scenes (one apartment): its objects stand in the same place in every scene that uses it (lib/places.ts). */
+export interface Place {
+  id: string;
+  name: string;
+  objects: LayoutObject[];
+  /** 0 (black) to 1 (white); left out keeps each scene's own. */
+  sky?: number;
+}
 
 export interface Vision {
   narrativeArc: string;
@@ -47,6 +56,8 @@ export interface Project {
   targetStyle?: string;
   /** How reference prompts point at the images attached in Flow: 'order' (the default; no @, "the second attached image") or 'chips' (@Name bound on its first mention). */
   imageNaming?: 'order' | 'chips';
+  /** Shared sets: one per location, used by several scenes. */
+  places?: Place[];
   treatment: Treatment | null;
 }
 
@@ -81,6 +92,8 @@ export interface ImageRecord {
   source: 'generated' | 'uploaded';
   /** For scene frames and sheets: the image ids sent as references, so a later change can be detected. */
   refImageIds?: string[];
+  /** A scene frame made with the scene's grey still (the first frame of its clay camera) as the layout to follow. */
+  fromStill?: boolean;
   createdAt: number;
 }
 

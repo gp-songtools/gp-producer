@@ -198,3 +198,79 @@ export async function changeSceneFrame(o: ChangeFrameOptions): Promise<ImageReco
   await db.pruneImages(o.projectId, owner, KEEP_VERSIONS);
   return rec;
 }
+
+export interface StillWords {
+  /** Each grey object: its name in the set and what it becomes. */
+  objects: { name: string; becomes: string }[];
+  /** Each stand-in figure: how to tell it apart and who it becomes. */
+  figures: { who: string; becomes: string }[];
+  /** No one sings or talks (Lip syncing is off). */
+  silent: boolean;
+}
+
+/**
+ * The instruction sent with the grey still (the first frame of the scene's clay camera): keep its layout and camera, make the grey shapes real.
+ * Where the scene's words and the still disagree on the camera or where things stand, the still wins (test 33: where the frame and the clay
+ * disagreed, the image won; a frame made from the clay removes the disagreement).
+ */
+export function stillFramePrompt(keyframePrompt: string, refNames: string[], w: StillWords): string {
+  const said = (xs: { a: string; b: string }[]) => xs.filter((x) => x.a.trim()).map((x) => (x.b.trim() ? `${x.a.trim()} becomes ${x.b.trim()}` : x.a.trim())).join('; ');
+  const objects = said(w.objects.map((o) => ({ a: o.name, b: o.becomes })));
+  const figures = said(w.figures.map((f) => ({ a: f.who, b: f.becomes })));
+  return [
+    'The first attached image is a grey 3D layout of this shot: plain grey shapes standing in for the furniture and the people, seen from the exact camera position, height and angle of the shot.',
+    'Keep its layout and its camera exactly: the same framing, camera height and angle, the same horizon and perspective, every piece of furniture where its grey shape is, at the same size and spacing, and each person where their figure is, facing the same way. Where the scene description below disagrees with the grey layout on the camera or on where things stand, follow the grey layout.',
+    objects && `The grey shapes: ${objects}.`,
+    figures && `The figures: ${figures}.`,
+    refNames.length ? `The other attached images show ${refNames.join(', ')}: use them for how the place and the people look (materials, colours, light, faces, clothes), not for the layout or the camera.` : '',
+    `The scene: ${keyframePrompt.trim()}`,
+    w.silent ? 'Nobody is singing, talking or shouting: every mouth is closed.' : '',
+    'Render one photographic, cinematic 16:9 film still in the finished look. No grey shapes, no clay and no mannequins are left in the picture. No text, captions, logos or watermarks.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export interface StillFrameOptions extends GenerateFrameOptions {
+  /** The grey still (PNG). */
+  still: Blob;
+  words: StillWords;
+}
+
+/**
+ * A new version of a scene's frame made from its grey still plus the scene's anchors (the test of docs/LATER.md, step 3). The current
+ * frame stays in history, so the two can be compared and the old one put back.
+ */
+export async function frameFromStill(o: StillFrameOptions): Promise<ImageRecord> {
+  const generate = o.generate ?? generateImage;
+  const dims = o.dims ?? imageDimensions;
+  const prepare = o.prepare ?? prepareReference;
+  const s = await prepare(o.still);
+  const refs: ReferenceImage[] = [{ label: 'the grey 3D layout of the shot (keep its layout and camera)', mimeType: s.mimeType, data: s.data }];
+  for (const r of o.refs) {
+    const p = await prepareCached(r.image, prepare);
+    refs.push({ label: r.viaSheet ? `${r.anchor.name} (character sheet: front, side, back and face views of the same character)` : r.anchor.name, mimeType: p.mimeType, data: p.data });
+  }
+  const img = await generate({ apiKey: o.apiKey, model: o.model, prompt: stillFramePrompt(o.scene.keyframe_prompt, o.refs.map((r) => r.anchor.name), o.words), references: refs, aspectRatio: '16:9', imageSize: o.imageSize, signal: o.signal });
+  const { width, height } = await dims(img.blob);
+  const owner = sceneOwner(o.scene.scene);
+  const rec: ImageRecord = {
+    id: crypto.randomUUID(),
+    projectId: o.projectId,
+    ownerKey: owner,
+    kind: 'keyframe',
+    blob: img.blob,
+    mime: img.mimeType,
+    width,
+    height,
+    model: o.model,
+    prompt: o.scene.keyframe_prompt,
+    source: 'generated',
+    refImageIds: o.refs.map((r) => r.image.id),
+    fromStill: true,
+    createdAt: Date.now(),
+  };
+  await db.putImage(rec);
+  await db.pruneImages(o.projectId, owner, KEEP_VERSIONS);
+  return rec;
+}

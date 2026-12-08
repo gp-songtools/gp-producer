@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { anchorSchema, sceneSchema, treatmentSchema } from './blueprint';
-import { layoutSchema } from './layout';
+import { layoutSchema, placeSchema } from './layout';
 
 export const ARCHIVE_FORMAT = 'gp-producer-project';
 export const ARCHIVE_VERSION = 1;
@@ -21,6 +21,7 @@ export const imageMetaSchema = z.object({
   prompt: z.string().nullable(),
   source: z.enum(['generated', 'uploaded']),
   refImageIds: z.array(z.string()).optional(),
+  fromStill: z.boolean().optional(),
   createdAt: z.number(),
 });
 export type ImageMeta = z.infer<typeof imageMetaSchema>;
@@ -94,6 +95,7 @@ const projectSchema = z.object({
   referenceFooter: z.string().max(2000).optional(),
   targetStyle: z.string().max(1000).optional(),
   imageNaming: z.enum(['order', 'chips']).optional(),
+  places: z.array(placeSchema).max(20).optional(),
 });
 
 const runSchema = z.object({

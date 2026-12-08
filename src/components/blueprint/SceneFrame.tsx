@@ -14,6 +14,7 @@ import { useRef, useState } from 'react';
 import AnchorChip from './AnchorChip';
 import ImageError from './ImageError';
 import ImageHistory from './ImageHistory';
+import GreyStill from './GreyStill';
 
 const btn = 'rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 const ROLE_LABEL: Record<keyof ModelRoles, string> = { workhorse: 'Workhorse', hero: 'Hero', draft: 'Draft' };
@@ -67,6 +68,7 @@ export default function SceneFrame({ scene, anchors, allScenes, projectId }: { s
       {current && (
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500" data-frame-meta>
           <span>{current.source === 'uploaded' ? 'Uploaded' : current.model}</span>
+          {current.fromStill && <span title="Made with the grey still as the layout and camera to follow">from the grey still</span>}
           <span>{current.width}×{current.height}</span>
           {!isWidescreen(current) && <span className="text-amber-300">not 16:9 ⚠</span>}
           {stale && <span className="text-amber-300" title="The keyframe prompt has changed since this frame was generated">prompt changed ⚠</span>}
@@ -126,6 +128,7 @@ export default function SceneFrame({ scene, anchors, allScenes, projectId }: { s
 
       {job?.status === 'error' && <ImageError job={job} onRetry={() => run(role)} onDismiss={() => clearJob(owner)} />}
       <ImageHistory older={older} onUse={(id) => void promote(projectId, id)} />
+      <GreyStill scene={scene} anchors={anchors} projectId={projectId} role={role} />
     </section>
   );
 }

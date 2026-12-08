@@ -2,17 +2,25 @@ import type { LayoutObject, Staging, StagingLayout, Vec3 } from '../types/bluepr
 import type { StagingSuggestion } from '../schemas/stagingSuggestion';
 import { corners } from './geometry';
 import { cameraPose, easeOf, settleArc } from './cameraPath';
+import { sharedObjects } from './places';
 import { distToPath, pathLength, restingPlace, walkLength, walkSeconds } from './figurePath';
 
 /** The staging with a suggestion applied: the words, the figures' who and motion, and the layout of the set. Switched on; the user's choice of enabled is kept. */
 export function applySuggestion(st: Staging, s: StagingSuggestion): Staging {
   // Only the user types an @Name (it must match an image uploaded in Flow), so any @ Claude wrote is dropped and an object's image name is never taken from it.
   const noAt = (t: string) => t.replace(/@/g, '');
+  const shared = st.layout?.place ? sharedObjects(st.layout) : [];
+  const sharedNames = new Set(shared.map((o) => o.name.trim().toLowerCase()));
   const layout: StagingLayout = {
     camera: s.camera ? settleArc(s.camera) : undefined,
     lens: s.lens,
-    sky: s.sky,
-    objects: s.objects.map(({ asset: _a, ...o }) => ({ ...o, name: noAt(o.name), becomes: noAt(o.becomes) })),
+    sky: st.layout?.place ? st.layout.sky : s.sky,
+    // In a shared set, the shared objects stay as they are and Claude's objects are this scene's own props (any that repeat a shared one by name are dropped).
+    objects: [
+      ...shared,
+      ...s.objects.filter((o) => !sharedNames.has(o.name.trim().toLowerCase())).map(({ asset: _a, fromPlace: _f, ...o }) => ({ ...o, name: noAt(o.name), becomes: noAt(o.becomes) })),
+    ],
+    ...(st.layout?.place ? { place: st.layout.place } : {}),
     // A walk along points has its length as the span, so everything that asks "does it walk?" reads it the same way.
     figures: s.figures.map(({ who: _who, becomes: _b, motion: _m, ...geometry }) => (geometry.path ? { ...geometry, span: Number(pathLength(geometry.path).toFixed(1)) } : geometry)),
     autoShade: true,

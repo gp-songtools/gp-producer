@@ -196,3 +196,21 @@ describe('character sheets in the archive', () => {
     expect(sheet.refImageIds).toEqual([latest.get('anchor:character')!.id]);
   });
 });
+
+describe('project archive: shared sets and frames from the grey still', () => {
+  it('keeps the places, the scene layout that stands in one, its shared objects and a frame made from the grey still', async () => {
+    const p = await db.createProject('Flat');
+    const couch = { name: 'the couch', becomes: 'a worn couch', shape: 'cube' as const, loc: [0, 1, 0.4] as [number, number, number], scale: [1, 0.4, 0.4] as [number, number, number] };
+    await db.putProject({ ...p, places: [{ id: 'apt', name: 'Apartment', objects: [couch], sky: 0.3 }] });
+    const scenes = goodLedger();
+    scenes[0] = { ...scenes[0], staging: { enabled: true, camera: '', angle: '', objects: [], characters: [], look: '', layout: { place: 'apt', sky: 0.3, objects: [{ ...couch, fromPlace: true }, { name: 'the bucket', becomes: 'a bucket', shape: 'cylinder', loc: [1, 0, 0.2], scale: [0.2, 0.2, 0.2] }], figures: [] } } };
+    await db.replaceBlueprint(p.id, [], scenes);
+    await db.putImage(img(p.id, 'k1', 'scene:1', PNG, 3, { fromStill: true }));
+    const copy = await roundTrip(p.id);
+    expect((await db.getProject(copy.id))!.places).toEqual([{ id: 'apt', name: 'Apartment', objects: [couch], sky: 0.3 }]);
+    const lay = (await db.getScenes(copy.id))[0].staging!.layout!;
+    expect(lay.place).toBe('apt');
+    expect(lay.objects.map((o) => !!o.fromPlace)).toEqual([true, false]);
+    expect((await db.listImages(copy.id, 'scene:1'))[0].fromStill).toBe(true);
+  });
+});

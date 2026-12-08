@@ -50,3 +50,28 @@ export async function renderInBrowser(shot: RenderShot, o: BrowserRenderOptions 
     scene.dispose();
   }
 }
+
+/**
+ * One grey picture of the shot: the first frame of its camera move, as a PNG. The same drawing as the video, so it is what the clay
+ * video starts on. Needs WebGL only (no video encoder). 1280 x 720 unless a size is given.
+ */
+export async function renderStill(shot: RenderShot, size: { w: number; h: number } = { w: 1280, h: 720 }, frame = 1): Promise<Blob> {
+  const [T, { buildClayScene }] = await Promise.all([import('three'), import('./clayScene')]);
+  const canvas = document.createElement('canvas');
+  canvas.width = size.w;
+  canvas.height = size.h;
+  let scene: ReturnType<typeof buildClayScene>;
+  try {
+    scene = buildClayScene(T, canvas, shot, size, 24);
+  } catch {
+    throw new Error('This browser has no 3D drawing (WebGL) available, so it cannot draw the grey still.');
+  }
+  try {
+    scene.render(frame);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('The browser could not turn the grey still into a picture.');
+    return blob;
+  } finally {
+    scene.dispose();
+  }
+}

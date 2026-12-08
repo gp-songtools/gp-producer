@@ -5,6 +5,12 @@ import { suggestStaging, type StagingResult } from '../lib/api/stagingFlow';
 import { useProjectStore } from '../store/projectStore';
 import { useSettingsStore } from '../store/settingsStore';
 import type { Scene } from '../types/blueprint';
+import type { Place } from '../types/project';
+
+const placeFor = (scene: Scene, places: Place[] = []) => {
+  const p = scene.staging?.layout?.place ? places.find((x) => x.id === scene.staging!.layout!.place) : undefined;
+  return p ? { name: p.name, objects: p.objects } : undefined;
+};
 
 /** Asks Claude for one scene's grey set. The result is a proposal; nothing changes until the caller applies it. */
 export function useStagingSuggestion(scene: Scene) {
@@ -39,6 +45,7 @@ export function useStagingSuggestion(scene: Scene) {
             footer: project.referenceFooter,
             lessons: lessonsFor(useProjectStore.getState().scenes, scene.scene),
             fix,
+            place: placeFor(scene, project.places),
           },
         });
         if (!ctrl.signal.aborted) setResult(r);

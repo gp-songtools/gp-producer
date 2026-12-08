@@ -178,3 +178,34 @@ describe('frameChangePrompt', () => {
     expect(p).toContain('show Dev');
   });
 });
+
+describe('a frame from the grey still', () => {
+  it('asks to keep the still layout and camera, names the shapes, and keeps mouths closed when lip sync is off', async () => {
+    const { stillFramePrompt } = await import('../sceneImages');
+    const t = stillFramePrompt('Dev slumps on the couch.', ['Apartment', 'Dev'], { objects: [{ name: 'the couch', becomes: 'a worn green couch' }, { name: 'the lamp', becomes: '' }], figures: [{ who: 'the slate figure', becomes: 'Dev' }], silent: true });
+    expect(t).toMatch(/^The first attached image is a grey 3D layout/);
+    expect(t).toContain('follow the grey layout');
+    expect(t).toContain('The grey shapes: the couch becomes a worn green couch; the lamp.');
+    expect(t).toContain('The figures: the slate figure becomes Dev.');
+    expect(t).toContain('The other attached images show Apartment, Dev');
+    expect(t).toContain('The scene: Dev slumps on the couch.');
+    expect(t).toContain('every mouth is closed');
+    expect(stillFramePrompt('x', [], { objects: [], figures: [], silent: false })).not.toMatch(/mouth|other attached/);
+  });
+});
+
+describe('frameFromStill', () => {
+  it('sends the still first, then the anchors, and stores a new frame version marked as made from the still', async () => {
+    const { frameFromStill } = await import('../sceneImages');
+    const p = await db.createProject();
+    const g = vi.fn(async () => ({ blob: new Blob(['frame'], { type: 'image/png' }), mimeType: 'image/png', text: '' }));
+    const prepare = vi.fn(async (b: Blob) => ({ mimeType: 'image/jpeg', data: `B64(${await b.text()})` }));
+    const refs = [{ anchor: anchors[1], image: rec(anchorOwner('environment_a'), 6) }];
+    const r = await frameFromStill({ projectId: p.id, scene: scene(3, [], 'Dev on the couch'), refs, still: new Blob(['grey']), words: { objects: [], figures: [], silent: true }, model: 'mod', apiKey: 'K', generate: g as never, dims: async () => ({ width: 1376, height: 768 }), prepare });
+    const call = (g.mock.calls[0] as unknown[])[0] as { references: { label: string; data: string }[]; prompt: string };
+    expect(call.references.map((x) => x.data)).toEqual(['B64(grey)', 'B64(anchor:environment_a)']);
+    expect(call.references[0].label).toMatch(/grey 3D layout/);
+    expect(call.prompt).toContain('The scene: Dev on the couch');
+    expect(r).toMatchObject({ ownerKey: 'scene:3', fromStill: true, prompt: 'Dev on the couch', refImageIds: [refs[0].image.id] });
+  });
+});

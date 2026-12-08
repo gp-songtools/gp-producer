@@ -5,7 +5,8 @@ import { applyRevision, undoLatestRevision } from '../lib/revision';
 import { useStorageStore } from './storageStore';
 import type { RevisionProposal } from '../schemas/revision';
 import type { BlueprintAnchor, ChecklistKey, Scene, SceneClip, Staging, Treatment } from '../types/blueprint';
-import type { Project, RunRecord, StoredAnchor, StoredScene } from '../types/project';
+import type { Place, Project, RunRecord, StoredAnchor, StoredScene } from '../types/project';
+import { placeEditedIn, syncStaging } from '../lib/places';
 
 const SAVE_DELAY_MS = 400;
 
@@ -34,6 +35,8 @@ interface ProjectState {
   setClip: (sceneNo: number, clip: SceneClip, tick?: ChecklistKey[]) => Promise<void>;
   /** Sets (or clears, with null) a scene's Blender reference-video staging and saves just that scene. */
   setStaging: (sceneNo: number, staging: Staging | null) => Promise<void>;
+  /** Replaces the project's shared sets and brings every scene that stands in one up to date. Saves now. */
+  setPlaces: (places: Place[]) => Promise<void>;
   /** Clears every checklist item on a scene. */
   resetChecklist: (sceneNo: number) => Promise<void>;
   /** Applies an accepted revision (prompt fields only) and keeps the replaced prompts in `revisions[]`. Returns the updated scene. */
@@ -172,6 +175,30 @@ export const useProjectStore = create<ProjectState>((set, get) => {
       const next = staging ? { ...rest, staging } : rest;
       set({ scenes: get().scenes.map((s) => (s.scene === sceneNo ? next : s)) });
       await save(() => db.putScene(p.id, next));
+      // A shared object changed in this scene changes its place, and so every other scene that stands in it.
+      const place = staging?.layout?.place ? p.places?.find((x) => x.id === staging.layout!.place) : undefined;
+      const edited = place ? placeEditedIn(staging!.layout, place) : null;
+      if (edited) await get().setPlaces((p.places ?? []).map((x) => (x.id === edited.id ? edited : x)));
+    },
+
+    setPlaces: async (places) => {
+      const p = get().project;
+      if (!p) return;
+      const project = { ...p, places, updatedAt: Date.now() };
+      const changed: StoredScene[] = [];
+      const scenes = get().scenes.map((s) => {
+        if (!s.staging) return s;
+        const st = syncStaging(s.staging, places);
+        if (st === s.staging) return s;
+        const n = { ...s, staging: st };
+        changed.push(n);
+        return n;
+      });
+      set({ project, scenes });
+      await save(async () => {
+        await db.putProject(project);
+        for (const s of changed) await db.putScene(p.id, s);
+      });
     },
 
     resetChecklist: async (sceneNo) => {

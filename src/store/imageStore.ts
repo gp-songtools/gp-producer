@@ -4,7 +4,7 @@ import { generateAnchorImage, imagesForOwner, saveUploadedImage, UploadError } f
 import { generateCharacterSheet } from '../lib/characterSheet';
 import * as db from '../lib/db';
 import { runPool } from '../lib/pool';
-import { changeSceneFrame, generateSceneFrame, pickReferences, type AnchorLite, type SceneRef } from '../lib/sceneImages';
+import { changeSceneFrame, frameFromStill, generateSceneFrame, pickReferences, type AnchorLite, type SceneRef, type StillWords } from '../lib/sceneImages';
 import { resolveRole, type ModelRoles } from '../lib/settings';
 import { anchorOwner, sceneOwner, sheetOwner, type ImageOwner, type ImageRecord } from '../types/project';
 import { IMAGE_QUOTA_MESSAGE, isQuotaError } from '../lib/storageErrors';
@@ -53,6 +53,8 @@ interface ImageState {
   uploadAnchor: (projectId: string, anchorId: string, file: File) => Promise<void>;
   /** A new version of the scene's frame: the current one changed by one instruction ("close his mouth"). */
   changeFrame: (projectId: string, scene: SceneRef, anchors: AnchorLite[], change: string, role: keyof ModelRoles) => Promise<void>;
+  /** A new version of the scene's frame made from its grey still (layout and camera) plus its anchors. */
+  frameFromStill: (projectId: string, scene: SceneRef, anchors: AnchorLite[], still: Blob, words: StillWords, role: keyof ModelRoles) => Promise<void>;
   /** Uses your own picture as the scene's frame (made in the Gemini app, a photo editor, anywhere). */
   uploadFrame: (projectId: string, sceneNo: number, file: File) => Promise<void>;
   promote: (projectId: string, id: string) => Promise<void>;
@@ -251,6 +253,20 @@ export const useImageStore = create<ImageState>((set, get) => {
           if (!frame) throw new ApiError('Make or upload a frame first: the change is made to it.', null, 'no_source');
           const { used } = pickReferences(scene, anchors, get().images, settings.maxAnchorsPerScene);
           await changeSceneFrame({ projectId, scene, frame, change, refs: used, model, apiKey: geminiKey, signal });
+          bumpUsage(model);
+        });
+      } catch {
+        /* the card shows the error */
+      }
+    },
+
+    frameFromStill: async (projectId, scene, anchors, still, words, role) => {
+      const { geminiKey, settings } = useSettingsStore.getState();
+      const model = settings.models[resolveRole(role, settings.draftMode)];
+      try {
+        await runJob(projectId, sceneOwner(scene.scene), async (signal) => {
+          const { used } = pickReferences(scene, anchors, get().images, settings.maxAnchorsPerScene);
+          await frameFromStill({ projectId, scene, still, words, refs: used, model, apiKey: geminiKey, signal });
           bumpUsage(model);
         });
       } catch {

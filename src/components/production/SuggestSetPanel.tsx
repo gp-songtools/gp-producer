@@ -17,7 +17,8 @@ export default function SuggestSetPanel({ scene, draft, onApply }: { scene: Scen
   const hasKey = useSettingsStore((s) => !!s.anthropicKey);
   const [request, setRequest] = useState('');
   const s = result?.suggestion;
-  const warnings = s ? layoutWarnings({ camera: s.camera, lens: s.lens, objects: s.objects, figures: s.figures }, scene.base_sec, s.figures.map((f) => `${f.who} ${f.becomes} ${f.motion}`)) : [];
+  // Checked as it would be applied, so a scene in a shared set is checked against the shared objects too.
+  const warnings = s ? layoutWarnings(applySuggestion(draft, s).layout!, scene.base_sec, s.figures.map((f) => `${f.who} ${f.becomes} ${f.motion}`)) : [];
   const has = !!draft.layout;
   const anchors = useProjectStore((st) => st.anchors);
   const sceneAnchors = anchors.filter((a) => scene.anchor_ids.includes(a.id));

@@ -20,6 +20,7 @@ export const layoutObjectSchema = z.object({
   rot: vec3.optional(),
   shade: n.min(0.05).max(0.95).optional(),
   asset: z.string().max(60).optional(),
+  fromPlace: z.boolean().optional(),
 });
 
 export const layoutFigureSchema = z.object({
@@ -52,4 +53,7 @@ export const layoutSchema = z.object({
   objects: z.array(layoutObjectSchema).max(LAYOUT_LIMITS.objects),
   figures: z.array(layoutFigureSchema).max(LAYOUT_LIMITS.figures),
   autoShade: z.boolean().optional(),
+  place: z.string().max(80).optional(),
 });
+
+export const placeSchema = z.object({ id: z.string().min(1).max(80), name: z.string().min(1).max(80), objects: z.array(layoutObjectSchema).max(LAYOUT_LIMITS.objects), sky: n.min(0).max(1).optional() });

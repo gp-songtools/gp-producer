@@ -106,6 +106,8 @@ export interface LayoutObject {
   shade?: number;
   /** The name of its image in Flow, typed by the user (never by Claude). The prompt then calls it @Name. */
   asset?: string;
+  /** Belongs to the shared set (`StagingLayout.place`): the same in every scene of that place, and changed in all of them together (lib/places.ts). */
+  fromPlace?: boolean;
 }
 
 /** Where and how one stand-in figure acts, for the figure at the same position in `Staging.characters`. */
@@ -180,6 +182,8 @@ export interface StagingLayout {
   figures: LayoutFigure[];
   /** Spread greys automatically: things that overlap on the picture get different greys (lib/greySpread.ts). A shade set by hand always wins. */
   autoShade?: boolean;
+  /** The id of the shared set (a `Place` of the project) this scene stands in. Its objects are copied in, marked `fromPlace`; the scene adds its own. */
+  place?: string;
 }
 
 /** The camera in the render. Text, blank means the default. */

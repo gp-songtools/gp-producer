@@ -107,6 +107,7 @@ export async function importProjectArchive(file: Blob): Promise<Project> {
     ...(a.project.referenceFooter ? { referenceFooter: a.project.referenceFooter } : {}),
     ...(a.project.targetStyle ? { targetStyle: a.project.targetStyle } : {}),
     ...(a.project.imageNaming ? { imageNaming: a.project.imageNaming } : {}),
+    ...(a.project.places?.length ? { places: a.project.places } : {}),
   };
 
   const idMap = new Map<string, string>(a.images.map((im) => [im.id, crypto.randomUUID()]));
@@ -123,6 +124,7 @@ export async function importProjectArchive(file: Blob): Promise<Project> {
     prompt: im.prompt,
     source: im.source,
     ...(im.refImageIds ? { refImageIds: im.refImageIds.map((r) => idMap.get(r)).filter((r): r is string => !!r) } : {}),
+    ...(im.fromStill ? { fromStill: true } : {}),
     createdAt: im.createdAt,
   }));
   const runs: RunRecord[] = a.runs.map((r) => ({ id: crypto.randomUUID(), projectId: id, kind: r.kind, createdAt: r.createdAt, payload: r.payload, ...(r.usage !== undefined ? { usage: r.usage } : {}) }));

@@ -12,6 +12,9 @@ export const RUNPOD_SIZE = '720p';
 export const RUNPOD_PROMPT =
   'The person sings passionately into a microphone, close-up. Their mouth opens wide and shapes every sung word, and their head and face move with the music.';
 
+/** For a video sent instead of a picture (a test, 2026-12-09): keep the clip, change only the mouth. */
+export const RUNPOD_VIDEO_PROMPT = 'The person in the video sings these words. Keep everything else in the video as it is: the camera move, the place, the light and the body movement.';
+
 type Fetch = typeof fetch;
 
 /** The error when the browser stops the request because RunPod does not allow calls from web pages. */
@@ -86,7 +89,10 @@ const FINISHED = ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT'];
 /** Sends one job (picture and audio as links) and waits for it, reporting RunPod's status every poll. */
 export async function runpodLipSync(opts: {
   key: string;
-  imageUrl: string;
+  /** The picture to animate. */
+  imageUrl?: string;
+  /** Or a video whose mouth is re-timed to the audio (a test: RunPod's documented input is a picture). */
+  videoUrl?: string;
   audioUrl: string;
   prompt?: string;
   size?: string;
@@ -103,7 +109,13 @@ export async function runpodLipSync(opts: {
   const now = opts.now ?? Date.now;
   const t0 = now();
   const job = await call(f, opts.key, 'POST', `${RUNPOD_LIPSYNC}/run`, {
-    input: { prompt: opts.prompt ?? RUNPOD_PROMPT, image: opts.imageUrl, audio: opts.audioUrl, size: opts.size ?? RUNPOD_SIZE, enable_safety_checker: false },
+    input: {
+      prompt: opts.prompt ?? (opts.videoUrl ? RUNPOD_VIDEO_PROMPT : RUNPOD_PROMPT),
+      ...(opts.videoUrl ? { video: opts.videoUrl } : { image: opts.imageUrl }),
+      audio: opts.audioUrl,
+      size: opts.size ?? RUNPOD_SIZE,
+      enable_safety_checker: false,
+    },
   }, opts.signal);
   const id = String(job.id ?? '');
   if (!id) throw new Error(`RunPod did not start the job: ${JSON.stringify(job).slice(0, 300)}`);

@@ -25,7 +25,10 @@ export async function lipSyncSceneOnRunpod(opts: {
   relay?: string;
   projectId: string;
   scene: SceneForRunpod;
-  picture: Blob;
+  /** The picture to animate, or… */
+  picture?: Blob;
+  /** …the scene's video, sent instead (a test: whether RunPod re-times the mouth of a moving clip). */
+  video?: Blob;
   wav: Blob;
   drive: Pick<SongDriveApi, 'TOKEN_KEY' | 'rootFolder' | 'upload'>;
   onStatus?: (text: string) => void;
@@ -37,15 +40,17 @@ export async function lipSyncSceneOnRunpod(opts: {
   let result;
   let leftOnDrive: string[] = [];
   try {
-    say('Putting the picture and the audio on Drive for RunPod…');
-    const pic = await shareTemp(opts.drive, opts.picture, `${tag}.${opts.picture.type === 'image/jpeg' ? 'jpg' : 'png'}`);
+    say(`Putting the ${opts.video ? 'video' : 'picture'} and the audio on Drive for RunPod…`);
+    const source = opts.video ?? opts.picture;
+    if (!source) throw new Error('Nothing to lip-sync: no frame and no video.');
+    const pic = await shareTemp(opts.drive, source, opts.video ? `${tag}_source.mp4` : `${tag}.${source.type === 'image/jpeg' ? 'jpg' : 'png'}`);
     temp.push(pic.id);
     const aud = await shareTemp(opts.drive, opts.wav, `${tag}_audio.wav`);
     temp.push(aud.id);
     say('Sent to RunPod…');
     result = await runpodLipSync({
       key: opts.key,
-      imageUrl: pic.url,
+      ...(opts.video ? { videoUrl: pic.url } : { imageUrl: pic.url }),
       audioUrl: aud.url,
       signal: opts.signal,
       onStatus: (s, sec) => say(`RunPod: ${s === 'IN_QUEUE' ? 'waiting for a GPU' : s === 'IN_PROGRESS' ? 'making the video' : s.toLowerCase()} (${sec} s)`),
@@ -62,14 +67,14 @@ export async function lipSyncSceneOnRunpod(opts: {
     if (e instanceof RunpodBlockedError) throw e;
     throw new RunpodBlockedError(`${e instanceof Error ? e.message : String(e)}`, result.videoUrl);
   }
-  await keepRunpodVideo(opts.projectId, opts.scene, blob, cost);
+  await keepRunpodVideo(opts.projectId, opts.scene, blob, cost, !!opts.video);
   return { blob, cost, seconds: result.seconds, leftOnDrive };
 }
 
 /** Keeps a RunPod result with the scene's videos, marked lip-synced, and makes it the scene's clip. */
-export async function keepRunpodVideo(projectId: string, scene: SceneForRunpod, blob: Blob, cost = RUNPOD_COST): Promise<void> {
+export async function keepRunpodVideo(projectId: string, scene: SceneForRunpod, blob: Blob, cost = RUNPOD_COST, fromVideo = false): Promise<void> {
   const id = `runpod-${Date.now()}-${scene.scene}`;
-  const g: Generation = { interaction: id, at: new Date().toISOString(), resolution: '720p', seconds: Math.round((scene.end_sec - scene.start_sec) * 10) / 10, cost, fromFrame: true, lipSynced: 'runpod' };
+  const g: Generation = { interaction: id, at: new Date().toISOString(), resolution: '720p', seconds: Math.round((scene.end_sec - scene.start_sec) * 10) / 10, cost, fromFrame: !fromVideo, lipSynced: 'runpod' };
   await putResult({ id, projectId, scene: scene.scene, blob, generation: g, createdAt: Date.now() }).catch(() => undefined);
   await takeAsClip(projectId, scene, blob);
 }

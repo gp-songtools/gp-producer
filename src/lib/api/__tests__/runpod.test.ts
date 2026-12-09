@@ -18,6 +18,22 @@ describe('RunPod lip sync', () => {
     expect(findVideoUrl({ message: 'done' })).toBeNull();
   });
 
+  it('sends a video instead of a picture for the video test, with no image field', async () => {
+    let body = '';
+    const f = (async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/run')) {
+        body = String(init!.body);
+        return json({ id: 'job2', status: 'IN_QUEUE' });
+      }
+      return json({ status: 'COMPLETED', output: { video_url: 'https://out/v.mp4' } });
+    }) as typeof fetch;
+    await runpodLipSync({ key: 'k', videoUrl: 'https://vid', audioUrl: 'https://aud', fetch: f, sleep: async () => undefined });
+    const input = JSON.parse(body).input;
+    expect(input).toMatchObject({ video: 'https://vid', audio: 'https://aud' });
+    expect(input.image).toBeUndefined();
+    expect(input.prompt).toMatch(/Keep everything else/);
+  });
+
   it('sends the picture and audio links at 720p with the key, then polls until done', async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
     let polls = 0;

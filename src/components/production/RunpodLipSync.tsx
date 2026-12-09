@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { listResults } from '../../lib/db';
 import { Link } from 'react-router-dom';
 import { imagesForOwner } from '../../lib/anchorImages';
 import { fetchRunpodVideo, relayBase, RUNPOD_COST, RunpodBlockedError } from '../../lib/api/runpod';
@@ -57,28 +58,42 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
   const [status, setStatus] = useState<RunpodStatus>(null);
   const current = () => useProjectStore.getState().scenes.find((x) => x.scene === scene.scene) ?? scene;
   const ready = !!key && (!!frame || !!clip) && windows.length > 0;
+  // The newest video made for this scene that is not itself a lip-sync result: the one the video test sends.
+  const [source, setSource] = useState<Blob | null>(null);
+  useEffect(() => {
+    let live = true;
+    listResults(projectId, scene.scene)
+      .then((list) => live && setSource(list.find((r) => !r.generation.lipSynced)?.blob ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, scene.scene, busy]);
+  const videoSource = source ?? clip ?? null;
 
-  const run = () => {
+  const run = (withVideo = false) => {
     const signing = SongDrive.signIn(); // straight from the click, before anything is awaited: Google's popup is blocked otherwise
     setBusy(true);
     setStatus({ text: 'Signing in to Google Drive…' });
     void (async () => {
       try {
         await signing;
-        const picture = await scenePicture(frame?.blob, clip, firstFrame);
-        if (!picture) throw new Error('Make or upload the scene frame first.');
+        const video = withVideo ? videoSource : null;
+        const picture = video ? undefined : await scenePicture(frame?.blob, clip, firstFrame);
+        if (!video && !picture) throw new Error('Make or upload the scene frame first.');
         const done = await lipSyncSceneOnRunpod({
           key,
           projectId,
           scene: current(),
-          picture,
+          picture: picture ?? undefined,
+          video: video ?? undefined,
           wav: sceneWav(audio, scene, windows, 'masked'),
           relay,
           drive: SongDrive,
           onStatus: (text) => setStatus({ text }),
         });
         setStatus({
-          text: `Done in ${done.seconds} s, about $${done.cost.toFixed(2)}. It is now this scene's clip, marked lip-synced: play it above with the song.${done.leftOnDrive.length ? ' Some temporary files named gp-producer-temp-… could not be deleted from your GP Song Tools folder on Drive: delete them by hand.' : ''}`,
+          text: `${video ? 'RunPod took the video. Check that the camera move and the place are the generated clip\'s, with the mouth now moving. ' : ''}Done in ${done.seconds} s, about $${done.cost.toFixed(2)}. It is now this scene's clip, marked lip-synced: play it above with the song.${done.leftOnDrive.length ? ' Some temporary files named gp-producer-temp-… could not be deleted from your GP Song Tools folder on Drive: delete them by hand.' : ''}`,
         });
       } catch (e) {
         setStatus(runpodFailure(e));
@@ -119,9 +134,21 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
       )}
       {key && !frame && !clip && <p className="text-amber-200">Make or upload the scene frame first: RunPod animates it.</p>}
       {key && windows.length === 0 && <p className="text-amber-200">Nobody sings in this scene's slice, so there is nothing to lip-sync.</p>}
-      <button type="button" disabled={busy || !ready} onClick={run} className={btn}>
-        {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || !ready} onClick={() => run()} className={btn}>
+          {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}
+        </button>
+        <button
+          type="button"
+          disabled={busy || !key || !videoSource || windows.length === 0}
+          onClick={() => run(true)}
+          className={btn}
+          title="A test: sends the scene's generated video (the newest one that is not a lip-sync result) instead of the still, so the camera move and the place could stay. RunPod's documented input is a picture: it may refuse the video (nothing made) or charge one run."
+        >
+          Test: lip-sync the scene&rsquo;s video instead (about ${RUNPOD_COST.toFixed(2)})
+        </button>
+      </div>
+      {key && !videoSource && <p className="text-neutral-400">The video test needs a video made or added on this scene first.</p>}
       <RunpodStatusLine status={status} />
       {relayBase(relay) && status?.url && (
         <button type="button" disabled={busy} onClick={() => fetchMade(status.url!)} className={btn}>

@@ -99,7 +99,7 @@ function RunpodVideoEndpointField() {
       />
       {bad && <p role="alert" className="text-xs text-red-300">That doesn&rsquo;t look like an endpoint ID (letters and numbers, from the endpoint&rsquo;s page on RunPod).</p>}
       <p className="text-xs text-neutral-500">
-        Set up once on RunPod: Serverless, New Endpoint, from the Hub, <strong>Infinitetalk_Runpod_hub</strong> (by wlsdml1114), on a 24 GB or 32 GB GPU, with 0 idle workers so it costs nothing at rest. Then copy its ID here. It uses your RunPod key above and is billed per GPU second; the first run after a rest takes several minutes while a GPU starts.
+        Set up once on RunPod: Serverless, New Endpoint, from the Hub, <strong>Infinitetalk_Runpod_hub</strong> (by wlsdml1114). Pick the version <strong>infinitetalk_v2.1_blackwell</strong> (the skyreels versions take a still only) and only the <strong>32 GB PRO</strong> GPU (it crashes on 24 GB cards), with 0 idle workers so it costs nothing at rest. Then copy its ID here. It uses your RunPod key above and is billed per GPU second; the first run after a rest takes several minutes while a GPU starts.
       </p>
     </div>
   );

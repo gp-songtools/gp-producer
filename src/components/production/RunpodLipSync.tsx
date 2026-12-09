@@ -150,6 +150,11 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
           {endpoint ? 'Lip-sync the scene\u2019s video (your endpoint)' : `Test: lip-sync the scene\u2019s video instead (about $${RUNPOD_COST.toFixed(2)})`}
         </button>
       </div>
+      {endpoint && (
+        <p className="text-neutral-400" data-testid="endpoint-cost">
+          Your endpoint, for a 10-second scene at 1280×720: about 5 to 15 minutes and $0.15 to $0.40 on a 32 GB PRO GPU, billed by the second. The first run after a rest is the slow one while a GPU starts.
+        </p>
+      )}
       {key && !videoSource && <p className="text-neutral-400">The video test needs a video made or added on this scene first.</p>}
       <RunpodStatusLine status={status} />
       {relayBase(relay) && status?.url && (

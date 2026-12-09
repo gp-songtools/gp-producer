@@ -243,4 +243,14 @@ describe('kept Gemini results', () => {
     await db.deleteResult('b');
     expect((await db.listResults('p', 3)).map((r) => r.id)).toEqual(['a']);
   });
+
+  it('announces each saved result, so a panel showing that scene reloads', async () => {
+    const seen: unknown[] = [];
+    const on = (e: Event) => seen.push((e as CustomEvent).detail);
+    db.resultEvents.addEventListener(db.RESULT_SAVED, on);
+    const g = { interaction: 'r', at: '2026-12-09T10:00:00Z', resolution: '720p' as const, seconds: 10, cost: 0.2, lipSynced: 'runpod' as const };
+    await db.putResult({ id: 'r', projectId: 'p', scene: 5, blob: new Blob(['R']), generation: g, createdAt: 4 });
+    db.resultEvents.removeEventListener(db.RESULT_SAVED, on);
+    expect(seen).toEqual([{ projectId: 'p', scene: 5 }]);
+  });
 });

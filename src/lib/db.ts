@@ -95,8 +95,13 @@ export interface ResultRecord {
   createdAt: number;
 }
 
+/** The event fired after a result is saved, so every panel showing that scene's videos can reload. */
+export const RESULT_SAVED = 'gpp:result-saved';
+export const resultEvents = new EventTarget();
+
 export async function putResult(r: ResultRecord): Promise<void> {
   await (await db()).put('results', r);
+  resultEvents.dispatchEvent(new CustomEvent(RESULT_SAVED, { detail: { projectId: r.projectId, scene: r.scene } }));
 }
 
 /** A scene's kept results, newest first. */

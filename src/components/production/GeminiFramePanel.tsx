@@ -3,7 +3,7 @@ import { useBlobUrl } from '../../hooks/useBlobUrl';
 import { flowName } from '../../lib/anchorNames';
 import { imagesForOwner } from '../../lib/anchorImages';
 import { generateOmni, omniCost, OMNI_MAX_SEC, OMNI_MIN_SEC, OMNI_RESOLUTIONS, type OmniResolution } from '../../lib/api/omni';
-import { deleteResult, listResults, putResult, type ResultRecord } from '../../lib/db';
+import { deleteResult, listResults, putResult, RESULT_SAVED, resultEvents, type ResultRecord } from '../../lib/db';
 import { downloadBlob } from '../../lib/download';
 import { refusalHelp, riskyWords, saferWords } from '../../lib/filterWords';
 import { framePrompt } from '../../lib/framePrompt';
@@ -63,6 +63,16 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
   useEffect(() => {
     setShown(null);
     if (projectId) void reload(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, scene.scene]);
+  // A video saved elsewhere for this scene (a RunPod lip sync) becomes the one shown.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ projectId: string; scene: number }>).detail;
+      if (d?.projectId === projectId && d.scene === scene.scene) void reload(true);
+    };
+    resultEvents.addEventListener(RESULT_SAVED, on);
+    return () => resultEvents.removeEventListener(RESULT_SAVED, on);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, scene.scene]);
 
@@ -166,7 +176,7 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
               {kept.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-2">
                   <span className={r.id === shown?.id ? 'text-neutral-100' : 'text-neutral-400'}>
-                    {new Date(r.generation.at).toLocaleString()}, {r.generation.uploaded ? `added by you (${r.generation.uploaded})` : `${r.generation.resolution}${r.generation.fromFrame ? ', from the frame' : ', from clay'}`}
+                    {new Date(r.generation.at).toLocaleString()}, {r.generation.lipSynced === 'runpod' ? 'lip-synced on RunPod' : r.generation.uploaded ? `added by you (${r.generation.uploaded})` : `${r.generation.resolution}${r.generation.fromFrame ? ', from the frame' : ', from clay'}`}
                     {r.id === shown?.id ? ' (shown above)' : ''}
                   </span>
                   {r.id !== shown?.id && <button type="button" onClick={() => setShown(r)} className={small}>Show</button>}

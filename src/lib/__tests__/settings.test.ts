@@ -158,4 +158,8 @@ describe('audio brief model', () => {
     expect(sanitizeSettings({ briefModel: 'gemini-4-carbon' }).briefModel).toBe('gemini-4-carbon');
     expect(sanitizeSettings({ briefModel: 'my-own-model' }).briefModel).toBe('my-own-model');
   });
+  it('moves a saved Workhorse left on the old default (Nano Banana 2.1) to Nano Banana 3, and keeps any other choice', () => {
+    expect(sanitizeSettings({ models: { workhorse: 'gemini-nano-banana-2.1' } }).models.workhorse).toBe('gemini-nano-banana-3');
+    expect(sanitizeSettings({ models: { workhorse: 'my-model' } }).models.workhorse).toBe('my-model');
+  });
 });

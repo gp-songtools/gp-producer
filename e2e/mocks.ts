@@ -34,7 +34,7 @@ export async function mockApis(page: Page, opts: { anthropicFails?: () => boolea
     if (req.method() === 'OPTIONS') return answer(route, { status: 204 });
     if (req.method() === 'GET') {
       calls.gemini.push({ kind: 'models', body: null });
-      return answer(route, { status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-nano-banana-2.1', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent'] }] }) });
+      return answer(route, { status: 200, contentType: 'application/json', body: JSON.stringify({ models: [{ name: 'models/gemini-nano-banana-2.1', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-nano-banana-3', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent'] }] }) });
     }
     const body = JSON.parse(req.postData() ?? '{}');
     const wantsImage = (body.generationConfig?.responseModalities ?? []).includes('IMAGE');

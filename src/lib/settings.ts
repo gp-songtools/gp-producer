@@ -47,7 +47,7 @@ export const CLAUDE_MODEL_PRESETS = [
 ] as const;
 
 export const DEFAULT_MODELS: ModelRoles = {
-  workhorse: 'gemini-nano-banana-2.1',
+  workhorse: 'gemini-nano-banana-3',
   hero: 'gemini-3-pro-image',
   draft: 'gemini-3.1-flash-lite-image',
 };
@@ -61,6 +61,9 @@ export const BRIEF_MODEL_PRESETS = [
 ] as const;
 
 export const DEFAULT_BRIEF_MODEL = 'gemini-4-hydrogen';
+
+/** The Workhorse defaults before Nano Banana 3 (2026-12-08, same price as 2.1). A saved setting with one is moved to the current default. */
+const PREVIOUS_WORKHORSE_DEFAULTS = ['gemini-nano-banana-2.1'];
 
 /** Earlier defaults that can't take audio. A saved setting with one of these is replaced by the current default. */
 const RETIRED_BRIEF_MODELS = ['gemini-2.5-pro'];
@@ -88,7 +91,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     claudeModel: str(o.claudeModel, DEFAULT_SETTINGS.claudeModel),
     claudeEffort: (['default', ...EFFORT_LEVELS] as string[]).includes(o.claudeEffort as string) ? (o.claudeEffort as EffortSetting) : 'default',
     models: {
-      workhorse: str(m.workhorse, DEFAULT_MODELS.workhorse),
+      workhorse: PREVIOUS_WORKHORSE_DEFAULTS.includes(str(m.workhorse, '')) ? DEFAULT_MODELS.workhorse : str(m.workhorse, DEFAULT_MODELS.workhorse),
       hero: str(m.hero, DEFAULT_MODELS.hero),
       draft: str(m.draft, DEFAULT_MODELS.draft),
     },

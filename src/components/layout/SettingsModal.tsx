@@ -11,6 +11,7 @@ import { useStorageStore } from '../../store/storageStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import GeminiModels from './GeminiModels';
 import { checkRelay, checkRunpod } from '../../lib/api/runpod';
+import { endpointId } from '../../lib/api/runpod';
 import relayScript from '../../lib/runpodRelayWorker.js?raw';
 
 const input = 'w-full rounded border border-neutral-700 bg-neutral-950 px-2 py-1.5 text-sm outline-none focus:border-accent';
@@ -75,6 +76,35 @@ function RunpodCheck({ runpodKey }: { runpodKey: string }) {
  * The download relay: the user's own Cloudflare Worker that fetches RunPod's finished videos for the app, because RunPod's video
  * server refuses web pages. The script is copied from here and pasted into Cloudflare.
  */
+function RunpodVideoEndpointField() {
+  const id = useSettingsStore((s) => s.runpodVideoEndpoint);
+  const setId = useSettingsStore((s) => s.setRunpodVideoEndpoint);
+  const [draft, setDraft] = useState(id);
+  useEffect(() => setDraft(id), [id]);
+  const bad = !!draft.trim() && !endpointId(draft);
+  return (
+    <div className="space-y-1">
+      <label htmlFor="runpod-video-endpoint" className={label}>
+        Your InfiniteTalk endpoint ID, optional: to lip-sync a scene&rsquo;s generated video and keep its camera move (RunPod&rsquo;s ready-made service only animates a still)
+      </label>
+      <input
+        id="runpod-video-endpoint"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => setId(draft)}
+        placeholder="the ID from your endpoint's page on RunPod, or its address"
+        autoComplete="off"
+        spellCheck={false}
+        className={input}
+      />
+      {bad && <p role="alert" className="text-xs text-red-300">That doesn&rsquo;t look like an endpoint ID (letters and numbers, from the endpoint&rsquo;s page on RunPod).</p>}
+      <p className="text-xs text-neutral-500">
+        Set up once on RunPod: Serverless, New Endpoint, from the Hub, <strong>Infinitetalk_Runpod_hub</strong> (by wlsdml1114), on a 24 GB or 32 GB GPU, with 0 idle workers so it costs nothing at rest. Then copy its ID here. It uses your RunPod key above and is billed per GPU second; the first run after a rest takes several minutes while a GPU starts.
+      </p>
+    </div>
+  );
+}
+
 function RunpodRelayField() {
   const relay = useSettingsStore((s) => s.runpodRelay);
   const setRelay = useSettingsStore((s) => s.setRunpodRelay);
@@ -191,6 +221,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <KeyField id="runpod-key" text="RunPod API key, optional: for Lip-sync on RunPod (about $0.25 a scene)" value={runpodKey} onSave={setRunpodKey} />
           <RunpodCheck runpodKey={runpodKey} />
           <RunpodRelayField />
+          <RunpodVideoEndpointField />
           <KeyField id="github-key" text="GitHub token, optional: only for the clay render on GitHub (experiment)" value={githubKey} onSave={setGithubKey} />
           <p className="text-xs text-neutral-400">
             Make a fine-grained token for this one repository with only <strong>Actions: read and write</strong> and <strong>Contents: read</strong>. It stays in this browser and goes only to GitHub.

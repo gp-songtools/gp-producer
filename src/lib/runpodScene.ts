@@ -21,6 +21,8 @@ export interface RunpodSceneDone {
 /** Sends the scene to RunPod and makes the result its clip. A refused download throws RunpodBlockedError with the video's link. */
 export async function lipSyncSceneOnRunpod(opts: {
   key: string;
+  /** The user's own Hub endpoint ID, used for a video (its V2V workflow). */
+  endpoint?: string;
   /** The user's Cloudflare Worker that downloads the video (RunPod's server refuses web pages). */
   relay?: string;
   projectId: string;
@@ -50,7 +52,7 @@ export async function lipSyncSceneOnRunpod(opts: {
     say('Sent to RunPod…');
     result = await runpodLipSync({
       key: opts.key,
-      ...(opts.video ? { videoUrl: pic.url } : { imageUrl: pic.url }),
+      ...(opts.video ? { videoUrl: pic.url, endpoint: opts.endpoint || undefined } : { imageUrl: pic.url }),
       audioUrl: aud.url,
       signal: opts.signal,
       onStatus: (s, sec) => say(`RunPod: ${s === 'IN_QUEUE' ? 'waiting for a GPU' : s === 'IN_PROGRESS' ? 'making the video' : s.toLowerCase()} (${sec} s)`),
@@ -62,7 +64,7 @@ export async function lipSyncSceneOnRunpod(opts: {
   say('Downloading the video…');
   let blob: Blob;
   try {
-    blob = await fetchRunpodVideo(result.videoUrl, fetch, opts.relay);
+    blob = result.video ?? (await fetchRunpodVideo(result.videoUrl, fetch, opts.relay));
   } catch (e) {
     if (e instanceof RunpodBlockedError) throw e;
     throw new RunpodBlockedError(`${e instanceof Error ? e.message : String(e)}`, result.videoUrl);

@@ -51,6 +51,7 @@ export const runpodFailure = (e: unknown): RunpodStatus => ({ text: e instanceof
 export default function RunpodLipSync({ scene, projectId, audio, windows }: { scene: Scene; projectId: string; audio: MonoAudio; windows: Span[] }) {
   const key = useSettingsStore((s) => s.runpodKey);
   const relay = useSettingsStore((s) => s.runpodRelay);
+  const endpoint = useSettingsStore((s) => s.runpodVideoEndpoint);
   const [link, setLink] = useState('');
   const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
   const clip = useClipStore((s) => s.files.get(`${projectId}:${scene.scene}`));
@@ -87,6 +88,7 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
           scene: current(),
           picture: picture ?? undefined,
           video: video ?? undefined,
+          endpoint,
           wav: sceneWav(audio, scene, windows, 'masked'),
           relay,
           drive: SongDrive,
@@ -143,9 +145,9 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
           disabled={busy || !key || !videoSource || windows.length === 0}
           onClick={() => run(true)}
           className={btn}
-          title="A test: sends the scene's generated video (the newest one that is not a lip-sync result) instead of the still, so the camera move and the place could stay. RunPod's documented input is a picture: it may refuse the video (nothing made) or charge one run."
+          title={endpoint ? "Sends the scene's generated video (the newest one that is not a lip-sync result) to your own InfiniteTalk endpoint, which re-times the mouth and keeps the camera move and the place. Billed per GPU second on your RunPod account; the first run after a rest is slow while a GPU starts." : "A test: sends the scene's generated video to RunPod's ready-made service, which is documented for a still only, so it will probably refuse. For video lip sync, set up your own InfiniteTalk endpoint in Settings."}
         >
-          Test: lip-sync the scene&rsquo;s video instead (about ${RUNPOD_COST.toFixed(2)})
+          {endpoint ? 'Lip-sync the scene\u2019s video (your endpoint)' : `Test: lip-sync the scene\u2019s video instead (about $${RUNPOD_COST.toFixed(2)})`}
         </button>
       </div>
       {key && !videoSource && <p className="text-neutral-400">The video test needs a video made or added on this scene first.</p>}

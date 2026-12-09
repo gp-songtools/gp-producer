@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { STORAGE_KEYS, storageAvailable, storageGet, storageRemove, storageSet } from '../lib/keys';
+import { endpointId } from '../lib/api/runpod';
 import { DEFAULT_BRIEF_MODEL, DEFAULT_MODELS, DEFAULT_SETTINGS, sanitizeSettings, type Settings } from '../lib/settings';
 
 interface SettingsState {
@@ -11,6 +12,8 @@ interface SettingsState {
   runpodKey: string;
   /** The address of the user's Cloudflare Worker that downloads RunPod's videos for the app (RunPod's server refuses web pages). */
   runpodRelay: string;
+  /** The ID of the user's own RunPod endpoint running InfiniteTalk from the Hub (wlsdml1114/Infinitetalk_Runpod_hub), for video-to-video lip sync. */
+  runpodVideoEndpoint: string;
   settings: Settings;
   /** False when localStorage is blocked: keys then live in memory for this tab only. */
   persistent: boolean;
@@ -19,6 +22,7 @@ interface SettingsState {
   setGithubKey: (k: string) => void;
   setRunpodKey: (k: string) => void;
   setRunpodRelay: (url: string) => void;
+  setRunpodVideoEndpoint: (id: string) => void;
   updateSettings: (patch: Partial<Omit<Settings, 'models'>> & { models?: Partial<Settings['models']> }) => void;
   resetModels: () => void;
   forgetKeys: () => void;
@@ -42,6 +46,7 @@ const read = () => ({
   githubKey: storageGet(STORAGE_KEYS.github) ?? '',
   runpodKey: storageGet(STORAGE_KEYS.runpod) ?? '',
   runpodRelay: storageGet(STORAGE_KEYS.runpodRelay) ?? '',
+  runpodVideoEndpoint: storageGet(STORAGE_KEYS.runpodVideoEndpoint) ?? '',
   settings: readSettings(),
   persistent: storageAvailable(),
 });
@@ -77,6 +82,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const v = url.trim().replace(/\/+$/, '');
     saveKey(STORAGE_KEYS.runpodRelay, v);
     set({ runpodRelay: v });
+  },
+  setRunpodVideoEndpoint: (id) => {
+    const v = endpointId(id);
+    saveKey(STORAGE_KEYS.runpodVideoEndpoint, v);
+    set({ runpodVideoEndpoint: v });
   },
   updateSettings: (patch) => {
     const cur = get().settings;

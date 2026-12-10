@@ -111,7 +111,7 @@ describe('your own InfiniteTalk endpoint (video to video)', () => {
   });
 
   it('sends the video in the endpoint\'s own fields and takes the base64 video from its answer', async () => {
-    const { runpodLipSync } = await import('../runpod');
+    const { runpodLipSync, RUNPOD_VIDEO_PROMPT: RUNPOD_VIDEO_PROMPT_TEXT } = await import('../runpod');
     const urls: string[] = [];
     let body = '';
     const f = (async (url: string, init?: RequestInit) => {
@@ -127,5 +127,8 @@ describe('your own InfiniteTalk endpoint (video to video)', () => {
     expect(urls[1]).toBe('https://api.runpod.ai/v2/myend1/status/j9');
     expect(JSON.parse(body).input).toMatchObject({ input_type: 'video', person_count: 'single', video_url: 'https://vid', wav_url: 'https://aud', width: 1280, height: 720 });
     expect(await r.video!.text()).toBe('MP4');
+    expect(JSON.parse(body).input.prompt).toBe(RUNPOD_VIDEO_PROMPT_TEXT);
+    await runpodLipSync({ key: 'k', endpoint: 'myend1', videoUrl: 'https://vid', audioUrl: 'https://aud', prompt: 'She belts the chorus, eyes closed.', fetch: f, sleep: async () => undefined });
+    expect(JSON.parse(body).input.prompt).toBe('She belts the chorus, eyes closed.');
   });
 });

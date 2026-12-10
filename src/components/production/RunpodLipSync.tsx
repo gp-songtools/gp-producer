@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { listResults } from '../../lib/db';
 import { Link } from 'react-router-dom';
 import { imagesForOwner } from '../../lib/anchorImages';
-import { fetchRunpodVideo, relayBase, RUNPOD_COST, RunpodBlockedError } from '../../lib/api/runpod';
+import { fetchRunpodVideo, relayBase, RUNPOD_COST, RUNPOD_VIDEO_PROMPT, RunpodBlockedError } from '../../lib/api/runpod';
 import { sceneWav, type MonoAudio, type Span } from '../../lib/audioSlice';
 import { SongDrive } from '../../lib/drive';
 import { firstFrame } from '../../lib/lastFrame';
@@ -56,6 +56,7 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
   const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
   const clip = useClipStore((s) => s.files.get(`${projectId}:${scene.scene}`));
   const [busy, setBusy] = useState(false);
+  const [videoPrompt, setVideoPrompt] = useState(RUNPOD_VIDEO_PROMPT);
   const [status, setStatus] = useState<RunpodStatus>(null);
   const current = () => useProjectStore.getState().scenes.find((x) => x.scene === scene.scene) ?? scene;
   const ready = !!key && (!!frame || !!clip) && windows.length > 0;
@@ -89,6 +90,7 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
           picture: picture ?? undefined,
           video: video ?? undefined,
           endpoint,
+          prompt: endpoint ? videoPrompt : undefined,
           wav: sceneWav(audio, scene, windows, 'masked'),
           relay,
           drive: SongDrive,
@@ -136,6 +138,17 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
       )}
       {key && !frame && !clip && <p className="text-amber-200">Make or upload the scene frame first: RunPod animates it.</p>}
       {key && windows.length === 0 && <p className="text-amber-200">Nobody sings in this scene's slice, so there is nothing to lip-sync.</p>}
+      {endpoint && (
+        <div className="space-y-1">
+          <label className="block">
+            Prompt sent with the video to your endpoint (edit it to say how the person sings: gentle, belting, eyes closed…)
+            <textarea aria-label="RunPod video prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} rows={3} className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 p-1.5 text-xs text-neutral-100" />
+          </label>
+          {videoPrompt !== RUNPOD_VIDEO_PROMPT && (
+            <button type="button" onClick={() => setVideoPrompt(RUNPOD_VIDEO_PROMPT)} className={btn}>Back to the default prompt</button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy || !ready} onClick={() => run()} className={btn}>
           {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}

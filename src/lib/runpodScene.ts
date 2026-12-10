@@ -23,6 +23,8 @@ export async function lipSyncSceneOnRunpod(opts: {
   key: string;
   /** The user's own Hub endpoint ID, used for a video (its V2V workflow). */
   endpoint?: string;
+  /** The words sent with a video to the user's own endpoint; blank keeps the default. */
+  prompt?: string;
   /** The user's Cloudflare Worker that downloads the video (RunPod's server refuses web pages). */
   relay?: string;
   projectId: string;
@@ -54,6 +56,7 @@ export async function lipSyncSceneOnRunpod(opts: {
       key: opts.key,
       ...(opts.video ? { videoUrl: pic.url, endpoint: opts.endpoint || undefined } : { imageUrl: pic.url }),
       audioUrl: aud.url,
+      ...(opts.video && opts.prompt?.trim() ? { prompt: opts.prompt.trim() } : {}),
       signal: opts.signal,
       onStatus: (s, sec) => say(`RunPod: ${s === 'IN_QUEUE' ? 'waiting for a GPU' : s === 'IN_PROGRESS' ? 'making the video' : s.toLowerCase()} (${sec} s)`),
     });

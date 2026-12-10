@@ -8,6 +8,7 @@ import { downloadBlob } from '../../lib/download';
 import { refusalHelp, riskyWords, saferWords } from '../../lib/filterWords';
 import { framePrompt } from '../../lib/framePrompt';
 import { takeAsClip } from '../../lib/keptClips';
+import { lastFrame } from '../../lib/lastFrame';
 import { buildFileTag } from '../../lib/ledger/fileTag';
 import { singingWords } from '../../prompts/noLipSync';
 import { useImageStore } from '../../store/imageStore';
@@ -39,6 +40,29 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
         .filter((p) => p.image),
     [anchors, images, scene.anchor_ids],
   );
+  // The previous scene's last frame, so this scene can start where that one ended. Taken from its newest kept video, or picked by hand.
+  const allScenes = useProjectStore((s) => s.scenes);
+  const prev = useMemo(() => [...allScenes].filter((x) => x.scene < scene.scene).sort((a, b) => b.scene - a.scene)[0], [allScenes, scene.scene]);
+  const [prevLast, setPrevLast] = useState<Blob | null>(null);
+  const [fromPrev, setFromPrev] = useState(false);
+  const prevLastUrl = useBlobUrl(prevLast, prevLast ? `prev-last-${prev?.scene}-${prevLast.size}` : undefined);
+  useEffect(() => {
+    setPrevLast(null);
+    setFromPrev(false);
+    if (!prev || !projectId) return;
+    let live = true;
+    void listResults(projectId, prev.scene)
+      .then(async (list) => {
+        if (!list[0]) return;
+        const f = await lastFrame(list[0].blob);
+        if (live) setPrevLast(f);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, prev?.scene]);
+  const start = fromPrev && prevLast ? prevLast : frame?.blob;
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const [text, setText] = useState(scene.base_prompt);
   useEffect(() => setText(scene.base_prompt), [scene.scene, scene.base_prompt]);
@@ -82,7 +106,7 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
   const asClip = (blob: Blob) => takeAsClip(projectId, useProjectStore.getState().scenes.find((x) => x.scene === scene.scene) ?? scene, blob);
 
   const make = async () => {
-    if (!geminiKey || !frame) return;
+    if (!geminiKey || !start) return;
     if (!window.confirm(`Make a ${seconds}-second clip at ${resolution} with the Gemini API? It costs about ${money(cost)}, charged to your Google account. A refusal costs nothing.`)) return;
     setBusy(true);
     setStatus({ text: 'Sending to Google and waiting for the video (usually one to three minutes)…' });
@@ -92,7 +116,7 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
         resolution,
         seconds,
         prompt: framePrompt(text, using.map((p) => p.name), lipSync),
-        images: [frame.blob, ...using.map((p) => p.image!.blob)],
+        images: [start, ...using.map((p) => p.image!.blob)],
       });
       const g: Generation = { interaction: r.interactionId, at: new Date().toISOString(), resolution, seconds, cost, fromFrame: true };
       const rec: ResultRecord = { id: r.interactionId, projectId, scene: scene.scene, blob: r.video, generation: g, createdAt: Date.now() };
@@ -122,10 +146,23 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
         {frame ? (
           <div className="flex items-center gap-2">
             {frameUrl && <img src={frameUrl} alt={`Scene ${scene.scene} frame`} className="h-14 rounded border border-neutral-700" />}
-            <span className="text-neutral-300">First frame: the scene frame above (the newest one).</span>
+            <span className="text-neutral-300">{fromPrev && prevLast ? `First frame: the last frame of scene ${prev?.scene} (below), not this one.` : 'First frame: the scene frame above (the newest one).'}</span>
           </div>
         ) : (
           <p className="text-amber-300">This scene has no frame yet. Make one above first: it is the picture the clip starts on.</p>
+        )}
+        {prev && (
+          <div className="space-y-1 rounded border border-neutral-800 p-2" data-testid="start-from-previous">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={fromPrev && !!prevLast} disabled={!prevLast} onChange={(e) => setFromPrev(e.target.checked)} />
+              Start from the last frame of scene {prev.scene} instead, so the two scenes join up
+            </label>
+            {prevLastUrl && <img src={prevLastUrl} alt={`Last frame of scene ${prev.scene}`} className="h-14 rounded border border-neutral-700" />}
+            <p className="text-neutral-500">
+              {prevLast ? `Taken from scene ${prev.scene}'s newest kept video. When ticked, it is sent as the first frame in place of this scene's frame.` : `Scene ${prev.scene} has no kept video in this browser. Pick its last frame as an image to use it:`}
+            </p>
+            <input type="file" accept="image/*" aria-label={`Last frame of scene ${prev.scene}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPrevLast(f); setFromPrev(true); } }} className="w-full text-xs text-neutral-300" />
+          </div>
         )}
         {people.length > 0 && (
           <div className="space-y-1">
@@ -158,7 +195,7 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
               {OMNI_RESOLUTIONS.map((r) => <option key={r} value={r}>{r} ({money(omniCost(r, seconds))})</option>)}
             </select>
           </label>
-          <button type="button" disabled={busy || !geminiKey || !frame || !text.trim()} onClick={() => void make()} className="rounded border border-accent/60 px-2 py-1 text-xs text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" disabled={busy || !geminiKey || !start || !text.trim()} onClick={() => void make()} className="rounded border border-accent/60 px-2 py-1 text-xs text-accent hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-40">
             Make the clip ({seconds}s, about {money(cost)})
           </button>
         </div>

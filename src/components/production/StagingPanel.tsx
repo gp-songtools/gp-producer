@@ -17,6 +17,7 @@ import { fillImageNames } from '../../lib/anchorNames';
 import PromptPanel from './PromptPanel';
 import CameraFields from './CameraFields';
 import ClayPanel from './ClayPanel';
+import GreyVideoPicker from './GreyVideoPicker';
 import FigureFields from './FigureFields';
 import SetNumbers from './SetNumbers';
 import SetView from './SetView';
@@ -334,7 +335,7 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             </p>
           ))}
 
-          <StepHeading n={2} where="In Google Colab" title="render the grey video" id={`blender-step2-${scene.scene}`} />
+          <StepHeading n={2} where="In Google Colab, then here" title="render the grey video and add it" id={`blender-step2-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
             <li>First time only: click <strong className="font-medium text-neutral-100">Download render notebook</strong>, open it in Google Colab (File, Upload notebook) and run its setup cell once.</li>
             <li>Click <strong className="font-medium text-neutral-100">Copy SHOTS block</strong> below (it covers this scene only). In Colab, paste it over the <code className="text-neutral-200">SHOTS</code> list in the settings and SHOTS cell, choose a GPU runtime (Cycles only), then run that cell and the render cell below it.</li>
@@ -345,6 +346,8 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             <CopyButton text={shotsBlock([{ ...scene, staging: { ...draft, enabled: true } }]) ?? ''} label="Copy SHOTS block" ariaLabel={`Copy SHOTS block for scene ${scene.scene}`} />
             <button type="button" aria-label={`Download render notebook, scene ${scene.scene}`} onClick={() => downloadBlob(new Blob([notebookTemplate], { type: 'application/x-ipynb+json' }), 'render-shots.ipynb')} className={small}>Download render notebook</button>
           </div>
+          <GreyVideoPicker scene={scene} />
+          <ClayPanel scene={scene} draft={draft} />
 
           <StepHeading n={3} where="In Google Flow" title="generate the scene" id={`blender-step3-${scene.scene}`} />
           <ol className="list-decimal space-y-1 pl-5 text-xs text-neutral-300">
@@ -363,7 +366,6 @@ export default function StagingPanel({ scene }: { scene: Scene }) {
             This prompt replaces the text prompt for this scene. Flow generates from the reference video, so the app no longer sends the text prompt on its own for this scene (that would pay for the scene twice).
           </p>
 
-          <ClayPanel scene={scene} draft={draft} />
           <OmniPanel scene={scene} draft={draft} prompt={prompt} footer={footer} style={style} naming={naming} onChange={change} />
 
           <StepHeading n={4} where="In this app" title="record how it went" id={`blender-step4-${scene.scene}`} />

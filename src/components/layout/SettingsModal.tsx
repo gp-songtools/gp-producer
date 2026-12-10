@@ -222,7 +222,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <RunpodCheck runpodKey={runpodKey} />
           <RunpodRelayField />
           <RunpodVideoEndpointField />
-          <KeyField id="github-key" text="GitHub token, optional: only for the clay render on GitHub (experiment)" value={githubKey} onSave={setGithubKey} />
+          <KeyField id="github-key" text="GitHub token, optional: only for making the grey video on GitHub" value={githubKey} onSave={setGithubKey} />
           <p className="text-xs text-neutral-400">
             Make a fine-grained token for this one repository with only <strong>Actions: read and write</strong> and <strong>Contents: read</strong>. It stays in this browser and goes only to GitHub.
           </p>

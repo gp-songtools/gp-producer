@@ -108,7 +108,25 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const anchors = useProjectStore((s) => s.anchors);
   const allScenes = useProjectStore((s) => s.scenes);
   const prev = [...allScenes].filter((x) => x.scene < scene.scene).sort((a, b) => b.scene - a.scene)[0];
-  const prevFrame = useOmniStore((s) => (prev ? s.frames.get(omniKey(projectId, prev.scene)) : undefined));
+  const setFrame = useOmniStore((s) => (prev ? s.frames.get(omniKey(projectId, prev.scene)) : undefined));
+  // Else the last frame of the previous scene's newest kept video, however it was made (Flow, the other Gemini panel, RunPod).
+  const [keptLast, setKeptLast] = useState<Blob | null>(null);
+  useEffect(() => {
+    setKeptLast(null);
+    if (!prev || !projectId) return;
+    let live = true;
+    void listResults(projectId, prev.scene)
+      .then(async (list) => {
+        if (!list[0]) return;
+        const f = await lastFrame(list[0].blob);
+        if (live) setKeptLast(f);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, prev?.scene]);
+  const prevFrame = setFrame ?? keptLast ?? undefined;
   const [useFrame, setUseFrame] = useState(false);
   const [library, setLibrary] = useState<Map<ImageOwner, ImageRecord>>(new Map());
   useEffect(() => {
@@ -263,7 +281,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
               const picked = draft.imagePicks?.[r.name] ?? '';
               const have = images[i];
               return (
-                <div key={r.name} className="space-y-1">
+                <div key={`${r.kind}:${r.name}`} className="space-y-1">
                   <span className="block">{i + 1}. {r.name} ({r.label})</span>
                   {opts.length > 0 && (
                     <select aria-label={`Project image for ${r.name}`} value={opts.some((o) => o.owner === picked) ? picked : ''} onChange={(e) => choose(r.name, e.target.value)} className={field}>
@@ -285,10 +303,10 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
           <div className="space-y-1 rounded border border-neutral-800 p-2">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={useFrame && !!prevFrame} disabled={!prevFrame} onChange={(e) => setUseFrame(e.target.checked)} />
-              Start from the last frame of scene {prev.scene} (experiment)
+              Start from the last frame of scene {prev.scene}
             </label>
             <p className="text-neutral-500">
-              {prevFrame ? `Attaches scene ${prev.scene}'s last frame as one more image, after the others, and adds one sentence to the prompt.` : `Nothing yet for scene ${prev.scene}: generate it here, or pick a frame from its Flow result.`}
+              {prevFrame ? `Attaches scene ${prev.scene}'s last frame as one more image, after the others, and adds one sentence to the prompt.` : `Scene ${prev.scene} has no kept video in this browser. Add its video on scene ${prev.scene} (any panel that keeps videos), or pick its last frame here.`}
             </p>
             <input type="file" accept="image/*" aria-label={`Last frame of scene ${prev.scene}`} onChange={(e) => { const f = e.target.files?.[0] ?? null; store().setFrame(projectId, prev.scene, f); if (f) setUseFrame(true); }} className={field} />
           </div>

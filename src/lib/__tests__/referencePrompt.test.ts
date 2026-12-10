@@ -282,6 +282,12 @@ describe('pointing at the attached images', () => {
     expect(imageRefs(st).map((r) => `${r.kind}:${r.name}`)).toEqual(['scene:Room', 'character:Dev', 'prop:Lantern']);
     expect(imageRefs({ ...st, sceneAsset: '', characters: [] }).map((r) => r.name)).toEqual(['Lantern']);
   });
+  it('lists an image once when two figures are given the same one, labelled with both', () => {
+    const two = { ...st, characters: [...st.characters, { ...st.characters[0], who: 'the woman at the door' }] };
+    const refs = imageRefs(two);
+    expect(refs.map((r) => `${r.kind}:${r.name}`)).toEqual(['scene:Room', 'character:Dev', 'prop:Lantern']);
+    expect(refs[1].label).toBe('the man at the desk; also the woman at the door');
+  });
   it('by default says "the second attached image is Dev" with no @ anywhere', () => {
     const p = referencePromptFor(sc, st);
     expect(p).not.toContain('@');

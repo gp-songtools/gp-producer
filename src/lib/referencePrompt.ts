@@ -82,8 +82,14 @@ export function imageRefs(st: Staging): ImageRef[] {
   const out: ImageRef[] = [];
   const scene = atName(st.sceneAsset).slice(1);
   if (scene) out.push({ kind: 'scene', name: scene, label: 'the scene image' });
-  for (const c of charactersOf(st)) if (atName(c.asset)) out.push({ kind: 'character', name: atName(c.asset).slice(1), label: c.who });
-  for (const o of objectsOf(st)) if (o.asset) out.push({ kind: 'prop', name: o.asset.slice(1), label: o.name });
+  // One image per name: two figures (or props) given the same image share one attachment, labelled with both.
+  const add = (kind: ImageRef['kind'], name: string, label: string) => {
+    const same = out.find((r) => r.kind === kind && r.name === name);
+    if (same) same.label = `${same.label}; also ${label}`;
+    else out.push({ kind, name, label });
+  };
+  for (const c of charactersOf(st)) if (atName(c.asset)) add('character', atName(c.asset).slice(1), c.who);
+  for (const o of objectsOf(st)) if (o.asset) add('prop', o.asset.slice(1), o.name);
   return out;
 }
 

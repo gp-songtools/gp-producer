@@ -83,6 +83,10 @@ The **Lip syncing** card, above the thematic vision, says whether characters are
 
 Five boxes describe the look and feel: *Narrative arc*, *Visual tone*, *Mood*, *Color palette* and *Film aesthetic*. Fill in at least the arc or the tone; the more you give Claude, the more the video will feel like yours. Short, concrete phrases work better than long ones.
 
+### Copy the style of a video
+
+Under the vision, **Copy the style of a video** takes a music video whose look you like: paste a public YouTube link, or pick a video file under 14 MB. **Read its style** asks you to confirm (it costs a few cents on your Google account), then Gemini watches it, with the brief model from Settings, and writes only its style: visual tone (lighting, camera habits, editing pace), mood, palette and film aesthetic. It leaves out the story, the people and the shots, so your video keeps its own. Edit the four fields if you like, then **Use it in the vision** replaces those four fields of the vision (the narrative arc stays), or **Add it to what the vision has** adds each to the end of what you wrote. Nothing is kept: the video goes to Google only for that one reading.
+
 ### Gemini audio brief
 
 Claude can't hear the song. A *brief* from Gemini describes it: sections, energy, instruments, who is singing when, and where the singing stops. Claude uses it to pace scenes and to avoid putting a close-up singing shot over a stretch with no singing. It is optional, but worth doing for songs with spoken parts, echoes or long instrumental sections.

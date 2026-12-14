@@ -4,6 +4,7 @@ import { sceneSchema, TOOL_INPUT_SCHEMA, TOOL_NAME } from '../../schemas/bluepri
 import { emptyVision } from '../../types/project';
 import { buildBlueprintUserMessage, buildRepairMessage, buildRepairUserMessage } from '../blueprintUser';
 import { buildSystemPrompt } from '../system';
+import { buildRevisionSystemPrompt } from '../revision';
 
 describe('system prompt', () => {
   const s = buildSystemPrompt();
@@ -25,6 +26,15 @@ describe('system prompt', () => {
     expect(s).toMatch(/drafts, not facts/);
   });
 
+  it('asks for sealed camera moves: one main move, where it stops, what stays still, no accidental zoom', () => {
+    const p = buildSystemPrompt();
+    expect(p).toContain('One main camera move per shot');
+    expect(p).toContain('where it stops, and what must not change');
+    expect(p).toContain('Never mix a zoom with a dolly or push-in by accident');
+    expect(p).toContain('Camera, in every base_prompt:');
+    expect(buildRevisionSystemPrompt(true)).toContain('Whenever you change the camera in base_prompt, follow these rules:');
+    expect(buildRevisionSystemPrompt(true)).toContain('One main camera move per shot');
+  });
   it('tells Claude not to produce lyrics or file tags', () => {
     expect(s).toMatch(/Do not output lyrics/);
     expect(s).toMatch(/Do not write file names/);

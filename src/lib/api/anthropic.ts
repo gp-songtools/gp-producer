@@ -5,8 +5,11 @@ import { readSse } from './sse';
 
 export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const ANTHROPIC_VERSION = '2023-06-01';
-/** Streaming is required for a response this large; 32k leaves room for ~20 detailed scenes. */
-export const DEFAULT_MAX_TOKENS = 32_000;
+/**
+ * Streaming is required for a response this large. Claude's reasoning counts toward it too, so a long song with detailed scenes
+ * (each with a sealed camera move) ran out at 32k at high effort. 64k leaves room; current Claude models allow 128k.
+ */
+export const DEFAULT_MAX_TOKENS = 64_000;
 
 export type ContentBlock =
   | { type: 'text'; text: string }
@@ -183,7 +186,7 @@ export async function callTool(r: ToolCallRequest): Promise<ToolCallResult> {
   }
 
   if (stopReason === 'max_tokens')
-    throw new BlueprintError('Claude ran out of output space before finishing. Try again, or use a shorter song or brief.');
+    throw new BlueprintError('Claude ran out of output space before finishing (its reasoning counts toward it). Try again with Reasoning effort set to Medium in Settings, or use a shorter song or brief.');
   if (!sawTool) throw new NoToolCallError(text);
 
   let input: unknown = {};

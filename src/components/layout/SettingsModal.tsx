@@ -162,7 +162,7 @@ function RunpodRelayField() {
 }
 
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { anthropicKey, geminiKey, githubKey, runpodKey, settings, persistent, setAnthropicKey, setGeminiKey, setGithubKey, setRunpodKey, updateSettings, forgetKeys } =
+  const { anthropicKey, geminiKey, githubKey, runpodKey, falKey, settings, persistent, setAnthropicKey, setGeminiKey, setGithubKey, setRunpodKey, setFalKey, updateSettings, forgetKeys } =
     useSettingsStore();
   const [storage, setStorage] = useState<StorageInfo | null>(null);
   const onboardingHidden = useOnboardingStore((s) => checklistHidden(s));
@@ -203,7 +203,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
         </section>
 
         <p className="mt-3 rounded border border-amber-700/50 bg-amber-950/40 p-3 text-sm text-amber-200">
-          Keys are stored in this browser's <code>localStorage</code> in plain text and are sent only to Anthropic, Google and (the RunPod key) RunPod.
+          Keys are stored in this browser's <code>localStorage</code> in plain text and are sent only to Anthropic, Google, and (the RunPod and fal keys) RunPod and fal.
           On GitHub Pages that storage is shared with every other site on the same <code>github.io</code> origin. Never commit keys.{' '}
           <Link to="/help/keys-privacy-and-safety" onClick={onClose} className="underline">Read the safety notes</Link>.
         </p>
@@ -222,13 +222,14 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
           <RunpodCheck runpodKey={runpodKey} />
           <RunpodRelayField />
           <RunpodVideoEndpointField />
+          <KeyField id="fal-key" text="fal API key, optional: for making scenes with Muse Video 2, HappyWan or H3 lip sync (about $0.40 to $0.80 for 10 seconds)" value={falKey} onSave={setFalKey} />
           <KeyField id="github-key" text="GitHub token, optional: only for making the grey video on GitHub" value={githubKey} onSave={setGithubKey} />
           <p className="text-xs text-neutral-400">
             Make a fine-grained token for this one repository with only <strong>Actions: read and write</strong> and <strong>Contents: read</strong>. It stays in this browser and goes only to GitHub.
           </p>
           <button
             type="button"
-            onClick={() => window.confirm('Remove the API keys (Anthropic, Gemini, RunPod) and the GitHub token from this browser?') && forgetKeys()}
+            onClick={() => window.confirm('Remove the API keys (Anthropic, Gemini, RunPod, fal) and the GitHub token from this browser?') && forgetKeys()}
             className="rounded border border-red-800 px-3 py-1 text-xs text-red-300 hover:bg-red-950"
           >
             Forget keys

@@ -411,10 +411,10 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
             {!out.generation.uploaded && (
               <>
             <label className="block">
-              Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution, seconds))}; the camera may move a little)
+              Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution as OmniResolution, seconds))}; the camera may move a little)
               <input type="text" aria-label="Change something in the video" value={edit} onChange={(e) => setEdit(e.target.value)} placeholder="Make the lamp light a little warmer." className={`${field} mt-1`} />
             </label>
-            <button type="button" disabled={busy || !edit.trim()} onClick={() => void run({ resolution: out.generation.resolution, edit: edit.trim() })} className={small}>Apply the change</button>
+            <button type="button" disabled={busy || !edit.trim()} onClick={() => void run({ resolution: out.generation.resolution as OmniResolution, edit: edit.trim() })} className={small}>Apply the change</button>
               </>
             )}
 

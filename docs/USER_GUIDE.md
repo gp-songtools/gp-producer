@@ -240,6 +240,18 @@ Every scene without a Blender reference video has a **Make it with the Gemini AP
 
 **Send to Flow sends only the words.** Flow does not get the frame or any character image, so it makes up the person and the place. For a scene with a recurring character, use this panel, or Flow's *Frames to Video* with the frame as the first frame.
 
+#### Optional: make the clip with Muse Video 2, HappyWan or H3 lip sync (fal)
+
+Every scene has a **Make it with Muse Video 2, HappyWan or H3 lip sync (fal)** panel under its base prompt. It uses your **fal API key** (Settings; buy prepaid credits at fal.ai) and sends everything straight from your browser to fal. Pick the model:
+
+- **Muse Video 2 (Meta)**, the **Draft**: the fastest (about 30 seconds) and the cheapest at 720p. About $0.04 a second until January 1, 2027, then $0.08. 720p only.
+- **HappyWan (Alibaba)**, the **Hero**: 480p, 720p or 1080p (about $0.025, $0.05 and $0.10 a second), and it can follow the grey video. It took about 3 minutes in the test.
+- **H3 Max Lip Sync (MiniMax)**, for **lip sync**: no prompt. It takes the scene frame and the scene's stretch of the song (at least 5 seconds) and makes the person in the frame sing it, holding the framing; the video is as long as the audio. 480p, 768p, 1080p or 2K (fal's list prices $0.05, $0.08, $0.16 and $0.32 a second; not yet checked against a bill). Use a clear, front-facing frame of the singer.
+
+Gemini Omni (the panels above) stays the **Workhorse**: it is the route tested most, and in a Blender scene it keeps the camera move of the grey video.
+
+The panel sends the scene's newest frame as the first frame, the scene's character images (a tick box each) and the prompt, which you can edit (**Back to the scene's prompt** restores it). **Send this scene's seconds of the song** (on by default for a lip-sync scene, once the song is added on Setup) attaches the scene's slice of the song, silent where the singer must not sing, and puts the lyrics with their times into the prompt so the singer lip-syncs; how well this works is not tested yet. With HappyWan, **Send the grey video** attaches the scene's grey video from step 2. **What is sent** shows the exact prompt. Prices are what fal charged in the 2026-12-22 tests (half fal's list prices); check fal's dashboard. The video plays in the panel, is kept in this browser and becomes the scene's clip. If the browser cannot download it, the message gives fal's link to save it from.
+
 #### Optional: send prompts to Flow automatically
 
 **Where to get the Flow extension.** The app talks to a free Chrome extension called [Flow to Agent — AI Bridge for Google Flow](https://chromewebstore.google.com/detail/flow-to-agent-%E2%80%94-ai-bridge/jialboajnlakejplgommfghiafoniaib) (install it from the Chrome Web Store, in Chrome on the computer you use for Flow; it is not made by this app). It connects Flow to an agent such as this app and lets prompts be sent to Flow automatically, with no API keys. The app calls it "the Flow extension" in its messages, and its local bridge is what answers the app's **Check connection**. The helper described below is a separate, small extension from this app; you can use either, both or neither.

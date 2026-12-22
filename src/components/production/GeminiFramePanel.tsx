@@ -213,7 +213,7 @@ export default function GeminiFramePanel({ scene, anchors, projectId }: { scene:
               {kept.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-2">
                   <span className={r.id === shown?.id ? 'text-neutral-100' : 'text-neutral-400'}>
-                    {new Date(r.generation.at).toLocaleString()}, {r.generation.lipSynced === 'runpod' ? 'lip-synced on RunPod' : r.generation.uploaded ? `added by you (${r.generation.uploaded})` : `${r.generation.resolution}${r.generation.fromFrame ? ', from the frame' : ', from clay'}`}
+                    {new Date(r.generation.at).toLocaleString()}, {r.generation.lipSynced === 'runpod' ? 'lip-synced on RunPod' : r.generation.model ? `${{ muse: 'Muse', happywan: 'HappyWan', h3: 'H3 lip sync' }[r.generation.model]} on fal, ${r.generation.resolution}${r.generation.lipSynced ? ', with the song' : ''}` : r.generation.uploaded ? `added by you (${r.generation.uploaded})` : `${r.generation.resolution}${r.generation.fromFrame ? ', from the frame' : ', from clay'}`}
                     {r.id === shown?.id ? ' (shown above)' : ''}
                   </span>
                   {r.id !== shown?.id && <button type="button" onClick={() => setShown(r)} className={small}>Show</button>}

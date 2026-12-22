@@ -93,6 +93,15 @@ describe('generateFal', () => {
     expect(await r.video.text()).toBe('MP4');
     expect(seen).toContain('fal is making the video…');
   });
+  it('keeps waiting through a failed status check', async () => {
+    const f = mockFetch([json(queued), new TypeError('Failed to fetch'), json({ status: 'COMPLETED' }), json({ video: { url: 'https://v3b.fal.media/files/x.mp4' } }), new Response('MP4')]);
+    const r = await generateFal(req(f));
+    expect(await r.video.text()).toBe('MP4');
+  });
+  it('says which step failed and that nothing was charged when the request never got out', async () => {
+    const f = mockFetch([new TypeError('Failed to fetch')]);
+    await expect(generateFal(req(f))).rejects.toThrow(/while sending the request \(Failed to fetch\).*nothing was charged/);
+  });
   it('reports fal’s own words when the generation fails', async () => {
     const f = mockFetch([json(queued), json({ status: 'COMPLETED' }), json({ detail: [{ msg: 'Downstream service unavailable' }] }, 500)]);
     await expect(generateFal(req(f))).rejects.toThrow(/Downstream service unavailable/);

@@ -195,18 +195,23 @@ export async function generateFal(r: FalRequest): Promise<FalResult> {
   const f = r.fetchImpl ?? fetch;
   const wait = r.sleep ?? realSleep;
   const headers = { Authorization: `Key ${r.apiKey}` };
-  const call = async (url: string, init: RequestInit = {}) => {
+  const call = async (url: string, step: string, init: RequestInit = {}) => {
     try {
       return await f(url, { ...init, headers: { ...headers, ...(init.headers ?? {}) }, signal: r.signal });
     } catch (e) {
       if (isAbort(e)) throw e;
-      throw new ApiError('Could not reach fal. Check your connection and try again.', null, 'network');
+      const why = e instanceof Error ? e.message : String(e);
+      throw new ApiError(`Could not reach fal while ${step} (${why}).`, null, 'network');
     }
   };
-  const submit = await call(`${FAL_QUEUE}/${FAL_MODELS[r.model].endpoint}`, {
+  const submit = await call(`${FAL_QUEUE}/${FAL_MODELS[r.model].endpoint}`, 'sending the request', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(await falBody(r)),
+  }).catch((e) => {
+    throw e instanceof ApiError && e.kind === 'network'
+      ? new ApiError(`${e.message} Nothing was sent, so nothing was charged. Check your connection; if it keeps happening, a browser extension (an ad or privacy blocker) may be blocking fal.run: allow it for this site.`, null, 'network')
+      : e;
   });
   if (!submit.ok) {
     const msg = await errorText(submit);
@@ -215,17 +220,32 @@ export async function generateFal(r: FalRequest): Promise<FalResult> {
   const job = (await submit.json()) as { request_id: string; status_url: string; response_url: string };
   r.onStatus?.('In fal’s queue…');
   let last = '';
+  let misses = 0;
+  const sent = `fal has the request (id ${job.request_id}) and keeps making it, so it may still be charged: find the video in fal's dashboard under Requests.`;
   for (let i = 0; ; i++) {
-    if (i >= POLL_TRIES) throw new ApiError(`fal has not finished after 15 minutes. Its request id is ${job.request_id}; check fal's dashboard.`, null, 'timeout');
+    if (i >= POLL_TRIES) throw new ApiError(`fal has not finished after 15 minutes. ${sent}`, null, 'timeout');
     await wait(POLL_MS, r.signal);
-    const st = await call(job.status_url);
+    // A failed check (a network blip, the computer asleep) is not the end: the job keeps running at fal, so keep asking for a while.
+    const st = await call(job.status_url, 'checking on the video').catch((e) => {
+      if (!(e instanceof ApiError) || e.kind !== 'network') throw e;
+      return null;
+    });
+    if (!st) {
+      if (++misses >= 12) throw new ApiError(`Lost touch with fal for a minute while waiting. ${sent}`, null, 'network');
+      r.onStatus?.('Lost touch with fal for a moment; still trying…');
+      last = '';
+      continue;
+    }
+    misses = 0;
     if (!st.ok) continue; // a hiccup while waiting; the job keeps running
     const s = ((await st.json()) as { status?: string }).status ?? '';
     if (s !== last) r.onStatus?.(s === 'IN_PROGRESS' ? 'fal is making the video…' : s === 'IN_QUEUE' ? 'In fal’s queue…' : s);
     last = s;
     if (s === 'COMPLETED') break;
   }
-  const res = await call(job.response_url);
+  const res = await call(job.response_url, 'fetching the finished video').catch((e) => {
+    throw e instanceof ApiError && e.kind === 'network' ? new ApiError(`${e.message} ${sent}`, null, 'network') : e;
+  });
   if (!res.ok) throw new ApiError(`fal could not make the video: ${await errorText(res)}`, res.status, 'fal');
   const out = (await res.json()) as { video?: { url?: string } };
   const url = out.video?.url;

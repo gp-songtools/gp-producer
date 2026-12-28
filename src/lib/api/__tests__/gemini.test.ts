@@ -309,3 +309,44 @@ describe('audio brief', () => {
     expect(audioMimeType({ name: 'a.xyz', type: '' })).toBe('audio/mpeg');
   });
 });
+
+describe('reading the style of a reference video', () => {
+  it('knows a YouTube video link', async () => {
+    const { isYoutubeUrl } = await import('../gemini');
+    expect(isYoutubeUrl('https://www.youtube.com/watch?v=abc123')).toBe(true);
+    expect(isYoutubeUrl('https://youtu.be/abc123')).toBe(true);
+    expect(isYoutubeUrl('https://youtube.com/shorts/abc123')).toBe(true);
+    expect(isYoutubeUrl('https://vimeo.com/123')).toBe(false);
+    expect(isYoutubeUrl('youtube')).toBe(false);
+  });
+
+  it('sends a link as file data and a file inline, asking for JSON', async () => {
+    const { buildStyleBody } = await import('../gemini');
+    const link = buildStyleBody({ youtube: ' https://youtu.be/abc ' });
+    expect(link.contents[0].parts[0]).toEqual({ fileData: { fileUri: 'https://youtu.be/abc' } });
+    expect(link.generationConfig.responseMimeType).toBe('application/json');
+    const file = buildStyleBody({ mimeType: 'video/mp4', data: 'QUJD' });
+    expect(file.contents[0].parts[0]).toEqual({ inlineData: { mimeType: 'video/mp4', data: 'QUJD' } });
+    expect((file.contents[0].parts[1] as { text: string }).text).toContain('describe only its STYLE');
+  });
+
+  it('reads the four fields, tolerates a code fence, and refuses an answer with none', async () => {
+    const { parseStyle } = await import('../gemini');
+    const s = parseStyle('```json\n{"visualTone":"Handheld, fast cuts.","mood":"Restless.","palette":"Teal and orange.","aesthetic":"16mm grain.","extra":"x"}\n```');
+    expect(s).toEqual({ visualTone: 'Handheld, fast cuts.', mood: 'Restless.', palette: 'Teal and orange.', aesthetic: '16mm grain.' });
+    expect(() => parseStyle('{}')).toThrow(/no style/);
+    expect(() => parseStyle('not json')).toThrow(/expected form/);
+  });
+
+  it('posts to the brief model and returns the style', async () => {
+    const { readVideoStyle } = await import('../gemini');
+    let url = '';
+    const f = (async (u: string) => {
+      url = u;
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"visualTone":"a","mood":"b","palette":"c","aesthetic":"d"}' }] }, finishReason: 'STOP' }] }), { status: 200 });
+    }) as typeof fetch;
+    const s = await readVideoStyle({ apiKey: 'k', model: 'gemini-x', video: { youtube: 'https://youtu.be/abc' }, fetchImpl: f });
+    expect(url).toContain('/models/gemini-x:generateContent');
+    expect(s.palette).toBe('c');
+  });
+});

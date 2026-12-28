@@ -5,6 +5,8 @@ export const STORAGE_KEYS = {
   github: 'gpp.githubKey',
   runpod: 'gpp.runpodKey',
   runpodRelay: 'gpp.runpodRelay',
+  runpodVideoEndpoint: 'gpp.runpodVideoEndpoint',
+  fal: 'gpp.falKey',
   settings: 'gpp.settings',
   audioConsent: 'gpp.audioToGeminiOk',
   onboarding: 'gpp.onboarding',

@@ -18,6 +18,22 @@ describe('RunPod lip sync', () => {
     expect(findVideoUrl({ message: 'done' })).toBeNull();
   });
 
+  it('sends a video instead of a picture for the video test, with no image field', async () => {
+    let body = '';
+    const f = (async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/run')) {
+        body = String(init!.body);
+        return json({ id: 'job2', status: 'IN_QUEUE' });
+      }
+      return json({ status: 'COMPLETED', output: { video_url: 'https://out/v.mp4' } });
+    }) as typeof fetch;
+    await runpodLipSync({ key: 'k', videoUrl: 'https://vid', audioUrl: 'https://aud', fetch: f, sleep: async () => undefined });
+    const input = JSON.parse(body).input;
+    expect(input).toMatchObject({ video: 'https://vid', audio: 'https://aud' });
+    expect(input.image).toBeUndefined();
+    expect(input.prompt).toMatch(/Keep everything else/);
+  });
+
   it('sends the picture and audio links at 720p with the key, then polls until done', async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
     let polls = 0;
@@ -82,5 +98,37 @@ describe('the download relay (the user\'s Cloudflare Worker)', () => {
     const e = await fetchRunpodVideo('https://image.runpod.ai/x/result.mp4', down, 'https://r.me.workers.dev').catch((x) => x);
     expect(e).toBeInstanceOf(RunpodBlockedError);
     expect(e.message).toMatch(/relay could not be reached/);
+  });
+});
+
+describe('your own InfiniteTalk endpoint (video to video)', () => {
+  it('reads the ID from a bare ID or an address', async () => {
+    const { endpointId } = await import('../runpod');
+    expect(endpointId('abc123xyz')).toBe('abc123xyz');
+    expect(endpointId('https://api.runpod.ai/v2/AbC123xyz/run')).toBe('abc123xyz');
+    expect(endpointId('https://console.runpod.io/serverless/user/endpoint/q1w2e3r4t5')).toBe('q1w2e3r4t5');
+    expect(endpointId('not an id!')).toBe('');
+  });
+
+  it('sends the video in the endpoint\'s own fields and takes the base64 video from its answer', async () => {
+    const { runpodLipSync, RUNPOD_VIDEO_PROMPT: RUNPOD_VIDEO_PROMPT_TEXT } = await import('../runpod');
+    const urls: string[] = [];
+    let body = '';
+    const f = (async (url: string, init?: RequestInit) => {
+      urls.push(url);
+      if (url.endsWith('/run')) {
+        body = String(init!.body);
+        return new Response(JSON.stringify({ id: 'j9', status: 'IN_QUEUE' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ status: 'COMPLETED', output: { video: `data:video/mp4;base64,${btoa('MP4')}` } }), { status: 200 });
+    }) as typeof fetch;
+    const r = await runpodLipSync({ key: 'k', endpoint: 'myend1', videoUrl: 'https://vid', audioUrl: 'https://aud', fetch: f, sleep: async () => undefined });
+    expect(urls[0]).toBe('https://api.runpod.ai/v2/myend1/run');
+    expect(urls[1]).toBe('https://api.runpod.ai/v2/myend1/status/j9');
+    expect(JSON.parse(body).input).toMatchObject({ input_type: 'video', person_count: 'single', video_url: 'https://vid', wav_url: 'https://aud', width: 1280, height: 720 });
+    expect(await r.video!.text()).toBe('MP4');
+    expect(JSON.parse(body).input.prompt).toBe(RUNPOD_VIDEO_PROMPT_TEXT);
+    await runpodLipSync({ key: 'k', endpoint: 'myend1', videoUrl: 'https://vid', audioUrl: 'https://aud', prompt: 'She belts the chorus, eyes closed.', fetch: f, sleep: async () => undefined });
+    expect(JSON.parse(body).input.prompt).toBe('She belts the chorus, eyes closed.');
   });
 });

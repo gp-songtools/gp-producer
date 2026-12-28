@@ -56,7 +56,7 @@ const stagingSchema = z.object({
     .max(40)
     .optional(),
   generations: z
-    .array(z.object({ interaction: z.string(), at: z.string(), resolution: z.enum(['360p', '720p', '1080p', '4k']), seconds: z.number(), cost: z.number(), edit: z.boolean().optional() }))
+    .array(z.object({ interaction: z.string(), at: z.string(), resolution: z.enum(['360p', '480p', '720p', '768p', '1080p', '2k', '4k']), seconds: z.number(), cost: z.number(), edit: z.boolean().optional() }))
     .max(30)
     .optional(),
   imagePicks: z.record(z.string(), z.string()).optional(),

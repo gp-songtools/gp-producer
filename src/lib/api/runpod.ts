@@ -12,6 +12,24 @@ export const RUNPOD_SIZE = '720p';
 export const RUNPOD_PROMPT =
   'The person sings passionately into a microphone, close-up. Their mouth opens wide and shapes every sung word, and their head and face move with the music.';
 
+/** For a video sent instead of a picture (a test, 2026-12-09): keep the clip, change only the mouth. */
+export const RUNPOD_VIDEO_PROMPT = 'The person in the video sings these words. Keep everything else in the video as it is: the camera move, the place, the light and the body movement.';
+
+/**
+ * The user's own endpoint from the RunPod Hub (wlsdml1114/Infinitetalk_Runpod_hub), which can re-time the mouth of an existing video
+ * (its V2V workflow); RunPod's ready-made service only animates a still. Billed per GPU second on the user's account.
+ */
+export const runpodEndpointUrl = (id: string) => `https://api.runpod.ai/v2/${id}`;
+/** The endpoint ID from what was pasted: the bare ID, or any RunPod address that contains it. */
+export function endpointId(text: string): string {
+  const t = text.trim();
+  const m = t.match(/\/v2\/([a-z0-9]+)/i) ?? t.match(/endpoint\/([a-z0-9]+)/i);
+  const id = m ? m[1] : t;
+  return /^[a-z0-9]{6,40}$/i.test(id) ? id.toLowerCase() : '';
+}
+/** The size the video endpoint renders at: 16:9 like the clips (its default is a square 512). */
+export const VIDEO_ENDPOINT_SIZE = { width: 1280, height: 720 };
+
 type Fetch = typeof fetch;
 
 /** The error when the browser stops the request because RunPod does not allow calls from web pages. */
@@ -74,8 +92,18 @@ export function findVideoUrl(x: unknown): string | null {
   return null;
 }
 
+/** A base64 MP4 (optionally a data: address) as a video file. */
+export function base64Video(b64: string): Blob {
+  const raw = atob(b64.replace(/^data:[^,]*,/, '').replace(/\s/g, ''));
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return new Blob([bytes], { type: 'video/mp4' });
+}
+
 export interface RunpodResult {
   videoUrl: string;
+  /** The video itself, when the endpoint sent it in its answer (the Hub endpoint does). */
+  video?: Blob;
   /** What RunPod says it charged, when it says. */
   cost?: number;
   seconds: number;
@@ -86,7 +114,12 @@ const FINISHED = ['COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT'];
 /** Sends one job (picture and audio as links) and waits for it, reporting RunPod's status every poll. */
 export async function runpodLipSync(opts: {
   key: string;
-  imageUrl: string;
+  /** The picture to animate. */
+  imageUrl?: string;
+  /** Or a video whose mouth is re-timed to the audio (a test: RunPod's documented input is a picture). */
+  videoUrl?: string;
+  /** The user's own Hub endpoint ID: then the job goes there, in that endpoint's own field names. */
+  endpoint?: string;
   audioUrl: string;
   prompt?: string;
   size?: string;
@@ -102,8 +135,25 @@ export async function runpodLipSync(opts: {
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = opts.now ?? Date.now;
   const t0 = now();
-  const job = await call(f, opts.key, 'POST', `${RUNPOD_LIPSYNC}/run`, {
-    input: { prompt: opts.prompt ?? RUNPOD_PROMPT, image: opts.imageUrl, audio: opts.audioUrl, size: opts.size ?? RUNPOD_SIZE, enable_safety_checker: false },
+  const base = opts.endpoint ? runpodEndpointUrl(opts.endpoint) : RUNPOD_LIPSYNC;
+  const own = opts.endpoint
+    ? {
+        input_type: opts.videoUrl ? 'video' : 'image',
+        person_count: 'single',
+        prompt: opts.prompt ?? (opts.videoUrl ? RUNPOD_VIDEO_PROMPT : RUNPOD_PROMPT),
+        ...(opts.videoUrl ? { video_url: opts.videoUrl } : { image_url: opts.imageUrl }),
+        wav_url: opts.audioUrl,
+        ...VIDEO_ENDPOINT_SIZE,
+      }
+    : null;
+  const job = await call(f, opts.key, 'POST', `${base}/run`, own ? { input: own } : {
+    input: {
+      prompt: opts.prompt ?? (opts.videoUrl ? RUNPOD_VIDEO_PROMPT : RUNPOD_PROMPT),
+      ...(opts.videoUrl ? { video: opts.videoUrl } : { image: opts.imageUrl }),
+      audio: opts.audioUrl,
+      size: opts.size ?? RUNPOD_SIZE,
+      enable_safety_checker: false,
+    },
   }, opts.signal);
   const id = String(job.id ?? '');
   if (!id) throw new Error(`RunPod did not start the job: ${JSON.stringify(job).slice(0, 300)}`);
@@ -111,12 +161,18 @@ export async function runpodLipSync(opts: {
   for (;;) {
     await sleep(5000);
     if (opts.signal?.aborted) throw new Error('Stopped.');
-    const st = await call(f, opts.key, 'GET', `${RUNPOD_LIPSYNC}/status/${id}`, undefined, opts.signal);
+    const st = await call(f, opts.key, 'GET', `${base}/status/${id}`, undefined, opts.signal);
     const status = String(st.status ?? '');
     const seconds = Math.round((now() - t0) / 1000);
     opts.onStatus?.(status, seconds);
     if (FINISHED.includes(status)) {
       if (status !== 'COMPLETED') throw new Error(`RunPod said ${status}: ${JSON.stringify(st.error ?? st.output ?? st).slice(0, 300)}`);
+      const out0 = st.output as { video?: unknown; error?: unknown } | undefined;
+      if (out0 && typeof out0 === 'object' && typeof out0.error === 'string') throw new Error(`Your endpoint said: ${out0.error.slice(0, 300)}`);
+      // The Hub endpoint sends the video itself, as base64 under "video" (with or without a data: prefix).
+      if (out0 && typeof out0 === 'object' && typeof out0.video === 'string' && !/^https?:\/\//.test(out0.video)) {
+        return { videoUrl: '', video: base64Video(out0.video), seconds };
+      }
       const videoUrl = findVideoUrl(st.output);
       if (!videoUrl) throw new Error(`RunPod finished but sent no link to the video: ${JSON.stringify(st.output).slice(0, 300)}`);
       const out = st.output as { cost?: unknown } | undefined;

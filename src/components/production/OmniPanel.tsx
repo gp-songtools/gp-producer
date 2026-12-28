@@ -10,7 +10,6 @@ import { refusalHelp, riskyWords, saferWords } from '../../lib/filterWords';
 import { deleteResult, listResults, putResult, type ResultRecord } from '../../lib/db';
 import { takeAsClip } from '../../lib/keptClips';
 import { newResult, VERDICTS } from '../../lib/resultsLog';
-import { CLAY_LABEL, clayKey, useClayStore } from '../../store/clayStore';
 import { omniKey, useOmniStore } from '../../store/omniStore';
 import { useProjectStore } from '../../store/projectStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -29,8 +28,6 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 export default function OmniPanel({ scene, draft, prompt, footer, style, naming, onChange }: { scene: Scene; draft: Staging; prompt: string; footer: string; style: string; naming: ImageNaming; onChange: (next: Staging, saveNow?: boolean) => void }) {
   const projectId = useProjectStore((s) => s.project?.id) ?? '';
   const geminiKey = useSettingsStore((s) => s.geminiKey);
-  const keptClays = useClayStore((s) => s.saved.get(clayKey(projectId, scene.scene))) ?? [];
-  const keptUse = useClayStore((s) => s.using.get(clayKey(projectId, scene.scene)));
   const grey = useOmniStore((s) => s.grey.get(omniKey(projectId, scene.scene)));
   const files = useOmniStore((s) => s.images);
   const out = useOmniStore((s) => s.outputs.get(omniKey(projectId, scene.scene)));
@@ -111,7 +108,25 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
   const anchors = useProjectStore((s) => s.anchors);
   const allScenes = useProjectStore((s) => s.scenes);
   const prev = [...allScenes].filter((x) => x.scene < scene.scene).sort((a, b) => b.scene - a.scene)[0];
-  const prevFrame = useOmniStore((s) => (prev ? s.frames.get(omniKey(projectId, prev.scene)) : undefined));
+  const setFrame = useOmniStore((s) => (prev ? s.frames.get(omniKey(projectId, prev.scene)) : undefined));
+  // Else the last frame of the previous scene's newest kept video, however it was made (Flow, the other Gemini panel, RunPod).
+  const [keptLast, setKeptLast] = useState<Blob | null>(null);
+  useEffect(() => {
+    setKeptLast(null);
+    if (!prev || !projectId) return;
+    let live = true;
+    void listResults(projectId, prev.scene)
+      .then(async (list) => {
+        if (!list[0]) return;
+        const f = await lastFrame(list[0].blob);
+        if (live) setKeptLast(f);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, prev?.scene]);
+  const prevFrame = setFrame ?? keptLast ?? undefined;
   const [useFrame, setUseFrame] = useState(false);
   const [library, setLibrary] = useState<Map<ImageOwner, ImageRecord>>(new Map());
   useEffect(() => {
@@ -255,19 +270,9 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
         </p>
         {!lengthOk && <p role="note" className="rounded border border-amber-700/60 bg-amber-950/20 p-2 text-amber-200">This scene is {seconds} s. Omni makes {OMNI_MIN_SEC} to {OMNI_MAX_SEC} whole seconds, so it can't be generated here.</p>}
 
-        <label className="block">
-          The grey video you rendered ({`shot${scene.scene}.mp4`}, silent, under about 10 MB)
-          <input type="file" accept="video/mp4" aria-label="Grey video" onChange={(e) => { const f = e.target.files?.[0]; if (f) void useClayStore.getState().save(projectId, scene.scene, 'file', f, f.name); else store().setGrey(projectId, scene.scene, null); }} className={`${field} mt-1`} />
-        </label>
-        {keptClays.length > 0 && (
-          <select aria-label="Kept grey video" value={keptUse ?? ''} onChange={(e) => e.target.value && void useClayStore.getState().use(projectId, scene.scene, e.target.value as 'browser' | 'github' | 'file')} className={field}>
-            {!keptUse && <option value="">Use a kept grey video…</option>}
-            {keptClays.map((r) => (
-              <option key={r.source} value={r.source}>{CLAY_LABEL[r.source]}, {new Date(r.createdAt).toLocaleString()}</option>
-            ))}
-          </select>
-        )}
-        <span className="block text-neutral-500">{grey ? `Using: ${grey.name}. Videos made in the browser or on GitHub (the section above) are kept and chosen there.` : 'No grey video yet: pick a file, or make one in the section above.'}</span>
+        <p className="text-neutral-400">
+          {grey ? `Grey video: ${grey.name} (change it in step 2).` : 'No grey video yet: add it in step 2 above.'}
+        </p>
         {refs.length > 0 && (
           <fieldset className="space-y-1">
             <legend className="text-neutral-300">Images, in the order the prompt names them{naming === 'chips' ? ' (the prompt is set to use @Name chips, which do nothing here: switch to attach order above)' : ''}</legend>
@@ -276,7 +281,7 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
               const picked = draft.imagePicks?.[r.name] ?? '';
               const have = images[i];
               return (
-                <div key={r.name} className="space-y-1">
+                <div key={`${r.kind}:${r.name}`} className="space-y-1">
                   <span className="block">{i + 1}. {r.name} ({r.label})</span>
                   {opts.length > 0 && (
                     <select aria-label={`Project image for ${r.name}`} value={opts.some((o) => o.owner === picked) ? picked : ''} onChange={(e) => choose(r.name, e.target.value)} className={field}>
@@ -298,10 +303,10 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
           <div className="space-y-1 rounded border border-neutral-800 p-2">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={useFrame && !!prevFrame} disabled={!prevFrame} onChange={(e) => setUseFrame(e.target.checked)} />
-              Start from the last frame of scene {prev.scene} (experiment)
+              Start from the last frame of scene {prev.scene}
             </label>
             <p className="text-neutral-500">
-              {prevFrame ? `Attaches scene ${prev.scene}'s last frame as one more image, after the others, and adds one sentence to the prompt.` : `Nothing yet for scene ${prev.scene}: generate it here, or pick a frame from its Flow result.`}
+              {prevFrame ? `Attaches scene ${prev.scene}'s last frame as one more image, after the others, and adds one sentence to the prompt.` : `Scene ${prev.scene} has no kept video in this browser. Add its video on scene ${prev.scene} (any panel that keeps videos), or pick its last frame here.`}
             </p>
             <input type="file" accept="image/*" aria-label={`Last frame of scene ${prev.scene}`} onChange={(e) => { const f = e.target.files?.[0] ?? null; store().setFrame(projectId, prev.scene, f); if (f) setUseFrame(true); }} className={field} />
           </div>
@@ -406,10 +411,10 @@ export default function OmniPanel({ scene, draft, prompt, footer, style, naming,
             {!out.generation.uploaded && (
               <>
             <label className="block">
-              Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution, seconds))}; the camera may move a little)
+              Change something, keeping the rest (costs about {money(omniCost(out.generation.resolution as OmniResolution, seconds))}; the camera may move a little)
               <input type="text" aria-label="Change something in the video" value={edit} onChange={(e) => setEdit(e.target.value)} placeholder="Make the lamp light a little warmer." className={`${field} mt-1`} />
             </label>
-            <button type="button" disabled={busy || !edit.trim()} onClick={() => void run({ resolution: out.generation.resolution, edit: edit.trim() })} className={small}>Apply the change</button>
+            <button type="button" disabled={busy || !edit.trim()} onClick={() => void run({ resolution: out.generation.resolution as OmniResolution, edit: edit.trim() })} className={small}>Apply the change</button>
               </>
             )}
 

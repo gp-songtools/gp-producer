@@ -12,8 +12,8 @@ import type { Scene, Staging } from '../../types/blueprint';
 const small = 'no-print rounded border border-neutral-700 px-2 py-1 text-xs hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40';
 
 /**
- * Optional experiments: make this scene's grey video without Colab. For now one route: a GitHub machine runs the same Blender render as the
- * notebook (free on a public repository, about 3 to 5 minutes). The video then fills in the grey video of the Gemini panel below.
+ * Make this scene's grey video without Colab: a GitHub machine runs the same Blender render as the
+ * notebook (free on a public repository, about 3 to 5 minutes). The video then becomes the grey video that step 3's Gemini panel sends.
  */
 export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Staging }) {
   const projectId = useProjectStore((s) => s.project?.id) ?? '';
@@ -82,7 +82,7 @@ export default function ClayPanel({ scene, draft }: { scene: Scene; draft: Stagi
 
   return (
     <details className="rounded border border-neutral-800 p-2">
-      <summary className="cursor-pointer text-xs font-medium text-neutral-200">Experiment: make the grey video here instead of in Colab</summary>
+      <summary className="cursor-pointer text-xs font-medium text-neutral-200">Or make the grey video here instead of in Colab</summary>
       <div className="mt-2 space-y-2 text-xs text-neutral-300">
         <p>
           <strong>In this browser:</strong> this tab draws the scene itself (the same set, camera path and figures, grey shading copied from Blender's Workbench) and makes the MP4. No account, no key, no waiting for a server; it takes seconds to about a minute and keeps this tab busy. The picture is close to the Blender one but not identical, so look at it before you spend a generation.

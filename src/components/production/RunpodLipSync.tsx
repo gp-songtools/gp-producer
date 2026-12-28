@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { listResults } from '../../lib/db';
 import { Link } from 'react-router-dom';
 import { imagesForOwner } from '../../lib/anchorImages';
-import { fetchRunpodVideo, relayBase, RUNPOD_COST, RunpodBlockedError } from '../../lib/api/runpod';
+import { fetchRunpodVideo, relayBase, RUNPOD_COST, RUNPOD_VIDEO_PROMPT, RunpodBlockedError } from '../../lib/api/runpod';
 import { sceneWav, type MonoAudio, type Span } from '../../lib/audioSlice';
 import { SongDrive } from '../../lib/drive';
 import { firstFrame } from '../../lib/lastFrame';
@@ -50,35 +51,53 @@ export const runpodFailure = (e: unknown): RunpodStatus => ({ text: e instanceof
 export default function RunpodLipSync({ scene, projectId, audio, windows }: { scene: Scene; projectId: string; audio: MonoAudio; windows: Span[] }) {
   const key = useSettingsStore((s) => s.runpodKey);
   const relay = useSettingsStore((s) => s.runpodRelay);
+  const endpoint = useSettingsStore((s) => s.runpodVideoEndpoint);
   const [link, setLink] = useState('');
   const frame = useImageStore((s) => imagesForOwner(s.images, sceneOwner(scene.scene))[0]);
   const clip = useClipStore((s) => s.files.get(`${projectId}:${scene.scene}`));
   const [busy, setBusy] = useState(false);
+  const [videoPrompt, setVideoPrompt] = useState(RUNPOD_VIDEO_PROMPT);
   const [status, setStatus] = useState<RunpodStatus>(null);
   const current = () => useProjectStore.getState().scenes.find((x) => x.scene === scene.scene) ?? scene;
   const ready = !!key && (!!frame || !!clip) && windows.length > 0;
+  // The newest video made for this scene that is not itself a lip-sync result: the one the video test sends.
+  const [source, setSource] = useState<Blob | null>(null);
+  useEffect(() => {
+    let live = true;
+    listResults(projectId, scene.scene)
+      .then((list) => live && setSource(list.find((r) => !r.generation.lipSynced)?.blob ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [projectId, scene.scene, busy]);
+  const videoSource = source ?? clip ?? null;
 
-  const run = () => {
+  const run = (withVideo = false) => {
     const signing = SongDrive.signIn(); // straight from the click, before anything is awaited: Google's popup is blocked otherwise
     setBusy(true);
     setStatus({ text: 'Signing in to Google Drive…' });
     void (async () => {
       try {
         await signing;
-        const picture = await scenePicture(frame?.blob, clip, firstFrame);
-        if (!picture) throw new Error('Make or upload the scene frame first.');
+        const video = withVideo ? videoSource : null;
+        const picture = video ? undefined : await scenePicture(frame?.blob, clip, firstFrame);
+        if (!video && !picture) throw new Error('Make or upload the scene frame first.');
         const done = await lipSyncSceneOnRunpod({
           key,
           projectId,
           scene: current(),
-          picture,
+          picture: picture ?? undefined,
+          video: video ?? undefined,
+          endpoint,
+          prompt: endpoint ? videoPrompt : undefined,
           wav: sceneWav(audio, scene, windows, 'masked'),
           relay,
           drive: SongDrive,
           onStatus: (text) => setStatus({ text }),
         });
         setStatus({
-          text: `Done in ${done.seconds} s, about $${done.cost.toFixed(2)}. It is now this scene's clip, marked lip-synced: play it above with the song.${done.leftOnDrive.length ? ' Some temporary files named gp-producer-temp-… could not be deleted from your GP Song Tools folder on Drive: delete them by hand.' : ''}`,
+          text: `${video ? 'RunPod took the video. Check that the camera move and the place are the generated clip\'s, with the mouth now moving. ' : ''}Done in ${done.seconds} s, about $${done.cost.toFixed(2)}. It is now this scene's clip, marked lip-synced: play it above with the song.${done.leftOnDrive.length ? ' Some temporary files named gp-producer-temp-… could not be deleted from your GP Song Tools folder on Drive: delete them by hand.' : ''}`,
         });
       } catch (e) {
         setStatus(runpodFailure(e));
@@ -119,9 +138,37 @@ export default function RunpodLipSync({ scene, projectId, audio, windows }: { sc
       )}
       {key && !frame && !clip && <p className="text-amber-200">Make or upload the scene frame first: RunPod animates it.</p>}
       {key && windows.length === 0 && <p className="text-amber-200">Nobody sings in this scene's slice, so there is nothing to lip-sync.</p>}
-      <button type="button" disabled={busy || !ready} onClick={run} className={btn}>
-        {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}
-      </button>
+      {endpoint && (
+        <div className="space-y-1">
+          <label className="block">
+            Prompt sent with the video to your endpoint (edit it to say how the person sings: gentle, belting, eyes closed…)
+            <textarea aria-label="RunPod video prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} rows={3} className="mt-1 w-full rounded border border-neutral-700 bg-neutral-950 p-1.5 text-xs text-neutral-100" />
+          </label>
+          {videoPrompt !== RUNPOD_VIDEO_PROMPT && (
+            <button type="button" onClick={() => setVideoPrompt(RUNPOD_VIDEO_PROMPT)} className={btn}>Back to the default prompt</button>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy || !ready} onClick={() => run()} className={btn}>
+          {busy ? 'Working…' : `Lip-sync on RunPod ($${RUNPOD_COST.toFixed(2)})`}
+        </button>
+        <button
+          type="button"
+          disabled={busy || !key || !videoSource || windows.length === 0}
+          onClick={() => run(true)}
+          className={btn}
+          title={endpoint ? "Sends the scene's generated video (the newest one that is not a lip-sync result) to your own InfiniteTalk endpoint, which re-times the mouth and keeps the camera move and the place. Billed per GPU second on your RunPod account; the first run after a rest is slow while a GPU starts." : "A test: sends the scene's generated video to RunPod's ready-made service, which is documented for a still only, so it will probably refuse. For video lip sync, set up your own InfiniteTalk endpoint in Settings."}
+        >
+          {endpoint ? 'Lip-sync the scene\u2019s video (your endpoint)' : `Test: lip-sync the scene\u2019s video instead (about $${RUNPOD_COST.toFixed(2)})`}
+        </button>
+      </div>
+      {endpoint && (
+        <p className="text-neutral-400" data-testid="endpoint-cost">
+          Your endpoint, for a 10-second scene at 1280×720: about 7 minutes and $0.20 on a 32 GB PRO GPU, billed by the second. That is the first run after a rest, while a GPU starts; the next one soon after is quicker.
+        </p>
+      )}
+      {key && !videoSource && <p className="text-neutral-400">The video test needs a video made or added on this scene first.</p>}
       <RunpodStatusLine status={status} />
       {relayBase(relay) && status?.url && (
         <button type="button" disabled={busy} onClick={() => fetchMade(status.url!)} className={btn}>

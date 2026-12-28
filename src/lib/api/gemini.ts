@@ -342,3 +342,56 @@ export async function generateAudioBrief(r: AudioBriefRequest): Promise<string> 
   const res = await send<GenerateResponse>({ ...r, timeoutMs: r.timeoutMs ?? BRIEF_TIMEOUT_MS, method: 'POST', url, body: buildBriefBody(r), model: r.model });
   return parseBriefResponse(res);
 }
+
+// ---- style of a reference video --------------------------------------------------------------------------------
+
+/** The style fields a reference video fills: the vision without its story. */
+export interface VideoStyle {
+  visualTone: string;
+  mood: string;
+  palette: string;
+  aesthetic: string;
+}
+
+export const STYLE_PROMPT = `Watch this video and describe only its STYLE, so that a different music video, with its own story, people and places, can copy its look and feel. Do not describe the story, what happens, who is in it, or particular shots, and do not name the artist, the song, any brand or the video's title.
+
+Return one JSON object with exactly these four string fields, each one to three plain sentences:
+- "visualTone": the lighting, how the camera behaves (still or moving, how it moves, framing habits, closeness), and the editing pace (long takes or fast cuts, on the beat or not).
+- "mood": the feeling it leaves.
+- "palette": the main colours and the colour grade (warm or cold, saturated or muted, contrast, the colour of the shadows and highlights).
+- "aesthetic": the film or video look (lens feel, grain, sharpness, haze, era or format it recalls), textures, the style of sets and wardrobe, and any effects.`;
+
+const STYLE_KEYS: (keyof VideoStyle)[] = ['visualTone', 'mood', 'palette', 'aesthetic'];
+
+/** Is this a YouTube link Gemini can watch directly? */
+export const isYoutubeUrl = (s: string) => /^https:\/\/(www\.|m\.)?(youtube\.com\/(watch\?|shorts\/)|youtu\.be\/)\S+$/i.test(s.trim());
+
+export function buildStyleBody(video: { mimeType: string; data: string } | { youtube: string }) {
+  const media = 'youtube' in video ? { fileData: { fileUri: video.youtube.trim() } } : { inlineData: { mimeType: video.mimeType, data: video.data } };
+  return {
+    contents: [{ role: 'user', parts: [media, { text: STYLE_PROMPT }] }],
+    generationConfig: { maxOutputTokens: 4096, responseMimeType: 'application/json' },
+  };
+}
+
+/** Reads the four style fields from the model's JSON answer, or throws an ApiError when it gave none. */
+export function parseStyle(text: string): VideoStyle {
+  let o: Record<string, unknown> = {};
+  try {
+    o = JSON.parse(stripOuterFence(text)) as Record<string, unknown>;
+  } catch {
+    throw new ApiError('Gemini answered, but not in the expected form. Try again.', null, 'bad_response');
+  }
+  const out = Object.fromEntries(STYLE_KEYS.map((k) => [k, typeof o[k] === 'string' ? (o[k] as string).trim() : ''])) as unknown as VideoStyle;
+  if (STYLE_KEYS.every((k) => !out[k])) throw new ApiError('Gemini returned no style. Try again, or try another video.', null, 'empty');
+  return out;
+}
+
+/** Sends a reference video (a file, or a public YouTube link) to Gemini and returns its style. Nothing is stored. */
+export async function readVideoStyle(r: Common & { model: string; video: { mimeType: string; data: string } | { youtube: string } }): Promise<VideoStyle> {
+  if ('data' in r.video && r.video.data.length > MAX_AUDIO_BYTES * 1.4)
+    throw new ApiError(`That video is too large to send in one request (the limit here is ${MAX_AUDIO_BYTES / 1048576} MB). Use a shorter or smaller clip, or a YouTube link.`, null, 'too_large');
+  const url = `${GEMINI_BASE}/models/${encodeURIComponent(r.model)}:generateContent`;
+  const res = await send<GenerateResponse>({ ...r, timeoutMs: r.timeoutMs ?? BRIEF_TIMEOUT_MS, method: 'POST', url, body: buildStyleBody(r.video), model: r.model });
+  return parseStyle(parseBriefResponse(res));
+}

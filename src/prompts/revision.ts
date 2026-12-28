@@ -1,5 +1,6 @@
 import { buildFileTag } from '../lib/ledger/fileTag';
 import { fmt } from '../lib/ledger/format';
+import { cameraRuleLines } from './cameraRules';
 import { NO_LIP_SYNC_RULE } from './noLipSync';
 import { LIPSYNC_REMINDERS } from '../lib/ledger/lipsync';
 import { SCENE_RULES } from '../lib/ledger/rules';
@@ -25,6 +26,8 @@ Only the scene's prompt text: base_prompt, extension_prompt (only if the scene h
 # How to revise
 - Fix what the user describes, and change as little else as you can. Return a prompt UNCHANGED, word for word, if the user's problem doesn't concern it.
 - base_prompt describes a clip of exactly the locked base_sec seconds: pace the action to that length, keep the opening length statement (for example "A 12-second shot.") and the beat list in seconds from the start of the clip that covers the whole length (Google Flow makes the shortest clip it can unless the prompt says how long it is and when things happen), and keep subject action, background behaviour, camera movement and lighting explicit. The extension_prompt continues from where the base clip ends for the locked extension seconds, and states that length with its own short beat list.
+- Whenever you change the camera in base_prompt, follow these rules:
+${cameraRuleLines()}
 - keyframe_prompt describes one still frame (usually the opening composition), 16:9, in the same visual language as the anchors. A single moment, not motion.
 - Prompts must make sense on their own, describe the anchors' content in words, and stay consistent with the treatment and the other prompts of this scene. Scenes are ${SCENE_RULES.baseMin}-${SCENE_RULES.baseMax}s base clips, so do not plan action that cannot fit.
 ${lipSync ? `- If the scene is LIP-SYNC, keep the singer's face the largest in frame, clearly visible and mostly front-facing, the mouth unobstructed, with no dissolves, whip pans, strobing or glitch effects inside the shot.` : `- ${NO_LIP_SYNC_RULE} If a prompt has anyone singing, talking or shouting, rewrite that part into a silent action or reaction even when the user did not ask, and say so in the note. The lip-sync rules (front-facing face, clear mouth, no hands near the face) no longer apply.`}

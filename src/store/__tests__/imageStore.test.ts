@@ -232,7 +232,11 @@ describe('imageStore', () => {
 
       still.fn.mockRejectedValue(new Error('no WebGL'));
       gen.fn.mockClear();
+      // Both frames can be saved in the same millisecond on a fast machine, so the second one is dated a second later to sort as the newest.
+      const later = Date.now() + 1000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
       await useImageStore.getState().generateFrame(p.id, S1, anchors, 'workhorse');
+      clock.mockRestore();
       expect((gen.fn.mock.calls[0][0] as { references: { label: string }[] }).references.map((r) => r.label)).toEqual(['Character']);
       const [latest] = useImageStore.getState().images.filter((r) => r.ownerKey === 'scene:1').sort((a, b) => b.createdAt - a.createdAt);
       expect(latest.fromStill).toBeUndefined();

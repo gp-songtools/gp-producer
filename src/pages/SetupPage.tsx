@@ -8,6 +8,7 @@ import LrcInput from '../components/setup/LrcInput';
 import ReadyChecklist from '../components/setup/ReadyChecklist';
 import RuntimeInput from '../components/setup/RuntimeInput';
 import VisionForm from '../components/setup/VisionForm';
+import StyleFromVideo from '../components/setup/StyleFromVideo';
 
 export default function SetupPage() {
   const projectId = useProjectStore((s) => s.project?.id);
@@ -22,6 +23,7 @@ export default function SetupPage() {
         <AudioPlayer />
         <LipSyncCard />
         <VisionForm />
+        <StyleFromVideo />
         <AudioBriefPanel />
       </div>
       <ReadyChecklist />

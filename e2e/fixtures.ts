@@ -24,6 +24,19 @@ export const blueprint = {
 
 export const revision = { base_prompt: 'Close-up of the keeper singing, face large and front-facing, a slow gentle dolly in.', extension_prompt: 'Continue the shot, drifting back slowly as the beam crosses his face.', keyframe_prompt: 'Close-up of the keeper singing, rain on the glass, softer light.', notes: 'Slowed the camera move.' };
 
+export const story = {
+  beats: [
+    { when: 'Verse 1', beat: 'The keeper signals the ship.', joint_to_next: 'and then' },
+    { when: 'Chorus', beat: 'The storm comes.', joint_to_next: 'but' },
+    { when: 'Outro', beat: 'Dawn answers.', joint_to_next: null },
+  ],
+  spine: 'The keeper wants the ship home, but the storm drowns his light, therefore he climbs out to the lamp, but it breaks, therefore he signals with fire until dawn answers.',
+  weak_joints: [{ between: 'signal to storm', problem: 'The storm does not come because of anything he did.', fix: 'His signalling draws him out into the storm.' }],
+  one_breath: 'He wants the ship home, but the storm drowns his light, therefore he climbs to the lamp, but it breaks, therefore he signals with fire.',
+  revised_arc: 'A lighthouse keeper keeps signalling a ship that never comes; when a storm drowns his light he climbs out to the lamp, and when it breaks he signals with fire until dawn answers.',
+  notes: 'Gave the storm a cause.',
+};
+
 export const BRIEF = ['# SONG OVERVIEW', '- Total length: 00:40', '', '# VOCAL MAP', '| Start | End | Type | Words or description |', '| :--- | :--- | :--- | :--- |', '| 00:00 | 00:12 | SPOKEN | Hello there |', '| 00:12 | 00:28 | LEAD SINGING | I sing this line |', '| 00:28 | 00:40 | NO VOCALS | Outro |', '', '# SINGING STOP TAGS', '[00:28.00] [INSTRUMENTAL]', ''].join('\n');
 
 /** Server-sent events for a tool call, the way Anthropic streams it. */

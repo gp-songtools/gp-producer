@@ -1,6 +1,7 @@
 import type { Vision } from '../../types/project';
 import { useProjectStore } from '../../store/projectStore';
 import Card, { fieldInput, fieldLabel } from '../ui/Card';
+import StoryCheckPanel from './StoryCheckPanel';
 
 const FIELDS: { key: keyof Vision; label: string; placeholder: string; rows: number }[] = [
   { key: 'narrativeArc', label: 'Narrative arc', placeholder: 'A lighthouse keeper keeps signalling a ship that never arrives, until the light goes out and dawn answers.', rows: 3 },
@@ -27,6 +28,7 @@ export default function VisionForm() {
               onChange={(e) => patch({ vision: { ...vision, [f.key]: e.target.value } })}
               className={fieldInput}
             />
+            {f.key === 'narrativeArc' && <StoryCheckPanel />}
           </div>
         ))}
       </div>

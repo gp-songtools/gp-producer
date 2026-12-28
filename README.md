@@ -116,6 +116,10 @@ src/
 
 Two guards keep the guide honest: tests fail if a section the app links to is missing, if an in-guide link is broken, or if a button the guide names no longer exists in the code. When you rename a control, update the guide.
 
+## Credits
+
+The story method in **Check the story** and the blueprint's story rules (`src/prompts/storyChain.ts`) is adapted from [and-then-but](https://github.com/noahmorriz/and-then-but) by Noah Morriz, MIT License.
+
 ## Known limitations
 
 - Lyrics must be `.lrc`. SRT, VTT and JSON transcripts need converting first.

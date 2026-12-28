@@ -1,4 +1,5 @@
 import { NO_LIP_SYNC_RULE } from './noLipSync';
+import { STORY_CHAIN_RULES } from './storyChain';
 import { SCENE_RULES } from '../lib/ledger/rules';
 import { TOOL_NAME } from '../schemas/blueprint';
 
@@ -22,6 +23,10 @@ export function buildSystemPrompt(lipSync = true): string {
    - Key prop / macro anchor(s): signature physical elements that recur through the video.
    Give each a short display name (for example "Character", "Environment B", "Prop: Telephone") and a stable lowercase id. Scenes refer to anchors by id.
 3. scenes: the complete scene-by-scene ledger covering the whole runtime.
+
+# Story: but / therefore, not and then
+Build the treatment's narrative and the order of the scenes as one chain, from the user's narrative arc. The timing rules below always win over the story.
+${STORY_CHAIN_RULES}
 
 # Scene length rules (strict)
 - Every scene is one Google Flow base clip of ${baseMin} to ${baseMax} seconds. Plan every scene as base only unless it genuinely needs more.

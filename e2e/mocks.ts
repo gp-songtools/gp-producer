@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { blueprint, BRIEF, png, revision, toolStream } from './fixtures';
+import { blueprint, BRIEF, png, revision, story, toolStream } from './fixtures';
 
 export interface Calls {
   anthropic: { tool: string; body: any }[];
@@ -25,7 +25,7 @@ export async function mockApis(page: Page, opts: { anthropicFails?: () => boolea
     const tool = body.tools?.[0]?.name as string;
     calls.anthropic.push({ tool, body });
     if (opts.anthropicFails?.()) return answer(route, { status: 401, contentType: 'application/json', body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) });
-    const input = tool === 'submit_revision' ? revision : blueprint;
+    const input = tool === 'submit_revision' ? revision : tool === 'submit_story_check' ? story : blueprint;
     return answer(route, { status: 200, contentType: 'text/event-stream', body: toolStream(tool, input) });
   });
 

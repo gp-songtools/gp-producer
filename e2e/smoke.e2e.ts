@@ -280,6 +280,28 @@ test.describe('the full path', () => {
   });
 });
 
+test.describe('check the story', () => {
+  test('Claude labels the joints of the arc and offers a tighter one; nothing changes until Use this arc, and Undo puts it back', async ({ page }) => {
+    const w = watch(page);
+    const calls = await mockApis(page);
+    await readyProject(page);
+    const panel = page.getByLabel('Check the story');
+    await panel.getByRole('button', { name: 'Check the story (but / therefore)' }).click();
+    await expect(panel).toContainText('Spine: The keeper wants the ship home');
+    await expect(panel).toContainText('1 "and then" joint');
+    await expect(panel).toContainText('Fix: His signalling draws him out into the storm.');
+    expect(calls.anthropic.at(-1)!.tool).toBe('submit_story_check');
+    const arc = page.getByLabel('Narrative arc');
+    await expect(arc).toHaveValue('A lighthouse keeper signals a ship that never arrives.');
+    await expectAccessible(page, 'Setup with a story check');
+    await panel.getByRole('button', { name: 'Use this arc' }).click();
+    await expect(arc).toHaveValue(/when a storm drowns his light/);
+    await panel.getByRole('button', { name: 'Undo: put my arc back' }).click();
+    await expect(arc).toHaveValue('A lighthouse keeper signals a ship that never arrives.');
+    w.expectNone();
+  });
+});
+
 test.describe('when things go wrong', () => {
   test('a rejected Anthropic key gives a clear message and the app stays usable', async ({ page }) => {
     const w = watch(page);

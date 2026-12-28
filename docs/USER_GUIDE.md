@@ -83,6 +83,16 @@ The **Lip syncing** card, above the thematic vision, says whether characters are
 
 Five boxes describe the look and feel: *Narrative arc*, *Visual tone*, *Mood*, *Color palette* and *Film aesthetic*. Fill in at least the arc or the tone; the more you give Claude, the more the video will feel like yours. Short, concrete phrases work better than long ones.
 
+**Check the story (but / therefore).** Under the narrative arc, this button asks Claude whether your story holds together as a chain: each part should happen *because of* the one before (**but** something goes in the way, **therefore** the character acts), not just *and then* one thing after another. Claude reads your arc with the lyrics, the runtime and the audio brief, and shows:
+
+- **Spine:** the story in one sentence: someone wants something, but something gets in the way, therefore they act, but it costs them, therefore it ends.
+- **Your arc, beat by beat:** its 4 to 12 big moments, placed in the song, with the joint after each marked BUT, THEREFORE, MEANWHILE or AND THEN. The amber AND THEN ones are the weak spots: two beats that could swap places, or a beat that could be cut without anything breaking.
+- **Weakest joints:** what is wrong with each and how the story (not the wording) could change to fix it.
+- **In one breath:** the improved story in two or three sentences.
+- **Tighter arc:** a rewrite in your voice, keeping your characters, places, images and ending. **Use this arc** puts it in the box; **Undo: put my arc back** restores yours.
+
+Nothing changes until you click Use this arc. It is one short Claude call on your Anthropic key. The blueprint follows the same method by itself: Claude builds the treatment and the scene order as a but / therefore chain, puts the worst moment about three quarters in (usually the bridge), and lets each chorus show what has changed, always within the song's timing. The method is adapted from Noah Morriz's [and-then-but](https://github.com/noahmorriz/and-then-but) skill (MIT License), after Trey Parker and Matt Stone's rule.
+
 ### Gemini audio brief
 
 Claude can't hear the song. A *brief* from Gemini describes it: sections, energy, instruments, who is singing when, and where the singing stops. Claude uses it to pace scenes and to avoid putting a close-up singing shot over a stretch with no singing. It is optional, but worth doing for songs with spoken parts, echoes or long instrumental sections.
